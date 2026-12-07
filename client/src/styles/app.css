@@ -717,7 +717,18 @@ html[data-reduce-motion]::view-transition-new(*) { animation: none !important; }
 }
 
 /* Sidebar groups ---------------------------------------------------------- */
-.nav-item--gap { margin-top: var(--space-3); }
+/* A thin divider line between nav groups (drawn above the first item of each new group) */
+.nav-item--gap { position: relative; margin-top: 17px; }
+.nav-item--gap::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -10px;
+  height: 1px;
+  background: var(--color-border);
+  pointer-events: none;
+}
 
 /* Notifications: the bell above the profile row, and its panel -------------- */
 .notif { position: relative; }
