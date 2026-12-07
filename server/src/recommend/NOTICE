@@ -1,0 +1,16 @@
+CalSpots Discover recommender (server/src/recommend/)
+
+The structure of this recommender (query hydrators, candidate sources, candidate hydrators,
+filters, value-model scoring with per-action probabilities, repeated-author diversity decay,
+out-of-network discount, new-author boost, top-K selection and a blending stage, plus a
+per-stage pipeline summary) is inspired by the design of X's open-source "For You" feed
+algorithm, published by xAI / X:
+
+  xai-org/x-algorithm
+  https://github.com/xai-org/x-algorithm
+  Licensed under the Apache License, Version 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+
+No source code, model weights or the Phoenix model from that repository are included here.
+This directory is an independent JavaScript implementation, sized for a campus study-spot app,
+that follows the same pipeline idea. Parameter names and values in params.js are our own.

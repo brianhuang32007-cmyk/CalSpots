@@ -10,6 +10,7 @@ import { meRouter } from './routes/me.js';
 import { usersRouter } from './routes/users.js';
 import { imagesRouter, reviewsRouter, feedbackRouter } from './routes/extra.js';
 import { devInbox, mailMode } from './lib/mailer.js';
+import { discoverRouter } from './routes/discover.js';
 
 export function createApp() {
   const app = express();
@@ -17,6 +18,7 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(express.json({ limit: '20kb' }));
+  app.use('/api/events', express.text({ type: 'text/plain', limit: '20kb' })); // navigator.sendBeacon
   app.use(cookieParser());
 
   // Block cross-site writes: a browser always sends Origin on POST, and it must be our client.
@@ -40,6 +42,7 @@ export function createApp() {
   app.use('/api/images', imagesRouter);
   app.use('/api/feedback', feedbackRouter);
   app.use('/api', reviewsRouter);
+  app.use('/api', discoverRouter);
 
   if (!isProd) {
     app.get('/api/dev/inbox', (req, res) => res.json({ mode: mailMode(), messages: devInbox() }));
