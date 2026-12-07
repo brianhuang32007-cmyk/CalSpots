@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Map as MapIcon, Menu, MessageSquare, Plus, Search, Settings, User, X } from 'lucide-react';
+import { ChevronRight, Map as MapIcon, Menu, MessageSquare, Plus, Search, X } from 'lucide-react';
 import Logo from './Logo.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 
@@ -8,8 +8,6 @@ const NAV = [
   { to: '/map', label: 'Map', icon: MapIcon },
   { to: '/search', label: 'Search', icon: Search },
   { to: '/feed', label: 'Feed', icon: MessageSquare },
-  { to: '/profile', label: 'Profile', icon: User },
-  { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export const initials = (u) => `${u.firstName[0] ?? ''}${u.lastName[0] ?? ''}`;
@@ -52,13 +50,14 @@ export default function AppShell({ children, flush = false }) {
           ))}
         </nav>
         {user && (
-          <Link to="/profile" className="sidebar__account">
+          <NavLink to="/settings" className="sidebar__account" aria-label={`Profile and settings for ${user.firstName} ${user.lastName}`}>
             <span className="avatar" aria-hidden="true">{initials(user)}</span>
-            <span className="stack-0">
+            <span className="stack-0" aria-hidden="true">
               <span className="label-13 truncate">{user.firstName} {user.lastName}</span>
-              <span className="label-12 secondary truncate">{user.email}</span>
+              <span className="label-12 secondary truncate">Profile and settings</span>
             </span>
-          </Link>
+            <ChevronRight className="sidebar__account-chevron" aria-hidden="true" />
+          </NavLink>
         )}
       </aside>
 
