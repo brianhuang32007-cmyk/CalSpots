@@ -56,7 +56,11 @@ export const tooLong = (input, max = MAX_TEXT) => String(input ?? '').length > m
 
 // ------------------------------------------------------------------ small pieces
 
-const photoUrl = (spot) => spot?.photos?.[0]?.url || null;
+/** The cover photo with its credit (cards must show the credit), or null. */
+const coverPhoto = (spot) => {
+  const p = spot?.photos?.[0];
+  return p ? { url: p.url, width: p.width, height: p.height, credit: p.credit || '', sourceUrl: p.sourceUrl || '', license: p.license || '', isPlaceholder: !!p.isPlaceholder } : null;
+};
 
 /** SpotCard-lite: what a chat card needs about a spot. */
 export function spotLite(spot, now = new Date()) {
@@ -67,7 +71,7 @@ export function spotLite(spot, now = new Date()) {
     id: idStr(spot),
     name: spot.name,
     category: spot.category,
-    photo: photoUrl(spot),
+    photo: coverPhoto(spot),
     avgRating: spot.ratingCount ? spot.avgRating : null,
     ratingCount: spot.ratingCount || 0,
     features: spot.features || [],

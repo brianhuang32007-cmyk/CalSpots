@@ -782,6 +782,7 @@ async function loadPoll(req, pid) {
 r.post('/groups/:id/polls', requireAuth, async (req, res) => {
   const { group, member } = await requireMember(req, req.params.id);
   await assertCanSend(req, group, member);
+  if (!can(group, member, 'createSessions')) throw fail(403, 'Only admins can start polls in this group.', { code: 'forbidden' });
   const parsed = pollSchema.safeParse(req.body ?? {});
   if (!parsed.success) throw bad('A poll needs a question and 2 to 6 options.', { code: 'invalid' });
   const d = parsed.data;

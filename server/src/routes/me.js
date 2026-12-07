@@ -16,6 +16,7 @@ import { Friendship } from '../models/Discover.js';
 import { leaveAllGroups } from '../lib/groups.js';
 import { deletePostsOf } from './threads.js';
 import { blockUser, unblockUser } from '../lib/friends.js';
+import { removeAllFollowsOf } from '../lib/follows.js';
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -307,6 +308,7 @@ export async function deleteAccount(user, { keepContent }) {
     Feedback.updateMany({ user: id }, { user: null }),
     User.updateMany({ blocked: id }, { $pull: { blocked: id } }),
     Friendship.deleteMany({ $or: [{ requester: id }, { recipient: id }] }),
+    removeAllFollowsOf(id), // Discussion follows, with the other side's counts fixed
   ]);
   await leaveAllGroups(id, { deleteMessages: !keepContent }); // ownership passes on; DMs and emptied groups are deleted
   await deletePostsOf(id, { keepContent }); // threads, comments, votes, saves (kept as 'Deleted user' when keepContent)
@@ -351,6 +353,19 @@ meRouter.post('/history/search', async (req, res) => {
     await req.user.save();
   }
   res.json({ ok: true });
+});
+
+/** Spots I opened recently, newest first (the chat spot picker's Recent tab). */
+meRouter.get('/recent-spots', async (req, res) => {
+  const ids = (req.user.recentSpots || []).map((r) => r.spot);
+  const spots = await Spot.find({ _id: { $in: ids } }, { name: 1, category: 1, photos: 1, features: 1, hours: 1, location: 1 }).lean();
+  const byId = new Map(spots.map((s) => [String(s._id), s]));
+  res.json({
+    spots: req.user.recentSpots
+      .map((r) => ({ at: r.at, s: byId.get(String(r.spot)) }))
+      .filter((x) => x.s)
+      .map(({ at, s }) => ({ id: String(s._id), name: s.name, category: s.category, features: s.features || [], hours: s.hours || '', lat: s.location?.coordinates?.[1], lng: s.location?.coordinates?.[0], photo: s.photos?.[0] ? { url: s.photos[0].url, width: s.photos[0].width, height: s.photos[0].height, credit: s.photos[0].credit || '', isPlaceholder: !!s.photos[0].isPlaceholder } : null, viewedAt: at })),
+  });
 });
 
 meRouter.post('/history/spot', async (req, res) => {
