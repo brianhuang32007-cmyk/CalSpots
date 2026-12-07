@@ -80,8 +80,9 @@ export const friendsHydrator = {
   async hydrate(query) {
     const vid = oid(query.viewerId);
     if (!vid) return { friendsRaw: { users: [], reviews: [], saves: [] } };
-    const links = await Friendship.find({ user: vid, status: 'accepted' }, { friend: 1 }).lean();
-    const ids = links.map((l) => l.friend);
+    // One record per pair: the viewer may be either side.
+    const links = await Friendship.find({ status: 'accepted', $or: [{ requester: vid }, { recipient: vid }] }, { requester: 1, recipient: 1 }).lean();
+    const ids = links.map((l) => (l.requester.equals(vid) ? l.recipient : l.requester));
     if (!ids.length) return { friendsRaw: { users: [], reviews: [], saves: [] } };
     const since = new Date(query.now.getTime() - WINDOWS.friendSignalDays * DAY_MS);
     const window = { $gte: since, ...before(query.snapshotAt) };

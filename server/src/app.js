@@ -11,6 +11,8 @@ import { usersRouter } from './routes/users.js';
 import { imagesRouter, reviewsRouter, feedbackRouter } from './routes/extra.js';
 import { devInbox, mailMode } from './lib/mailer.js';
 import { discoverRouter } from './routes/discover.js';
+import { groupsRouter } from './routes/groups.js';
+import { friendsRouter } from './routes/friends.js';
 
 export function createApp() {
   const app = express();
@@ -39,8 +41,10 @@ export function createApp() {
   app.use('/api/spots', spotsRouter);
   app.use('/api/me', meRouter);
   app.use('/api/users', usersRouter);
+  app.use('/api/friends', friendsRouter);
   app.use('/api/images', imagesRouter);
   app.use('/api/feedback', feedbackRouter);
+  app.use('/api/groups', groupsRouter);
   app.use('/api', reviewsRouter);
   app.use('/api', discoverRouter);
 

@@ -19,6 +19,8 @@ const userSchema = new Schema(
     firstName: { type: String, required: true, trim: true, maxlength: 50 },
     lastName: { type: String, required: true, trim: true, maxlength: 50 },
     displayName: { type: String, default: '', trim: true, maxlength: 50 },
+    // "first last display", lowercase and accent-free, for people search. Kept in sync below.
+    nameSearch: { type: String, default: '', index: true },
     username: { type: String, required: true, trim: true, maxlength: 20 },
     usernameLower: { type: String, required: true, unique: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -74,6 +76,25 @@ const userSchema = new Schema(
   },
   { timestamps: true }
 );
+
+/** Lowercase, accent-free text for matching names: "José" → "jose". */
+export function foldText(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+export const nameSearchFor = (u) => foldText([u.firstName, u.lastName, u.displayName].filter(Boolean).join(' '));
+
+// pre('validate') runs for save() and for each doc in insertMany (demo seeding), so new and edited users stay in sync.
+userSchema.pre('validate', function syncNameSearch() {
+  const next = nameSearchFor(this);
+  if (this.nameSearch !== next) this.nameSearch = next;
+});
+
+// Suggestions look up classmates by major and class year.
+userSchema.index({ major: 1 });
+userSchema.index({ gradYear: 1 });
+// "Who blocked me?" runs on every search, suggestion list and people list.
+userSchema.index({ blocked: 1 });
 
 userSchema.methods.resolvedSettings = function resolvedSettings() {
   return resolveSettings(this.settings);

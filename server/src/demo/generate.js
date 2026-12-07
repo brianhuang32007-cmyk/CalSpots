@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
 import { Review, SavedSpot } from '../models/Activity.js';
-import { Event, Friendship, HiddenSpot, StudyGroup } from '../models/Discover.js';
+import { Event, Friendship, HiddenSpot, StudyGroup, pairKey } from '../models/Discover.js';
 import { DEMO_PEOPLE, DEMO_GROUPS, REVIEW_LINES } from './people.js';
 import { DEMO_PHOTOS } from './photos.js';
 
@@ -187,7 +187,7 @@ export function buildDemo(spots, { now = new Date(), seed = 2026, makeId = () =>
     }
   });
 
-  // Friendships: everyone in a circle, plus a few links across circles. Stored in both directions.
+  // Friendships: everyone in a circle, plus a few links across circles. One accepted record per pair.
   const pairs = new Set();
   const link = (a, b) => { if (a !== b) pairs.add(a < b ? `${a}-${b}` : `${b}-${a}`); };
   people.forEach((a) => people.forEach((b) => { if (a.circle === b.circle && r.chance(0.8)) link(a.index, b.index); }));
@@ -196,10 +196,13 @@ export function buildDemo(spots, { now = new Date(), seed = 2026, makeId = () =>
   for (const key of pairs) {
     const [a, b] = key.split('-').map(Number);
     const at = new Date(now.getTime() - r.int(10, 90) * DAY);
-    friendships.push({ user: users[a]._id, friend: users[b]._id, status: 'accepted', isDemo: true, createdAt: at, updatedAt: at });
-    friendships.push({ user: users[b]._id, friend: users[a]._id, status: 'accepted', isDemo: true, createdAt: at, updatedAt: at });
+    const [requester, recipient] = r.chance(0.5) ? [users[a], users[b]] : [users[b], users[a]];
+    const answered = new Date(at.getTime() + r.int(1, 48) * 3600 * 1000);
+    friendships.push({ requester: requester._id, recipient: recipient._id, pair: pairKey(requester._id, recipient._id), status: 'accepted', respondedAt: answered, isDemo: true, createdAt: at, updatedAt: answered });
   }
 
+  // Two of the groups are private (joining needs a member's OK), so both kinds show up in the demo.
+  const PRIVATE_GROUPS = new Set(['MCB 102 problem sets', 'Data 100 project team']);
   const groups = DEMO_GROUPS.filter((g) => byName.has(g.spot)).map((g) => ({
     _id: makeId(),
     name: g.name,
@@ -207,6 +210,8 @@ export function buildDemo(spots, { now = new Date(), seed = 2026, makeId = () =>
     spot: byName.get(g.spot)._id,
     members: g.members.map((m) => users[m]._id),
     meets: g.meets,
+    visibility: PRIVATE_GROUPS.has(g.name) ? 'private' : 'public',
+    joinRequests: [],
     isDemo: true,
     createdAt: new Date(now.getTime() - r.int(14, 50) * DAY),
   }));
@@ -223,13 +228,13 @@ export async function clearDemo() {
     Review.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
     SavedSpot.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
     HiddenSpot.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
-    Friendship.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }, { friend: { $in: ids } }] }),
+    Friendship.deleteMany({ $or: [{ isDemo: true }, { requester: { $in: ids } }, { recipient: { $in: ids } }] }),
     StudyGroup.deleteMany({ isDemo: true }),
     Spot.updateMany({ 'photos.isDemo': true }, { $pull: { photos: { isDemo: true } } }),
   ]);
   // Real students who blocked or friended demo users: drop those references too.
   await User.updateMany({ blocked: { $in: ids } }, { $pull: { blocked: { $in: ids } } });
-  await StudyGroup.updateMany({ members: { $in: ids } }, { $pull: { members: { $in: ids } } });
+  await StudyGroup.updateMany({ $or: [{ members: { $in: ids } }, { joinRequests: { $in: ids } }] }, { $pull: { members: { $in: ids }, joinRequests: { $in: ids } } });
   const users = await User.deleteMany({ isDemo: true });
   return {
     users: users.deletedCount,
@@ -276,6 +281,6 @@ export async function seedDemo({ now = new Date(), seed = 2026 } = {}) {
   for (let i = 0; i < world.events.length; i += 1000) await Event.insertMany(world.events.slice(i, i + 1000), { ordered: false });
   return {
     users: world.users.length, saves: world.saves.length, reviews: world.reviews.length, hidden: world.hidden.length,
-    friendships: world.friendships.length / 2, groups: world.groups.length, events: world.events.length, spotsWithPhotos: photos,
+    friendships: world.friendships.length, groups: world.groups.length, events: world.events.length, spotsWithPhotos: photos,
   };
 }

@@ -12,6 +12,8 @@ import { profileSchema, backupEmailSchema, changePasswordSchema, fieldErrors, pa
 import { hashPassword, verifyPassword, clearSessionCookie, newEmailCode, hashToken } from '../lib/auth.js';
 import { revokeSessions } from '../lib/sessions.js';
 import { sendMail } from '../lib/mailer.js';
+import { Friendship, StudyGroup } from '../models/Discover.js';
+import { blockUser, unblockUser } from '../lib/friends.js';
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -302,6 +304,8 @@ export async function deleteAccount(user, { keepContent }) {
     Image.deleteMany({ owner: id }),
     Feedback.updateMany({ user: id }, { user: null }),
     User.updateMany({ blocked: id }, { $pull: { blocked: id } }),
+    Friendship.deleteMany({ $or: [{ requester: id }, { recipient: id }] }),
+    StudyGroup.updateMany({ $or: [{ members: id }, { joinRequests: id }] }, { $pull: { members: id, joinRequests: id } }),
   ]);
   await User.deleteOne({ _id: id });
 }
@@ -316,12 +320,12 @@ meRouter.post('/blocked', async (req, res) => {
   const target = await User.findOne({ usernameLower: String(req.body?.username || '').trim().toLowerCase().replace(/^@/, '') });
   if (!target) return bad(res, 'No one has that username.', { username: 'No one has that username' });
   if (target._id.equals(req.user._id)) return bad(res, 'You can’t block yourself.', { username: 'You can’t block yourself' });
-  await User.updateOne({ _id: req.user._id }, { $addToSet: { blocked: target._id } });
+  await blockUser(req.user, target); // same as POST /api/users/:username/block: also ends friendship and requests
   res.json({ ok: true });
 });
 
 meRouter.delete('/blocked/:id', async (req, res) => {
-  if (ObjectId.isValid(req.params.id)) await User.updateOne({ _id: req.user._id }, { $pull: { blocked: new ObjectId(req.params.id) } });
+  if (ObjectId.isValid(req.params.id)) await unblockUser(req.user, req.params.id);
   res.json({ ok: true });
 });
 

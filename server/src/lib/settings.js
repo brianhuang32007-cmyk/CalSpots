@@ -28,6 +28,9 @@ export const DEFAULT_SETTINGS = {
     rememberMapPosition: true,
     replies: 'everyone', // 'everyone' | 'no_one'
     mentions: 'everyone',
+    friendRequests: 'everyone', // 'everyone' | 'friends_of_friends' | 'no_one'
+    searchable: 'everyone', // who can find me in search: 'everyone' | 'friends_of_friends' | 'no_one'
+    showFriends: 'friends', // who sees my friends list on my profile: 'friends' | 'only_me'
     mutedWords: [],
     analytics: true,
   },
@@ -110,6 +113,9 @@ export const SETTINGS_SCHEMAS = {
       rememberMapPosition: bool,
       replies: z.enum(['everyone', 'no_one']),
       mentions: z.enum(['everyone', 'no_one']),
+      friendRequests: z.enum(['everyone', 'friends_of_friends', 'no_one']),
+      searchable: z.enum(['everyone', 'friends_of_friends', 'no_one']),
+      showFriends: z.enum(['friends', 'only_me']),
       mutedWords: z.array(z.string().trim().min(1).max(40)).max(50),
       analytics: bool,
     })

@@ -476,7 +476,7 @@ beforeAll(async () => {
   const alex = await makeUser('Alex');
   const bo = await makeUser('Bo');
   const quinn = await makeUser('Quinn');
-  for (const f of [alex, bo, quinn]) await Friendship.insertMany([{ user: sam._id, friend: f._id }, { user: f._id, friend: sam._id }]);
+  for (const f of [alex, bo, quinn]) await Friendship.create({ requester: sam._id, recipient: f._id, status: 'accepted', respondedAt: new Date() });
   await Review.insertMany([
     { spot: spotId('Cherry Tree Grove'), user: alex._id, rating: 5, text: 'Shady and calm.' },
     { spot: spotId('Asha Tea House'), user: alex._id, rating: 5 },

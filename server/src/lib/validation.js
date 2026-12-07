@@ -4,6 +4,7 @@ export const MIN_AGE = 13;
 export const RESERVED_USERNAMES = new Set([
   'admin', 'administrator', 'root', 'support', 'help', 'calspots', 'calcorners', 'berkeley',
   'ucberkeley', 'moderator', 'mod', 'staff', 'system', 'api', 'null', 'undefined', 'me', 'settings',
+  'search', 'suggestions', 'friends', 'groups',
 ]);
 
 const NAME_RE = /^[\p{L}\p{M}' .-]+$/u;

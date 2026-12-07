@@ -261,8 +261,9 @@ describe('privacy and data', () => {
     expect((await a.get('/api/users/student_1')).body.profile.name).toBe('Sam Lee'); // you always see your own
     await a.patch('/api/me/settings/privacy').send({ profileVisibility: 'only_me' });
     const hidden = await request(app).get('/api/users/student_1');
-    expect(hidden.status).toBe(403);
-    expect(hidden.body.private).toBe(true);
+    expect(hidden.status).toBe(200); // basics only, so the page can still show who it is
+    expect(hidden.body.profile).toMatchObject({ isPrivate: true, username: 'student_1' });
+    expect(hidden.body.profile.bio).toBeUndefined();
     expect((await request(app).get('/api/users/student_1/saved')).status).toBe(403);
   });
 

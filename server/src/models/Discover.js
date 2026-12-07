@@ -35,17 +35,36 @@ const hiddenSpotSchema = new Schema(
 hiddenSpotSchema.index({ user: 1, spot: 1 }, { unique: true });
 export const HiddenSpot = model('HiddenSpot', hiddenSpotSchema);
 
-/** A friendship is stored once per direction (user → friend), so "my friends" is one indexed query. */
+/** The pair key for two users: their ids sorted and joined "a_b". One Friendship record per pair. */
+export const pairKey = (a, b) => [String(a), String(b)].sort().join('_');
+
+/**
+ * One record per pair of students, whatever its state:
+ *   pending   requester asked, recipient hasn't answered
+ *   accepted  friends (both directions)
+ *   declined  recipient said no; the requester still sees "Requested" until they cancel or it's 30 days old
+ *   blocked   one of them blocked the other (User.blocked stays the source of truth for filtering)
+ * A pending or declined request older than 30 days counts as nothing and may be replaced.
+ */
+export const FRIENDSHIP_STATUSES = ['pending', 'accepted', 'declined', 'blocked'];
 const friendshipSchema = new Schema(
   {
-    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    friend: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    status: { type: String, enum: ['accepted', 'pending'], default: 'accepted' },
+    requester: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    recipient: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    pair: { type: String, required: true },
+    status: { type: String, enum: FRIENDSHIP_STATUSES, default: 'pending' },
+    blockedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    respondedAt: { type: Date, default: null },
     isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
-friendshipSchema.index({ user: 1, friend: 1 }, { unique: true });
+friendshipSchema.pre('validate', function setPair() {
+  if (this.requester && this.recipient) this.pair = pairKey(this.requester, this.recipient);
+});
+friendshipSchema.index({ pair: 1 }, { unique: true });
+friendshipSchema.index({ requester: 1, status: 1 });
+friendshipSchema.index({ recipient: 1, status: 1 });
 export const Friendship = model('Friendship', friendshipSchema);
 
 /** A study group that meets at a spot. meets: weekly sessions (day 0 = Sunday, time "HH:MM" Pacific). */
@@ -56,6 +75,8 @@ const studyGroupSchema = new Schema(
     spot: { type: Schema.Types.ObjectId, ref: 'Spot', required: true },
     members: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     meets: [{ day: { type: Number, min: 0, max: 6 }, time: String, minutes: { type: Number, default: 120 }, _id: false }],
+    visibility: { type: String, enum: ['public', 'private'], default: 'public' }, // private: joining needs a member's OK
+    joinRequests: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
