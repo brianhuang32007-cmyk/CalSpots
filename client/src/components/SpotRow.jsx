@@ -1,14 +1,4 @@
-import { Star } from 'lucide-react';
 import { CATEGORY_LABELS, featureSentence, formatMiles } from '../lib/spots.js';
-
-export function Rating({ value, size = 14 }) {
-  return (
-    <span className="rating">
-      <Star aria-hidden="true" width={size} height={size} />
-      <span>{value.toFixed(1)}</span>
-    </span>
-  );
-}
 
 /** A plain list row. Pass onClick to make it a button, or meta to override the second line. */
 export default function SpotRow({ spot, distance, selected = false, onClick, meta }) {
@@ -19,10 +9,6 @@ export default function SpotRow({ spot, distance, selected = false, onClick, met
         <span className="spot-row__name truncate">{spot.name}</span>
         <span className="spot-row__meta truncate">{line2}</span>
         {spot.features.length > 0 && <span className="spot-row__features">{featureSentence(spot.features)}</span>}
-      </span>
-      <span className="spot-row__rating">
-        <Rating value={spot.avgRating} />
-        <span className="label-12 secondary tabular">{spot.ratingCount} ratings</span>
       </span>
     </>
   );

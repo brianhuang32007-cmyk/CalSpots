@@ -3,11 +3,10 @@ import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Campanile from '../components/Campanile.jsx';
 import SpotMap from '../components/SpotMap.jsx';
-import { Rating } from '../components/SpotRow.jsx';
 import { CATEGORY_LABELS, featureSentence, relativeDay, useSpots } from '../lib/spots.js';
 
 const STEPS = [
-  ['Check the map before you walk over', 'Every spot shows its rating, what it has and how far it is from you.'],
+  ['Check the map before you walk over', 'Every spot shows what kind of place it is, what it has and where it is.'],
   ['Filter for what you need', 'Quiet, outlets, Wi-Fi, room for a group, open late. Combine as many as you like.'],
   ['Add the spots you find', 'Found an empty lounge in Wurster? Post it, so the next person doesn’t have to fight for a seat in Moffitt.'],
 ];
@@ -71,12 +70,9 @@ export default function Landing() {
     <div className="spot-preview">
       <span className="label-12 secondary">{[CATEGORY_LABELS[s.category], s.hours].filter(Boolean).join(' · ')}</span>
       <p className="display-20">{s.name}</p>
-      <span className="row">
-        <Rating value={s.avgRating} />
-        <span className="body-14 secondary tabular">{s.ratingCount} ratings</span>
-      </span>
       {s.features.length > 0 && <span className="body-14 secondary">{featureSentence(s.features)}</span>}
-      <Link to="/signup" className="btn btn--primary btn--sm">Sign up to see reviews</Link>
+      {s.note && <span className="body-14 secondary">{s.note}</span>}
+      <Link to="/signup" className="btn btn--primary btn--sm">Sign up to see more</Link>
     </div>
   );
 
@@ -115,7 +111,7 @@ export default function Landing() {
                 center={{ lat: 37.8727, lng: -122.2597 }}
               />
             </div>
-            <p className="label-12 secondary">Drag to look around campus. Tap a pin to see the spot.</p>
+            <p className="label-12 secondary">Drag to move around campus, pinch or use + and − to zoom, and tap a pin to see the spot.</p>
           </div>
         </section>
 
@@ -129,11 +125,11 @@ export default function Landing() {
               </li>
               <li>
                 <p className="body-16 medium">Find the niche ones</p>
-                <p className="body-14 secondary">Hidden reading rooms, quiet floors and café corners, with where they are, what they have and how students rate them.</p>
+                <p className="body-14 secondary">Hidden reading rooms, quiet floors and café corners, with where they are and what they have.</p>
               </li>
               <li>
                 <p className="body-16 medium">Share student recommendations</p>
-                <p className="body-14 secondary">Rate the places you study and post the ones you find, so the next person can skip the line for a seat in Moffitt.</p>
+                <p className="body-14 secondary">Post the places you find and recommend your favorites, so the next person can skip the line for a seat in Moffitt.</p>
               </li>
             </ul>
           </div>
@@ -144,7 +140,7 @@ export default function Landing() {
               <Photo photo={PHOTOS[2]} />
             </div>
           </div>
-          <p className="label-13 secondary">All three are on the map with their location and student ratings.</p>
+          <p className="label-13 secondary">All three are on the map. Tap their pins to see what they have.</p>
         </section>
 
         <section className="landing__how container" aria-labelledby="how-heading">

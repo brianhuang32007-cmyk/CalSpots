@@ -25,7 +25,7 @@ export default function App() {
       <Route path="/search" element={signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>)} />
       <Route path="/feed" element={signedIn(<ComingNext title="Feed">A place to ask where to study and share the spots you find.</ComingNext>)} />
       <Route path="/post" element={signedIn(<ComingNext title="Post a spot">Add a study spot with its location, category and features.</ComingNext>)} />
-      <Route path="/spots/:id" element={signedIn(<ComingNext title="Spot details">Each spot will get its own page with ratings, reviews and hours.</ComingNext>)} />
+      <Route path="/spots/:id" element={signedIn(<ComingNext title="Spot details">Each spot will get its own page with photos, notes and hours.</ComingNext>)} />
       {import.meta.env.DEV && <Route path="/dev/inbox" element={<DevInbox />} />}
       <Route path="*" element={<NotFound />} />
     </Routes>

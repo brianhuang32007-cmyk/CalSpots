@@ -450,3 +450,24 @@
 /* Landing: what the app does */
 .about-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
 .about-points li { display: grid; gap: var(--space-1); max-width: 620px; }
+
+/* Map pins: a round marker with an icon for the kind of spot (no ratings) */
+.pin.pin--icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  background: var(--color-blue);
+  border: 2px solid #ffffff;
+  color: #ffffff;
+}
+.pin.pin--icon.is-selected { background: var(--color-accent-strong); border-color: #ffffff; }
+.pin.pin--icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  color: inherit;
+}
+.pin.pin--icon.is-selected { color: var(--color-on-accent); }
+.pin.pin--icon.is-selected svg { color: inherit; }

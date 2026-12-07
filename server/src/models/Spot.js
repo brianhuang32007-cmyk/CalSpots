@@ -33,8 +33,6 @@ spotSchema.methods.toPublic = function toPublic() {
     lng,
     hours: this.hours,
     note: this.note,
-    avgRating: this.avgRating,
-    ratingCount: this.ratingCount,
     createdAt: this.createdAt,
   };
 };

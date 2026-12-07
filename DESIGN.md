@@ -76,7 +76,7 @@ Roles: Berkeley Blue is the brand (who we are), coral is the action (what to cli
 - Max content width about 1100px; left sidebar (232px) on desktop, top bar on mobile.
 
 ### Components
-Button (primary coral pill, secondary white with border; default, hover, focus ring, disabled at 40%), filter pill (selected = tint fill, coral border, check icon, text stays near-black), input (default, focus, error), segmented control, spot row (plain row with divider, name truncates), map pin (rating pill; selected = coral), avatar (initials on tint), toast (near-black), empty state (left-aligned title, one line, one action).
+Button (primary coral pill, secondary white with border; default, hover, focus ring, disabled at 40%), filter pill (selected = tint fill, coral border, check icon, text stays near-black), input (default, focus, error), segmented control, spot row (plain row with divider, name truncates), map pin (round Berkeley Blue marker with an icon for the kind of spot: book, cup, tree or armchair; selected = coral; no ratings shown), avatar (initials on tint), toast (near-black), empty state (left-aligned title, one line, one action).
 
 ### Icons
 Lucide, 1.5–2px stroke, 14–18px. Used in nav, map controls and a few actions, never next to every label.

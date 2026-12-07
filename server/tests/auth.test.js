@@ -227,16 +227,25 @@ describe('sender address', async () => {
 describe('starter spots', async () => {
   const { syncSeedSpots, SEED_SPOTS } = await import('../src/seed.js');
   const { Spot } = await import('../src/models/Spot.js');
-  it('adds missing spots once and fixes positions without touching ratings', async () => {
+  it('adds missing spots once and fixes positions without touching notes', async () => {
     await Spot.deleteMany({});
     await Spot.syncIndexes();
     expect(await syncSeedSpots()).toBe(SEED_SPOTS.length);
     expect(await syncSeedSpots()).toBe(0);
-    await Spot.updateOne({ name: 'Caffe Strada' }, { avgRating: 2.5, 'location.coordinates': [0, 0] });
+    await Spot.updateOne({ name: 'Caffe Strada' }, { note: 'Edited by a student', 'location.coordinates': [0, 0] });
     await syncSeedSpots();
     const strada = await Spot.findOne({ name: 'Caffe Strada' });
-    expect(strada.avgRating).toBe(2.5);
+    expect(strada.note).toBe('Edited by a student');
     expect(strada.location.coordinates).toEqual([-122.25486, 37.86911]);
     expect(await Spot.countDocuments({ category: 'cafe' })).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('spots API', () => {
+  it('does not send ratings', async () => {
+    const res = await request(app).get('/api/spots');
+    expect(res.status).toBe(200);
+    expect(res.body.spots.length).toBeGreaterThan(0);
+    expect(res.body.spots.every((s) => !('avgRating' in s) && !('ratingCount' in s))).toBe(true);
   });
 });

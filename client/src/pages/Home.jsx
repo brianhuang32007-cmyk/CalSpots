@@ -3,14 +3,13 @@ import { Link } from 'react-router-dom';
 import { Check, Search } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import SpotMap from '../components/SpotMap.jsx';
-import SpotRow, { Rating } from '../components/SpotRow.jsx';
+import SpotRow from '../components/SpotRow.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '../components/States.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { CATEGORY_LABELS, DOE_LIBRARY, FEATURE_LABELS, featureSentence, formatMiles, milesBetween, useSpots } from '../lib/spots.js';
 
 const SORTS = [
   { id: 'nearby', label: 'Nearby' },
-  { id: 'top', label: 'Top rated' },
   { id: 'late', label: 'Open late' },
 ];
 const FILTERS = ['outlets', 'quiet', 'wifi', 'group'];
@@ -39,7 +38,7 @@ export default function Home() {
     }
     if (filters.length) list = list.filter((s) => filters.every((f) => s.features.includes(f)));
     if (sort === 'late') list = list.filter((s) => s.features.includes('late'));
-    list.sort(sort === 'top' ? (a, b) => b.avgRating - a.avgRating || b.ratingCount - a.ratingCount : (a, b) => a.distance - b.distance);
+    list.sort((a, b) => a.distance - b.distance);
     return list;
   }, [spots, query, filters, sort, origin]);
 
@@ -68,10 +67,6 @@ export default function Home() {
     <div className="spot-preview">
       <span className="label-12 secondary">{[CATEGORY_LABELS[s.category], formatMiles(milesBetween(origin, s)), s.hours].filter(Boolean).join(' · ')}</span>
       <p className="display-20">{s.name}</p>
-      <span className="row">
-        <Rating value={s.avgRating} />
-        <span className="body-14 secondary tabular">{s.ratingCount} ratings</span>
-      </span>
       {s.features.length > 0 && <span className="body-14 secondary">{featureSentence(s.features)}</span>}
       {s.note && <span className="body-14 secondary">{s.note}</span>}
       <Link to={`/spots/${s.id}`} className="btn btn--primary btn--sm">View spot</Link>
@@ -117,7 +112,7 @@ export default function Home() {
             <>
               <div className="row row--between">
                 <p className="label-13" aria-live="polite">{summary}</p>
-                <p className="label-12 secondary">{sort === 'top' ? 'Highest rated first' : 'Closest first'}</p>
+                <p className="label-12 secondary">Closest first</p>
               </div>
               {results.length ? (
                 <div className="spot-list">
