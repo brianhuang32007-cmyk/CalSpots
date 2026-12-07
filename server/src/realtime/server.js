@@ -9,7 +9,9 @@ import { User } from '../models/User.js';
 import { busCollection } from './bus.js';
 import { presenceUp, presenceDown, presenceTouch, liveSocketCount } from './store.js';
 
-export const SOCKET_PATH = '/api/socket.io';
+// Exactly the Vercel function's own route (api/socket.js), with no trailing slash: Vercel serves /api/socket
+// straight to that function, while any other /api/* path is rewritten to the Express function.
+export const SOCKET_PATH = '/api/socket';
 export const REFRESH_EVENT = 'cs:refresh-rooms'; // server-to-server: re-check one user's group rooms
 
 const TOUCH_EVERY_MS = 25 * 1000;
@@ -84,6 +86,7 @@ const displayName = (u) => u.displayName || [u.firstName, u.lastName].filter(Boo
 export function createSocketServer(httpServer, { ready = async () => {}, adapter = true } = {}) {
   const io = new Server({
     path: SOCKET_PATH,
+    addTrailingSlash: false,
     serveClient: false,
     transports: ['websocket'], // Vercel Functions can't do HTTP long-polling across instances
     maxHttpBufferSize: 16 * 1024, // clients only send tiny events; messages go through REST

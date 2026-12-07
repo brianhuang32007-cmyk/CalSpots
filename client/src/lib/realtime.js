@@ -27,7 +27,7 @@ import { api, ApiError } from './api.js';
  * reconnects are normal.
  */
 
-const SOCKET_PATH = '/api/socket.io';
+const SOCKET_PATH = '/api/socket'; // matches the Vercel function route exactly (see server/src/realtime/server.js)
 const POLL_MS = 4000;
 const HIDDEN_POLL_MS = 30000;
 const FAILS_BEFORE_POLLING = 3;
@@ -234,6 +234,7 @@ function start() {
   setState({ status: 'connecting' });
   socket = io({
     path: SOCKET_PATH,
+    addTrailingSlash: false,
     transports: ['websocket'], // required on Vercel: no long-polling
     withCredentials: true,
     reconnection: true,

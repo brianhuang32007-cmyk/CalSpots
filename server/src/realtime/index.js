@@ -125,7 +125,7 @@ export function onConnection(fn) {
 }
 
 /**
- * Attaches Socket.IO at /api/socket.io to an http.Server and makes this process's publish() use it.
+ * Attaches Socket.IO at /api/socket to an http.Server and makes this process's publish() use it.
  * `connect` resolves once the database is reachable (default: wait for the current mongoose connection).
  */
 export function initRealtime(httpServer, { connect } = {}) {

@@ -53,7 +53,7 @@ function connect(port, cookie, { origin } = {}) {
   if (cookie) headers.cookie = cookie;
   if (origin) headers.origin = origin;
   const socket = connectClient(`http://localhost:${port}`, {
-    path: SOCKET_PATH, transports: ['websocket'], reconnection: false, forceNew: true, extraHeaders: headers,
+    path: SOCKET_PATH, addTrailingSlash: false, transports: ['websocket'], reconnection: false, forceNew: true, extraHeaders: headers,
   });
   clients.push(socket);
   return new Promise((resolve, reject) => {

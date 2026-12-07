@@ -1,5 +1,5 @@
-// Vercel Function for realtime: a plain http.Server with Socket.IO at /api/socket.io (vercel.json rewrites
-// /api/socket.io/* here, ahead of the generic /api rewrite). Needs Fluid compute, which keeps WebSocket
+// Vercel Function for realtime: a plain http.Server with Socket.IO at /api/socket — this function's own
+// route, so no rewrite is needed (clients use addTrailingSlash: false). Needs Fluid compute, which keeps WebSocket
 // connections open on one instance until the function's max duration; the client then reconnects and
 // catches up through GET /api/chat/sync. Instances share rooms through the Mongo adapter (server/src/realtime).
 import http from 'node:http';
