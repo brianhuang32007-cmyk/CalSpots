@@ -151,6 +151,7 @@
     --color-input-border: #7d8491;   /* input edges: 3.8:1 on white */
     --color-toggle-off: #7d8491;     /* switch track when off */
     --color-control-border: #a3a9b4; /* secondary buttons, pills, icon buttons: clearly outlined */
+    --color-nav-ind-edge: #a3a9b4;   /* edge of the selected settings item */
     --color-text: #14171c;           /* 16.3:1 on the page */
     --color-text-secondary: #3f4652; /* 8.6:1 on the page, 9.5:1 on white */
     --color-accent: #fdb515;         /* California Gold marks: stars, unread dot on the navy frame */
@@ -232,6 +233,7 @@
     --color-surface: #ffffff;
     --color-border: #ffffff;
     --color-brand-blue: #002676;
+    color: var(--color-text);
   }
   :root:not([data-theme="light"]) :is(.sidebar, .topbar, .landing__header, .auth__header) .notif__panel {
     /* Popovers opened from the frame (the notification panel) go back to page colors. */
@@ -263,6 +265,7 @@
   --color-input-border: #7d8491;   /* input edges: 3.8:1 on white */
   --color-toggle-off: #7d8491;     /* switch track when off */
   --color-control-border: #a3a9b4; /* secondary buttons, pills, icon buttons: clearly outlined */
+  --color-nav-ind-edge: #a3a9b4;   /* edge of the selected settings item */
   --color-text: #14171c;           /* 16.3:1 on the page */
   --color-text-secondary: #3f4652; /* 8.6:1 on the page, 9.5:1 on white */
   --color-accent: #fdb515;         /* California Gold marks: stars, unread dot on the navy frame */
@@ -344,6 +347,7 @@
   --color-surface: #ffffff;
   --color-border: #ffffff;
   --color-brand-blue: #002676;
+  color: var(--color-text);
 }
 :root[data-theme="berkeley"] :is(.sidebar, .topbar, .landing__header, .auth__header) .notif__panel {
   /* Popovers opened from the frame (the notification panel) go back to page colors. */

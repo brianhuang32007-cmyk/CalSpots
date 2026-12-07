@@ -264,8 +264,12 @@ input:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 1000px var(--colo
 }
 /* Berkeley: the landing and sign-in headers become a full-width Berkeley Blue bar (colors set in calspots.css). */
 :root[data-theme="berkeley"] :is(.landing__header, .auth__header) { box-shadow: 0 0 0 100vmax #002676; clip-path: inset(0 -100vmax); }
+:root[data-theme="berkeley"] .auth { padding-top: 0; }
+:root[data-theme="berkeley"] .auth__header { padding-block: var(--space-3); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) :is(.landing__header, .auth__header) { box-shadow: 0 0 0 100vmax #002676; clip-path: inset(0 -100vmax); }
+  :root:not([data-theme="light"]) .auth { padding-top: 0; }
+  :root:not([data-theme="light"]) .auth__header { padding-block: var(--space-3); }
 }
 .auth__footer {
   display: flex;

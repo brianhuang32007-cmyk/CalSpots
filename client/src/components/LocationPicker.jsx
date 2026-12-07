@@ -20,12 +20,19 @@ const pickIcon = (category) =>
 /** Moves the map to a new GPS fix (not when the student drags the pin themselves). */
 function Follow({ pos, follow }) {
   const map = useMap();
+  const placed = useRef(false);
+  const lat = pos?.lat;
+  const lng = pos?.lng;
   useEffect(() => {
-    if (!pos || !follow) return;
-    const z = Math.max(map.getZoom(), 18);
-    if (prefersReducedMotion()) map.setView([pos.lat, pos.lng], z, { animate: false });
-    else map.flyTo([pos.lat, pos.lng], z, { duration: 0.5 });
-  }, [map, pos, follow]);
+    if (lat == null || !follow) return;
+    // First fix: jump straight there (the map just opened). Later, sharper fixes: a short glide.
+    if (!placed.current || prefersReducedMotion()) {
+      placed.current = true;
+      map.setView([lat, lng], Math.max(map.getZoom(), 18), { animate: false });
+    } else {
+      map.panTo([lat, lng], { duration: 0.4 });
+    }
+  }, [map, lat, lng, follow]);
   return null;
 }
 
