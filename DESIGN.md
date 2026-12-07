@@ -42,32 +42,39 @@ Write down the issues found and how they were fixed.
 Direction: Cal.com's structure and restraint, plus Monzo's warmth and one bold coral accent. Mockups: Figma file "CalSpots mockups" (screenshots in `design/mockups/`). Stylesheet with every token and component below: `client/src/styles/calspots.css`.
 
 ### Color
-Two appearances: **Light** and **Berkeley** (Settings › Appearance). Berkeley replaced the old neutral dark mode: Berkeley Blue grounds with California Gold as the one action color. "Match system" uses Berkeley when the device is set to dark.
+Two appearances: **Light** and **Berkeley** (Settings › Appearance). Berkeley replaced the old neutral dark mode. It is not a dark mode: a Berkeley Blue frame (sidebar, phone top bar and menu, landing and sign-in headers) around a light gray page, with California Gold for the one primary action. Text, inputs, lists and the map stay on neutrals so they are easy to read.
 
 | Token | Light | Berkeley | Use |
 |---|---|---|---|
-| bg | #FFFFFF | #00153A | page background |
-| bg-subtle | #FAFAFA | #001231 | sidebar, subtle sections, tracks (a shade deeper than the page in Berkeley) |
-| surface | #FFFFFF | #062A63 | cards, inputs, popovers, the sliding highlight |
-| border | #EAEAEA | #1F4282 | 1px borders and dividers |
-| text | #111111 | #F4F6FB | primary text (16.6:1 in Berkeley) |
-| text-secondary | #6B6B6B | #A9B9D9 | secondary text (5.3:1 / 7:1 on surface) |
-| accent | #FF5A4E | #FDB515 | non-text marks only: unread dots, stars, focus ring |
-| accent-strong | #D63E33 | #FDB515 | primary buttons, accent text and links (gold is 7.8:1 on Berkeley surface) |
-| on-accent | #FFFFFF | #002676 | text on accent-strong (Berkeley Blue on gold, 7.7:1) |
-| accent-hover | #BF3329 | #FFC844 | primary button hover |
-| accent-tint | #FFEFED | #1D3159 | backgrounds behind accent elements (selected pills) |
-| success / warning | #1F7A4C / #A8690F | #5FD39B / #FFCF70 | use rarely |
-| danger | #B42318 (text #B42318) | #D92D20 fill, #FFA59E text | destructive actions and errors only. Errors never use the accent color |
-| blue (Berkeley Blue) | #002676 | #0B3274 | brand bands: logo tile, the landing call-to-action band (one step above the page in Berkeley, with an edge line) |
-| blue-text | #002676 | #9CC3FF | blue used as text: eyebrow labels, step numbers |
-| blue-tint | #E9EEF7 | #0B3274 | light blue backgrounds |
-| gold (California Gold) | #FDB515 | #FDB515 | the "C" in the logo, the button on the blue band. Never text on white |
-| control | #002676 | #FDB515 | switches and checkboxes when on (thumb turns navy on gold in Berkeley) |
-| pin | #002676 | #2B5FC2 | map pins and legend icons (brighter in Berkeley so they show on the navy map) |
-| brand-blue | #002676 | #1F4FA8 | the "blue" avatar and banner choice |
+| bg | #FFFFFF | #F3F4F6 | page background (cool light gray, so white inputs and panels separate from it) |
+| bg-subtle | #FAFAFA | #E7E9ED | tracks, hovers, quiet sections |
+| surface | #FFFFFF | #FFFFFF | cards, inputs, popovers, the sliding highlight |
+| border | #EAEAEA | #D5D9E0 | 1px dividers |
+| control-border | = border | #A3A9B4 | edge of secondary buttons, pills, icon buttons, segmented controls |
+| input-border | = border | #7D8491 | edge of inputs (3.8:1 on white) |
+| toggle-off | = border | #7D8491 | switch track when off |
+| text | #111111 | #14171C | primary text (16.3:1 on the page) |
+| text-secondary | #6B6B6B | #3F4652 | secondary text (8.6:1 on the page, 9.5:1 on white) |
+| accent | #FF5A4E | #FDB515 | non-text marks only: unread dots, stars |
+| accent-strong | #D63E33 | #FDB515 | primary button fill |
+| on-accent | #FFFFFF | #002676 | text on the primary button (Berkeley Blue on gold, 7.7:1) |
+| accent-hover | #BF3329 | #F2A900 | primary button hover (#FFC844 on the frame) |
+| accent-text | = accent-strong | #1F4AA8 | links, link buttons, accent icons (8.1:1 on white; gold is never text on the light page) |
+| accent-line | = accent-strong | #B07508 | selected pill border (dark gold, 3.5:1) |
+| accent-tint | #FFEFED | #FFF3D3 | selected pill fill |
+| focus-ring | coral 35% | #1F4AA8 at 45% (gold on the frame) | focus ring |
+| success / warning | #1F7A4C / #A8690F | same | use rarely |
+| danger | #B42318 | #B42318 | destructive actions and errors only |
+| blue (Berkeley Blue) | #002676 | #002676 | logo tile, the landing call-to-action band, the frame |
+| blue-text | #002676 | #002676 | blue used as text: eyebrow labels, step numbers |
+| gold (California Gold) | #FDB515 | #FDB515 | the "C" in the logo, buttons on blue. Never text on white |
+| control | #002676 | #002676 | switches and checkboxes when on (gold thumb in Berkeley) |
+| pin / pin-icon | #002676 / white | #002676 / #FDB515 | map pins and legend icons; selected pin is gold with a navy icon |
+| toast | #111111 | #002676 | toast background |
 
-Roles in Light: Berkeley Blue is the brand, coral is the action, gold is a small highlight; coral covers no more than about 10% of a screen and #FF5A4E is never text on white (3.1:1). In Berkeley: navy is the ground, gold is the action, so the same 10% rule applies to gold. Anything that would be Berkeley Blue on the navy page uses the lighter Berkeley values above so it doesn't disappear. The map tiles get a navy night filter in Berkeley (`.spot-map--berkeley`).
+**The frame (Berkeley only).** Tokens are redefined inside `.sidebar`, `.topbar`, `.landing__header` and `.auth__header` so the components there adapt: background #002676, text #FFFFFF (13.7:1), secondary text #DBE3F3 (10.6:1), hover fill #163F8F, lines #7F9BD4 (4.9:1), links gold. The selected nav item (and the account row on settings pages, and the open bell) is a solid white tab with Berkeley Blue text (13.7:1) and a thin gold bar on its left edge, so where you are is obvious. The logo reverses on the frame: navy C on a gold tile. The notification panel opened from the frame goes back to page colors.
+
+Roles in Light: Berkeley Blue is the brand, coral is the action, gold is a small highlight; coral covers no more than about 10% of a screen and #FF5A4E is never text on white (3.1:1). In Berkeley: blue is the frame, gold is the action (primary buttons, the selected pin, switch thumbs, selected pills), and everything you read or type on stays neutral. The map uses the normal OpenStreetMap colors, only slightly calmed (`.spot-map--berkeley`: saturate 0.8, contrast 0.96), never recolored blue. High contrast in Berkeley darkens secondary text, edges and links and makes the focus ring solid navy (`settings.css`).
 
 ### Type
 - Headings: Cal Sans (one weight; it is a bold display face), tight tracking. Display 40 / 28 / 20.
