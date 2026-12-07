@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
 import { Review, SavedSpot } from '../models/Activity.js';
-import { StudyGroup } from '../models/Discover.js';
+import { Group, GroupMember, JoinRequest } from '../models/Group.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { isTest } from '../config.js';
 import { statsFor } from './me.js';
@@ -70,20 +70,36 @@ const photoOf = (spot) => {
   return p ? { url: p.url, width: p.width, height: p.height, credit: p.credit || '', isPlaceholder: !!p.isPlaceholder } : null;
 };
 
-/** Study groups the owner is in, with where the viewer stands in each. */
+/**
+ * Groups the owner is in, with where the viewer stands in each. Only public and invite-only groups:
+ * private groups and direct messages never appear on a profile (not even your own).
+ * visibility keeps the old two values for older clients: 'private' means joining needs approval (invite only).
+ */
 async function groupsOf(ownerId, viewer) {
-  const groups = await StudyGroup.find({ members: ownerId }).sort({ name: 1 }).limit(50).populate('spot', 'name').lean();
-  const vid = viewer?._id?.toString();
+  const memberships = await GroupMember.find({ user: ownerId }, { group: 1 }).limit(500).lean();
+  if (!memberships.length) return [];
+  const groups = await Group.find({ _id: { $in: memberships.map((m) => m.group) }, isDirect: { $ne: true }, privacy: { $in: ['public', 'invite_only'] } })
+    .sort({ name: 1 }).limit(50).populate('homeSpot', 'name').lean();
+  const ids = groups.map((g) => g._id);
+  const [mine, requested] = viewer && ids.length
+    ? await Promise.all([
+      GroupMember.find({ group: { $in: ids }, user: viewer._id }, { group: 1 }).lean(),
+      JoinRequest.find({ group: { $in: ids }, user: viewer._id, status: 'pending' }, { group: 1 }).lean(),
+    ])
+    : [[], []];
+  const mineSet = new Set(mine.map((m) => m.group.toString()));
+  const reqSet = new Set(requested.map((r) => r.group.toString()));
   return groups.map((g) => {
-    const has = (list) => !!vid && (list || []).some((id) => id.toString() === vid);
+    const id = g._id.toString();
     return {
-      id: g._id.toString(),
+      id,
       name: g.name,
-      course: g.course || null,
-      spot: g.spot ? { id: g.spot._id.toString(), name: g.spot.name } : null,
-      memberCount: (g.members || []).length,
-      visibility: g.visibility || 'public',
-      viewerStatus: has(g.members) ? 'member' : has(g.joinRequests) ? 'requested' : 'none',
+      course: g.topic || null,
+      spot: g.homeSpot ? { id: g.homeSpot._id.toString(), name: g.homeSpot.name } : null,
+      memberCount: g.memberCount || 0,
+      visibility: g.privacy === 'invite_only' ? 'private' : 'public',
+      privacy: g.privacy,
+      viewerStatus: mineSet.has(id) ? 'member' : reqSet.has(id) ? 'requested' : 'none',
     };
   });
 }

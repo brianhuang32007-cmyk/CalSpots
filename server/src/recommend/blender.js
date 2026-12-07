@@ -134,7 +134,7 @@ export function nextSession(meets, now) {
 export async function buildGroupSession(query, params = BLEND) {
   const mineIds = new Set((query.groups?.mine || []).map(idOf));
   // Private groups are only ever shown to their own members.
-  const groups = (query.groups?.all || []).filter((g) => eligibleSpot(query, idOf(g.spot)) && (mineIds.has(idOf(g)) || g.visibility !== 'private'));
+  const groups = (query.groups?.all || []).filter((g) => eligibleSpot(query, idOf(g.spot)) && (mineIds.has(idOf(g)) || (g.privacy || g.visibility) !== 'private'));
   const withNext = groups.map((g) => ({ g, next: nextSession(g.meets, query.now) })).filter((x) => x.next);
   const mine = withNext.filter((x) => mineIds.has(idOf(x.g))).sort((a, b) => a.next.startsAt - b.next.startsAt);
   let pick = mine[0];
@@ -161,7 +161,7 @@ export async function buildGroupSession(query, params = BLEND) {
       spot: { id: idOf(spot), name: spot.name },
       startsAt: next.startsAt.toISOString(),
       label: next.label,
-      memberCount: (g.members || []).length,
+      memberCount: g.memberCount || (g.members || []).length,
       members: users.map((u) => publicUser(u, u.settings)),
       isMember: mineIds.has(idOf(g)),
     },

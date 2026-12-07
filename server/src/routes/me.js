@@ -12,7 +12,8 @@ import { profileSchema, backupEmailSchema, changePasswordSchema, fieldErrors, pa
 import { hashPassword, verifyPassword, clearSessionCookie, newEmailCode, hashToken } from '../lib/auth.js';
 import { revokeSessions } from '../lib/sessions.js';
 import { sendMail } from '../lib/mailer.js';
-import { Friendship, StudyGroup } from '../models/Discover.js';
+import { Friendship } from '../models/Discover.js';
+import { leaveAllGroups } from '../lib/groups.js';
 import { blockUser, unblockUser } from '../lib/friends.js';
 
 export const meRouter = Router();
@@ -301,12 +302,12 @@ export async function deleteAccount(user, { keepContent }) {
     Session.deleteMany({ user: id }),
     LoginEvent.deleteMany({ user: id }),
     Notification.deleteMany({ user: id }),
-    Image.deleteMany({ owner: id }),
+    Image.deleteMany({ owner: id, kind: { $ne: 'group' } }), // a group keeps the photo a member uploaded
     Feedback.updateMany({ user: id }, { user: null }),
     User.updateMany({ blocked: id }, { $pull: { blocked: id } }),
     Friendship.deleteMany({ $or: [{ requester: id }, { recipient: id }] }),
-    StudyGroup.updateMany({ $or: [{ members: id }, { joinRequests: id }] }, { $pull: { members: id, joinRequests: id } }),
   ]);
+  await leaveAllGroups(id, { deleteMessages: !keepContent }); // ownership passes on; DMs and emptied groups are deleted
   await User.deleteOne({ _id: id });
 }
 

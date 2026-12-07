@@ -34,7 +34,7 @@ export const LoginEvent = model('LoginEvent', loginEventSchema);
 const imageSchema = new Schema(
   {
     owner: { type: Schema.Types.ObjectId, ref: 'User', index: true },
-    kind: { type: String, enum: ['avatar', 'banner', 'screenshot'], required: true },
+    kind: { type: String, enum: ['avatar', 'banner', 'screenshot', 'group'], required: true }, // group: a group's photo
     contentType: { type: String, enum: ['image/jpeg', 'image/png', 'image/webp'], required: true },
     data: { type: Buffer, required: true },
     size: Number,

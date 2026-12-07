@@ -12,7 +12,12 @@ import { imagesRouter, reviewsRouter, feedbackRouter } from './routes/extra.js';
 import { devInbox, mailMode } from './lib/mailer.js';
 import { discoverRouter } from './routes/discover.js';
 import { groupsRouter } from './routes/groups.js';
+import { dmRouter } from './routes/dm.js';
+import { httpErrors } from './lib/groups.js';
+import { runMigrationsOnce } from './lib/migrations.js';
 import { friendsRouter } from './routes/friends.js';
+import { messagesRouter } from './routes/messages.js';
+import { cronRouter } from './routes/cron.js';
 
 export function createApp() {
   const app = express();
@@ -35,6 +40,11 @@ export function createApp() {
   });
 
   app.use(loadUser);
+  // One-off data migrations (old study groups → groups) run once per process, before the first API answer.
+  app.use(async (req, res, next) => {
+    await runMigrationsOnce();
+    next();
+  });
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter);
@@ -44,7 +54,12 @@ export function createApp() {
   app.use('/api/friends', friendsRouter);
   app.use('/api/images', imagesRouter);
   app.use('/api/feedback', feedbackRouter);
+  app.use('/api/cron', cronRouter);
+  // Chat (messages, uploads, files, sessions, polls, live location, link previews, sync): /api/groups/:id/messages…,
+  // /api/sessions, /api/polls, /api/live, /api/links, /api/chat, /api/files. Before groupsRouter so its routes win.
+  app.use('/api', messagesRouter);
   app.use('/api/groups', groupsRouter);
+  app.use('/api/dm', dmRouter);
   app.use('/api', reviewsRouter);
   app.use('/api', discoverRouter);
 
@@ -53,6 +68,8 @@ export function createApp() {
   }
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
+
+  app.use(httpErrors); // HttpError from any route → its status and { error }
 
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {

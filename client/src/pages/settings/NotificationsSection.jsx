@@ -8,12 +8,14 @@ const GROUPS = [
     ['review_reply', 'Someone replied to my review', 'Replies arrive once replies launch.'],
     ['spot_reviewed', 'Someone rated or reviewed a spot I posted'],
     ['review_helpful', 'My review got marked helpful'],
-    ['mentioned', 'Someone mentioned me in the feed', 'Mentions arrive once the feed launches.'],
+    ['mentioned', 'Someone mentioned me in a group or the feed'],
   ]],
   ['Friends and messages', [
     ['friend_request', 'Someone sent me a friend request', 'Friend requests arrive once Friends launches.'],
     ['friend_accepted', 'Someone accepted my friend request'],
-    ['new_message', 'Someone sent me a message', 'Messages arrive once messaging launches.'],
+    ['new_message', 'New messages in my groups and direct messages', 'At most one alert per chat every few minutes. Mute a chat from its info page.'],
+    ['group_invite', 'Someone invited me to a group'],
+    ['group_session', 'A study session I’m going to starts in 30 minutes'],
   ]],
   ['Spots', [
     ['new_spots_near', 'New spots added near me'],

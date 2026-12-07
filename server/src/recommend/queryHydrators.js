@@ -10,7 +10,8 @@ import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
 import { Review, SavedSpot } from '../models/Activity.js';
-import { Event, HiddenSpot, Friendship, StudyGroup } from '../models/Discover.js';
+import { Event, HiddenSpot, Friendship } from '../models/Discover.js';
+import { Group, GroupMember } from '../models/Group.js';
 import { resolveSettings } from '../lib/settings.js';
 import { isTest } from '../config.js';
 import { WINDOWS, RATING, SOURCES, CACHE } from './params.js';
@@ -95,13 +96,38 @@ export const friendsHydrator = {
   },
 };
 
-/** Study groups. All of them are loaded (a campus has few); the viewer's own are split out later. */
+/**
+ * Groups that meet at a spot (homeSpot set; DMs never). All are loaded (a campus has few); the viewer's own are
+ * split out. Private groups are kept only when the viewer is in them. Each is shaped for the sources / blender:
+ * { _id, name, course (topic), spot (homeSpot), meets, privacy, visibility, memberCount, members: [user ids, oldest first] }.
+ */
 export const groupsHydrator = {
   name: 'groups',
   async hydrate(query) {
-    const all = await StudyGroup.find({ createdAt: before(query.snapshotAt) }).limit(500).lean();
+    const raw = await Group.find(
+      { isDirect: { $ne: true }, homeSpot: { $ne: null }, createdAt: before(query.snapshotAt) },
+      { name: 1, topic: 1, homeSpot: 1, meets: 1, privacy: 1, memberCount: 1 }
+    ).limit(500).lean();
+    const rows = raw.length
+      ? await GroupMember.find({ group: { $in: raw.map((g) => g._id) } }, { group: 1, user: 1, joinedAt: 1 }).sort({ joinedAt: 1 }).lean()
+      : [];
+    const membersOf = new Map();
+    for (const r of rows) {
+      const k = idOf(r.group);
+      if (!membersOf.has(k)) membersOf.set(k, []);
+      membersOf.get(k).push(r.user);
+    }
     const me = idOf(query.viewerId);
-    return { groups: { all, mine: all.filter((g) => (g.members || []).some((m) => idOf(m) === me)) } };
+    const shaped = raw.map((g) => {
+      const members = membersOf.get(idOf(g)) || [];
+      return {
+        _id: g._id, name: g.name, course: g.topic || '', spot: g.homeSpot, meets: g.meets || [], privacy: g.privacy,
+        visibility: g.privacy === 'private' ? 'private' : 'public', memberCount: g.memberCount || members.length, members,
+      };
+    });
+    const isMine = (g) => g.members.some((m) => idOf(m) === me);
+    const all = shaped.filter((g) => g.privacy !== 'private' || isMine(g));
+    return { groups: { all, mine: all.filter(isMine) } };
   },
 };
 

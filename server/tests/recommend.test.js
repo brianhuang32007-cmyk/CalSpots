@@ -4,7 +4,8 @@ import mongoose from 'mongoose';
 import { User } from '../src/models/User.js';
 import { Spot } from '../src/models/Spot.js';
 import { Review, SavedSpot } from '../src/models/Activity.js';
-import { Event, Friendship, HiddenSpot, StudyGroup } from '../src/models/Discover.js';
+import { Event, Friendship, HiddenSpot } from '../src/models/Discover.js';
+import { Group, GroupMember } from '../src/models/Group.js';
 import { syncSeedSpots } from '../src/seed.js';
 import {
   forYou, explain, runPipeline, params,
@@ -16,6 +17,13 @@ import {
   interleave, buildCollection, nextSession, COLLECTIONS, reasonFor,
 } from '../src/recommend/index.js';
 import { buildingKey, shrunkRating } from '../src/recommend/util.js';
+
+/** A group with members (first one owns it), like the old StudyGroup.create. */
+async function makeGroup({ members = [], ...fields }) {
+  const g = await Group.create({ privacy: 'public', ...fields, memberCount: members.length });
+  await GroupMember.insertMany(members.map((user, i) => ({ group: g._id, user, role: i === 0 ? 'owner' : 'member' })));
+  return g;
+}
 
 const DAY = 24 * 60 * 60 * 1000;
 const DOE = { lat: 37.8724, lng: -122.2595 }; // standing outside Doe Library
@@ -483,7 +491,7 @@ beforeAll(async () => {
     { spot: spotId('Asha Tea House'), user: bo._id, rating: 4, text: 'Good for groups.' },
     { spot: spotId('Faculty Glade'), user: quinn._id, rating: 5, text: 'Secret note', anonymous: true },
   ]);
-  const group = await StudyGroup.create({ name: 'ECON 101A study group', course: 'ECON 101A', spot: spotId('Social Research Library'), members: [sam._id, alex._id, bo._id], meets: [{ day: 2, time: '19:00', minutes: 120 }] });
+  const group = await makeGroup({ name: 'ECON 101A study group', topic: 'ECON 101A', homeSpot: spotId('Social Research Library'), members: [sam._id, alex._id, bo._id], meets: [{ day: 2, time: '19:00', minutes: 120 }] });
 
   const fresh = await makeUser('Newbie');
   world = { libby, cass, sam, alex, fresh, group, fromBlocked, fromBlocker, allSpots: await Spot.countDocuments() };

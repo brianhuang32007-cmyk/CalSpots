@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { User, foldText, nameSearchFor } from '../models/User.js';
-import { StudyGroup, Friendship } from '../models/Discover.js';
+import { Friendship } from '../models/Discover.js';
+import { Group, GroupMember } from '../models/Group.js';
 import { resolveSettings } from './settings.js';
 import { friendIdsOf, relationshipsFor, mutualCounts, blockedEitherWay, canFind, personCard, displayNameOf } from './friends.js';
 
@@ -183,17 +184,25 @@ export const resetNameSearchBackfill = () => { backfill = null; };
 
 // ------------------------------------------------------------------ Shared helpers
 
-/** For each user id, how many study groups they share with the viewer. */
+/**
+ * For each user id, how many groups they share with the viewer (direct messages don't count).
+ * firstGroup: one shared group per person, shaped { name, course } for the "why" line.
+ */
 async function sharedGroupCounts(viewerId) {
-  const groups = await StudyGroup.find({ members: new ObjectId(idStr(viewerId)) }, { name: 1, course: 1, members: 1 }).lean();
   const counts = new Map();
   const firstGroup = new Map();
-  for (const g of groups) {
-    for (const m of g.members || []) {
-      const id = idStr(m);
-      counts.set(id, (counts.get(id) || 0) + 1);
-      if (!firstGroup.has(id)) firstGroup.set(id, g);
-    }
+  const mine = await GroupMember.find({ user: new ObjectId(idStr(viewerId)) }, { group: 1 }).limit(500).lean();
+  if (!mine.length) return { counts, firstGroup };
+  const groups = await Group.find({ _id: { $in: mine.map((m) => m.group) }, isDirect: { $ne: true } }, { name: 1, topic: 1 }).sort({ createdAt: 1 }).lean();
+  if (!groups.length) return { counts, firstGroup };
+  const byId = new Map(groups.map((g) => [idStr(g), { name: g.name, course: g.topic || '' }]));
+  const rows = await GroupMember.find({ group: { $in: groups.map((g) => g._id) }, user: { $ne: new ObjectId(idStr(viewerId)) } }, { group: 1, user: 1 }).limit(5000).lean();
+  const order = new Map(groups.map((g, i) => [idStr(g), i]));
+  rows.sort((a, b) => order.get(idStr(a.group)) - order.get(idStr(b.group)));
+  for (const r of rows) {
+    const id = idStr(r.user);
+    counts.set(id, (counts.get(id) || 0) + 1);
+    if (!firstGroup.has(id)) firstGroup.set(id, byId.get(idStr(r.group)));
   }
   return { counts, firstGroup };
 }

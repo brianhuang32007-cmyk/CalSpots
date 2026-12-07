@@ -6,7 +6,8 @@ import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
 import { Spot } from '../src/models/Spot.js';
 import { Review, SavedSpot } from '../src/models/Activity.js';
-import { Event, Friendship, HiddenSpot, StudyGroup } from '../src/models/Discover.js';
+import { Event, Friendship, HiddenSpot } from '../src/models/Discover.js';
+import { Group, GroupMember, Message, StudySession, Poll } from '../src/models/Group.js';
 import { syncSeedSpots, SEED_SPOTS } from '../src/seed.js';
 import { buildDemo, clearDemo, seedDemo } from '../src/demo/generate.js';
 import { DEMO_PHOTOS } from '../src/demo/photos.js';
@@ -88,7 +89,8 @@ describe('demo data', () => {
     expect(await User.countDocuments({ isDemo: true })).toBe(20);
     expect(await Event.countDocuments({ isDemo: true })).toBeGreaterThan(500);
     expect(await Friendship.countDocuments({ isDemo: true })).toBeGreaterThan(20);
-    expect(await StudyGroup.countDocuments({ isDemo: true })).toBeGreaterThanOrEqual(3);
+    expect(await Group.countDocuments({ isDemo: true })).toBeGreaterThanOrEqual(3);
+    expect(await Message.countDocuments({ isDemo: true })).toBeGreaterThan(100);
     if (Object.keys(DEMO_PHOTOS).length) expect(await Spot.countDocuments({ 'photos.isDemo': true })).toBeGreaterThan(0);
     // Demo students can't sign in (random password)
     const demo = await User.findOne({ isDemo: true });
@@ -96,7 +98,7 @@ describe('demo data', () => {
 
     const removed = await clearDemo();
     expect(removed.users).toBe(20);
-    for (const m of [User, Event, Review, SavedSpot, HiddenSpot, Friendship, StudyGroup]) expect(await m.countDocuments({ isDemo: true })).toBe(0);
+    for (const m of [User, Event, Review, SavedSpot, HiddenSpot, Friendship, Group, GroupMember, Message, StudySession, Poll]) expect(await m.countDocuments({ isDemo: true })).toBe(0);
     expect(await Spot.countDocuments({ 'photos.isDemo': true })).toBe(0);
     expect(await User.exists({ _id: real._id })).toBeTruthy();
     expect(await SavedSpot.exists({ user: real._id })).toBeTruthy();

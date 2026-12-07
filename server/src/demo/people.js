@@ -28,13 +28,7 @@ export const DEMO_PEOPLE = [
   { first: 'Leo', last: 'Andersson', major: 'Environmental Science', year: 2028, residence: 'Unit 3', color: 'green', circle: 'design', style: { spotTypes: ['outdoor', 'coworking'], lookFor: ['quiet', 'wifi'], times: ['morning'], mode: 'solo', noise: 'low' }, likes: ['Cherry Tree Grove', 'Faculty Glade', 'Impact Hub Berkeley'] },
 ];
 
-/** Study groups that meet at seed spots. day: 0 = Sunday. Members are indexes into DEMO_PEOPLE. */
-export const DEMO_GROUPS = [
-  { name: 'ECON 101A study group', course: 'ECON 101A', spot: 'Gardner Main Stacks, level C', meets: [{ day: 2, time: '19:00', minutes: 120 }], members: [2, 6, 10, 18, 3] },
-  { name: 'CS 61B midterm prep', course: 'COMPSCI 61B', spot: 'Soda Hall', meets: [{ day: 4, time: '18:00', minutes: 150 }, { day: 0, time: '15:00', minutes: 120 }], members: [1, 3, 4, 7, 13] },
-  { name: 'MCB 102 problem sets', course: 'MCB 102', spot: 'Bioscience & Natural Resources Library', meets: [{ day: 1, time: '17:00', minutes: 120 }], members: [0, 9, 15, 17] },
-  { name: 'Data 100 project team', course: 'DATA C100', spot: 'Moffitt Library, 4th floor', meets: [{ day: 3, time: '20:00', minutes: 120 }], members: [3, 10, 15, 11, 1, 14] },
-];
+/* Demo groups (with chat) live in groups.js. */
 
 /** Short review lines by mood; generate.js picks ones that fit the spot's category and rating. */
 export const REVIEW_LINES = {

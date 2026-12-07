@@ -4,13 +4,15 @@ import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
 import { Review, SavedSpot } from '../models/Activity.js';
-import { Event, Friendship, HiddenSpot, StudyGroup, pairKey } from '../models/Discover.js';
-import { DEMO_PEOPLE, DEMO_GROUPS, REVIEW_LINES } from './people.js';
+import { Event, Friendship, HiddenSpot, pairKey } from '../models/Discover.js';
+import { DEMO_PEOPLE, REVIEW_LINES } from './people.js';
+import { buildDemoGroups, insertDemoGroups, clearDemoGroups } from './groups.js';
+import { LEGACY_STUDY_GROUPS } from '../lib/migrations.js';
 import { DEMO_PHOTOS } from './photos.js';
 
 /*
  * Demo world for Discover: about 20 fictional students with uneven, realistic activity at the real
- * seed spots (saves, spread-out ratings, short reviews, hidden spots, friendships, study groups) and
+ * seed spots (saves, spread-out ratings, short reviews, hidden spots, friendships, groups with chat) and
  * a few weeks of view / open / save events, heavier at popular spots like Moffitt and Main Stacks.
  * Every record is marked isDemo: true. Deterministic: the same seed gives the same world.
  */
@@ -103,7 +105,8 @@ const usernameOf = (p) => `${p.first}.${p.last}`.toLowerCase().normalize('NFD').
 
 /**
  * Builds every demo document in memory (no database writes), given the seed spots.
- * Returns { users, saves, reviews, hidden, friendships, groups, events } with ids assigned.
+ * Returns { users, saves, reviews, hidden, friendships, events, groups, groupMembers, messages, studySessions, polls }
+ * with ids assigned.
  */
 export function buildDemo(spots, { now = new Date(), seed = 2026, makeId = () => new mongoose.Types.ObjectId() } = {}) {
   const r = rng(seed);
@@ -201,22 +204,10 @@ export function buildDemo(spots, { now = new Date(), seed = 2026, makeId = () =>
     friendships.push({ requester: requester._id, recipient: recipient._id, pair: pairKey(requester._id, recipient._id), status: 'accepted', respondedAt: answered, isDemo: true, createdAt: at, updatedAt: answered });
   }
 
-  // Two of the groups are private (joining needs a member's OK), so both kinds show up in the demo.
-  const PRIVATE_GROUPS = new Set(['MCB 102 problem sets', 'Data 100 project team']);
-  const groups = DEMO_GROUPS.filter((g) => byName.has(g.spot)).map((g) => ({
-    _id: makeId(),
-    name: g.name,
-    course: g.course,
-    spot: byName.get(g.spot)._id,
-    members: g.members.map((m) => users[m]._id),
-    meets: g.meets,
-    visibility: PRIVATE_GROUPS.has(g.name) ? 'private' : 'public',
-    joinRequests: [],
-    isDemo: true,
-    createdAt: new Date(now.getTime() - r.int(14, 50) * DAY),
-  }));
+  // Groups with two weeks of chat, sessions, a poll and a couple of DMs (demo/groups.js).
+  const chat = buildDemoGroups({ users, spotsByName: byName, now, r, makeId });
 
-  return { users, saves, reviews, hidden, friendships, groups, events };
+  return { users, saves, reviews, hidden, friendships, events, ...chat };
 }
 
 /** Removes every demo record (and demo photos on spots). Real students' data is never touched. */
@@ -229,12 +220,13 @@ export async function clearDemo() {
     SavedSpot.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
     HiddenSpot.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
     Friendship.deleteMany({ $or: [{ isDemo: true }, { requester: { $in: ids } }, { recipient: { $in: ids } }] }),
-    StudyGroup.deleteMany({ isDemo: true }),
+    clearDemoGroups(ids),
     Spot.updateMany({ 'photos.isDemo': true }, { $pull: { photos: { isDemo: true } } }),
   ]);
   // Real students who blocked or friended demo users: drop those references too.
   await User.updateMany({ blocked: { $in: ids } }, { $pull: { blocked: { $in: ids } } });
-  await StudyGroup.updateMany({ $or: [{ members: { $in: ids } }, { joinRequests: { $in: ids } }] }, { $pull: { members: { $in: ids }, joinRequests: { $in: ids } } });
+  // Demo study groups from before groups had chat (old collection): remove them too.
+  await mongoose.connection.db?.collection(LEGACY_STUDY_GROUPS).deleteMany({ isDemo: true }).catch(() => {});
   const users = await User.deleteMany({ isDemo: true });
   return {
     users: users.deletedCount,
@@ -243,7 +235,8 @@ export async function clearDemo() {
     saves: results[2].deletedCount,
     hidden: results[3].deletedCount,
     friendships: results[4].deletedCount,
-    groups: results[5].deletedCount,
+    groups: results[5].groups,
+    messages: results[5].messages,
     spotsWithPhotosRemoved: results[6].modifiedCount,
   };
 }
@@ -276,11 +269,11 @@ export async function seedDemo({ now = new Date(), seed = 2026 } = {}) {
     Review.insertMany(world.reviews, { ordered: false }),
     HiddenSpot.insertMany(world.hidden, { ordered: false }),
     Friendship.insertMany(world.friendships, { ordered: false }),
-    StudyGroup.insertMany(world.groups, { ordered: false }),
   ]);
+  await insertDemoGroups(world);
   for (let i = 0; i < world.events.length; i += 1000) await Event.insertMany(world.events.slice(i, i + 1000), { ordered: false });
   return {
     users: world.users.length, saves: world.saves.length, reviews: world.reviews.length, hidden: world.hidden.length,
-    friendships: world.friendships.length, groups: world.groups.length, events: world.events.length, spotsWithPhotos: photos,
+    friendships: world.friendships.length, groups: world.groups.length, messages: world.messages.length, events: world.events.length, spotsWithPhotos: photos,
   };
 }

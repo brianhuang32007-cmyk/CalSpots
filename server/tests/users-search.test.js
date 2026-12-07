@@ -5,8 +5,16 @@ import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { User, foldText } from '../src/models/User.js';
 import { Spot } from '../src/models/Spot.js';
-import { Friendship, StudyGroup } from '../src/models/Discover.js';
+import { Friendship } from '../src/models/Discover.js';
+import { Group, GroupMember, JoinRequest } from '../src/models/Group.js';
 import { editDistance, closeSpelling, parseQuery, rankUser, ensureNameSearch, resetNameSearchBackfill } from '../src/lib/userSearch.js';
+
+/** A group with members (first one owns it), like the old StudyGroup.create. */
+async function makeGroup({ members = [], ...fields }) {
+  const g = await Group.create({ privacy: 'public', ...fields, memberCount: members.length });
+  await GroupMember.insertMany(members.map((user, i) => ({ group: g._id, user, role: i === 0 ? 'owner' : 'member' })));
+  return g;
+}
 
 let mongo;
 let app;
@@ -156,7 +164,7 @@ describe('GET /api/users/search', () => {
     await befriend(me, friend);
     await befriend(friend, park);
     const spot = await Spot.create({ name: 'Test Spot', category: 'library', location: { type: 'Point', coordinates: [-122.26, 37.87] } });
-    await StudyGroup.create({ name: 'Stats crew', course: 'STAT 20', spot: spot._id, members: [me._id, ito._id] });
+    await makeGroup({ name: 'Stats crew', topic: 'STAT 20', homeSpot: spot._id, members: [me._id, ito._id] });
     const res = await search(agent, 'maya');
     expect(usernames(res)).toEqual(['m_park', 'm_ito', 'm_chen']);
     expect(res.body.results[0].mutualCount).toBe(1);
@@ -230,7 +238,7 @@ describe('GET /api/users/suggestions', () => {
     await befriend(pal2, twoMutual);
     const groupMate = await person('group_mate', 'Gus', 'Group');
     const spot = await Spot.create({ name: 'Test Spot', category: 'library', location: { type: 'Point', coordinates: [-122.26, 37.87] } });
-    await StudyGroup.create({ name: 'Econ crew', course: 'ECON 101A', spot: spot._id, members: [me._id, groupMate._id] });
+    await makeGroup({ name: 'Econ crew', topic: 'ECON 101A', homeSpot: spot._id, members: [me._id, groupMate._id] });
     await person('same_major', 'Mia', 'Major', { major: 'Economics', gradYear: 2020 });
     await person('same_year', 'Yan', 'Year', { major: 'History', gradYear: YEAR });
     await person('hidden_major', 'Hal', 'Hidden', { major: 'Economics', gradYear: YEAR, ...privacy({ showMajorYear: false }) });
@@ -295,8 +303,10 @@ describe('GET /api/users/:username', () => {
     await befriend(me, shared);
     await befriend(owner, shared);
     await befriend(owner, blockedFriend);
-    const pub = await StudyGroup.create({ name: 'Open group', course: 'CS 61A', spot: spot._id, members: [owner._id, me._id] });
-    const priv = await StudyGroup.create({ name: 'Closed group', spot: spot._id, members: [owner._id], visibility: 'private', joinRequests: [me._id] });
+    const pub = await makeGroup({ name: 'Open group', topic: 'CS 61A', homeSpot: spot._id, members: [owner._id, me._id] });
+    const priv = await makeGroup({ name: 'Closed group', homeSpot: spot._id, members: [owner._id], privacy: 'invite_only' });
+    await JoinRequest.create({ group: priv._id, user: me._id });
+    await makeGroup({ name: 'Secret group', homeSpot: spot._id, members: [owner._id, me._id], privacy: 'private' });
 
     const { profile } = (await agent.get('/api/users/owner_o')).body;
     expect(profile.relationship).toEqual({ status: 'none', requestId: null });
@@ -305,8 +315,9 @@ describe('GET /api/users/:username', () => {
     expect(profile.favoriteSpot).toEqual({ id: spot._id.toString(), name: 'Moffitt', category: 'library', photo: { url: 'https://example.org/m.jpg', width: 800, height: 600, credit: 'Photo: A. Person', isPlaceholder: false } });
     expect(profile.study.favoriteSpot).toMatchObject({ name: 'Moffitt' }); // old shape kept
     const groups = Object.fromEntries(profile.groups.map((g) => [g.name, g]));
-    expect(groups['Open group']).toEqual({ id: pub._id.toString(), name: 'Open group', course: 'CS 61A', spot: { id: spot._id.toString(), name: 'Moffitt' }, memberCount: 2, visibility: 'public', viewerStatus: 'member' });
-    expect(groups['Closed group']).toMatchObject({ id: priv._id.toString(), visibility: 'private', viewerStatus: 'requested', course: null });
+    expect(groups['Open group']).toEqual({ id: pub._id.toString(), name: 'Open group', course: 'CS 61A', spot: { id: spot._id.toString(), name: 'Moffitt' }, memberCount: 2, visibility: 'public', privacy: 'public', viewerStatus: 'member' });
+    expect(groups['Closed group']).toMatchObject({ id: priv._id.toString(), visibility: 'private', privacy: 'invite_only', viewerStatus: 'requested', course: null });
+    expect(groups['Secret group']).toBeUndefined(); // private groups never show on a profile
     expect(profile.friendsListVisible).toBe(false); // not friends
     expect(profile.stats).toMatchObject({ spotsPosted: 0, reviewsWritten: 0 });
 
@@ -332,22 +343,22 @@ describe('GET /api/users/:username', () => {
 });
 
 describe('POST /api/groups/:id/join', () => {
-  it('joins public groups and requests private ones', async () => {
+  it('joins public groups and requests invite-only ones', async () => {
     const { agent, user: me } = await viewer();
     const spot = await Spot.create({ name: 'Test Spot', category: 'library', location: { type: 'Point', coordinates: [-122.26, 37.87] } });
-    const pub = await StudyGroup.create({ name: 'Open', spot: spot._id, members: [] });
-    const priv = await StudyGroup.create({ name: 'Closed', spot: spot._id, members: [], visibility: 'private' });
+    const owner = await person('grp_owner', 'Gia', 'Owner');
+    const pub = await makeGroup({ name: 'Open', homeSpot: spot._id, members: [owner._id] });
+    const priv = await makeGroup({ name: 'Closed', homeSpot: spot._id, members: [owner._id], privacy: 'invite_only' });
 
     expect((await request(app).post(`/api/groups/${pub._id}/join`)).status).toBe(401);
-    expect((await agent.post(`/api/groups/${pub._id}/join`)).body).toEqual({ status: 'member' });
-    expect((await agent.post(`/api/groups/${pub._id}/join`)).body).toEqual({ status: 'member' });
-    expect((await StudyGroup.findById(pub._id)).members.map(String)).toEqual([me._id.toString()]);
+    expect((await agent.post(`/api/groups/${pub._id}/join`)).body).toMatchObject({ status: 'member' });
+    expect((await agent.post(`/api/groups/${pub._id}/join`)).body).toMatchObject({ status: 'member' });
+    expect((await GroupMember.find({ group: pub._id })).map((m) => String(m.user)).sort()).toEqual([String(owner._id), me._id.toString()].sort());
 
     expect((await agent.post(`/api/groups/${priv._id}/join`)).body).toEqual({ status: 'requested' });
     await agent.post(`/api/groups/${priv._id}/join`);
-    const p = await StudyGroup.findById(priv._id);
-    expect(p.members).toHaveLength(0);
-    expect(p.joinRequests.map(String)).toEqual([me._id.toString()]);
+    expect(await GroupMember.countDocuments({ group: priv._id })).toBe(1);
+    expect((await JoinRequest.find({ group: priv._id, status: 'pending' })).map((r) => String(r.user))).toEqual([me._id.toString()]);
 
     expect((await agent.post('/api/groups/nope/join')).status).toBe(404);
     expect((await agent.post(`/api/groups/${new mongoose.Types.ObjectId()}/join`)).status).toBe(404);

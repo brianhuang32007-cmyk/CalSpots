@@ -67,19 +67,4 @@ friendshipSchema.index({ requester: 1, status: 1 });
 friendshipSchema.index({ recipient: 1, status: 1 });
 export const Friendship = model('Friendship', friendshipSchema);
 
-/** A study group that meets at a spot. meets: weekly sessions (day 0 = Sunday, time "HH:MM" Pacific). */
-const studyGroupSchema = new Schema(
-  {
-    name: { type: String, required: true, maxlength: 80 },
-    course: { type: String, default: '', maxlength: 40 }, // "ECON 101A"
-    spot: { type: Schema.Types.ObjectId, ref: 'Spot', required: true },
-    members: [{ type: Schema.Types.ObjectId, ref: 'User' }],
-    meets: [{ day: { type: Number, min: 0, max: 6 }, time: String, minutes: { type: Number, default: 120 }, _id: false }],
-    visibility: { type: String, enum: ['public', 'private'], default: 'public' }, // private: joining needs a member's OK
-    joinRequests: [{ type: Schema.Types.ObjectId, ref: 'User' }],
-    isDemo: { type: Boolean, default: false },
-  },
-  { timestamps: true }
-);
-studyGroupSchema.index({ members: 1 });
-export const StudyGroup = model('StudyGroup', studyGroupSchema);
+// Study groups moved to models/Group.js (Group + GroupMember); lib/migrations.js copies the old `studygroups` data.

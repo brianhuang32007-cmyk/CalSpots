@@ -6,6 +6,7 @@ export const NOTIFICATION_TYPES = [
   'new_spots_near', 'saved_spot_changed', 'crowd_alerts', 'finals_reminders',
   'weekly_digest', 'product_updates', 'getting_started',
   'friend_request', 'friend_accepted', 'new_message',
+  'group_session', 'group_invite', // study group session reminders; invites to a group
 ];
 
 const channel = (email, inApp) => ({ email, inApp });
@@ -31,6 +32,7 @@ export const DEFAULT_SETTINGS = {
     friendRequests: 'everyone', // 'everyone' | 'friends_of_friends' | 'no_one'
     searchable: 'everyone', // who can find me in search: 'everyone' | 'friends_of_friends' | 'no_one'
     showFriends: 'friends', // who sees my friends list on my profile: 'friends' | 'only_me'
+    messages: 'friends', // who can start a direct message with me: 'friends' | 'everyone'
     mutedWords: [],
     analytics: true,
   },
@@ -50,6 +52,8 @@ export const DEFAULT_SETTINGS = {
       friend_request: channel(true, true),
       friend_accepted: channel(false, true),
       new_message: channel(false, true),
+      group_session: channel(false, true),
+      group_invite: channel(true, true),
     },
     pausedUntil: null, // ISO date string, 'forever' or null
     quietHours: { enabled: false, start: '22:00', end: '08:00' },
@@ -116,6 +120,7 @@ export const SETTINGS_SCHEMAS = {
       friendRequests: z.enum(['everyone', 'friends_of_friends', 'no_one']),
       searchable: z.enum(['everyone', 'friends_of_friends', 'no_one']),
       showFriends: z.enum(['friends', 'only_me']),
+      messages: z.enum(['friends', 'everyone']),
       mutedWords: z.array(z.string().trim().min(1).max(40)).max(50),
       analytics: bool,
     })
