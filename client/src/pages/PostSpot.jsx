@@ -47,7 +47,7 @@ function LocationStatus({ loc, pos, manual, outside, lookup, onRetry }) {
       <p className="locate-status locate-status--ok" role="status">
         {loc.refining ? <LoaderCircle className="spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
         <span>
-          {loc.refining ? 'Sharpening your location' : 'Pinned to where you are'}, accurate to about {loc.fix.accuracy} m.
+          {loc.refining ? 'Sharpening your location' : 'Pinned to where you are'}, {loc.fix.accuracy < 5 ? 'within a few meters' : `accurate to about ${loc.fix.accuracy} m`}.
           {!loc.refining && ' Drag the pin if the spot is a few steps away.'}
         </span>
       </p>

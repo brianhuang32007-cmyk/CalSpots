@@ -15,6 +15,7 @@ export const STUDY_TIMES = ['morning', 'afternoon', 'evening', 'late_night'];
 
 const userSchema = new Schema(
   {
+    isDemo: { type: Boolean, default: false, index: true }, // demo students (npm run seed:demo); can't sign in
     firstName: { type: String, required: true, trim: true, maxlength: 50 },
     lastName: { type: String, required: true, trim: true, maxlength: 50 },
     displayName: { type: String, default: '', trim: true, maxlength: 50 },

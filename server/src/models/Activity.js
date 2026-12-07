@@ -51,6 +51,7 @@ const reviewSchema = new Schema(
     text: { type: String, default: '', maxlength: 1000 },
     anonymous: { type: Boolean, default: false },
     helpfulBy: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
@@ -61,6 +62,7 @@ const savedSpotSchema = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     spot: { type: Schema.Types.ObjectId, ref: 'Spot', required: true },
+    isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

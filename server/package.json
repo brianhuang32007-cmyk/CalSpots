@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "node --watch-path=src --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed:demo": "node --env-file-if-exists=.env src/demo/cli.js seed",
+    "clear:demo": "node --env-file-if-exists=.env src/demo/cli.js clear"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

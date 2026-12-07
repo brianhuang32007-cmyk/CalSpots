@@ -8,6 +8,7 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { config, isTest } from '../config.js';
 import { fieldErrors } from '../lib/validation.js';
 import { notify } from '../lib/notify.js';
+import { logEvent } from '../lib/events.js';
 import { sendMail, mailMode } from '../lib/mailer.js';
 
 const { ObjectId } = mongoose.Types;
@@ -63,6 +64,7 @@ reviewsRouter.post('/spots/:id/reviews', requireAuth, async (req, res) => {
     { rating: parsed.data.rating, text: parsed.data.text, anonymous },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
+  await logEvent(req.user._id, spot._id, 'rate', { surface: 'details' });
   if (spot.createdBy && !spot.createdBy.equals(req.user._id)) {
     await notify(spot.createdBy, 'spot_reviewed', {
       title: `New review of ${spot.name}`,

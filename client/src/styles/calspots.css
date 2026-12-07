@@ -51,7 +51,7 @@
   --color-blue-text: #002676;     /* blue used as text on light backgrounds (14.6:1) */
   --color-gold: #fdb515;          /* California Gold, never as text on white */
   --color-on-gold: #002676;
-  --color-focus-ring: rgb(255 90 78 / 0.35);
+  --color-focus-ring: rgb(31 74 168 / 0.4);   /* blue, so focus never looks like a coral error */
   --color-overlay: rgb(17 17 17 / 0.4);
   --color-toast-bg: #111111;
   --color-toast-text: #ffffff;
@@ -70,9 +70,11 @@
      as text or a thin line on a light page, so it sets these separately. */
   --color-accent-text: var(--color-accent-strong);  /* links, link buttons, accent icons and text */
   --color-accent-line: var(--color-accent-strong);  /* selected pill border, focused input border */
-  --color-input-border: var(--color-border);        /* edge of inputs, selects, textareas */
-  --color-toggle-off: var(--color-border);          /* switch track when off */
-  --color-control-border: var(--color-border);      /* edge of secondary buttons, icon buttons, pills, segmented */
+  --color-input-border: #8c8c8c;   /* edge of inputs, selects, textareas: 3.4:1 on white */
+  --color-toggle-off: #8c8c8c;     /* switch track when off */
+  --color-control-border: #949494; /* edge of secondary buttons, icon buttons, pills, segmented: 3:1 */
+  --color-seg-track: #f0f0f0;      /* segmented control track */
+  --color-seg-thumb-edge: #b5b5b5; /* edge of the selected segment */
   --color-pin-icon: #ffffff;                        /* icon inside a map pin */
   --color-nav-mark: transparent;                    /* thin bar on the selected sidebar item */
   --color-nav-ind-bg: var(--color-surface);         /* the sliding highlight behind the selected nav item */
@@ -148,7 +150,9 @@
   --color-border: #d5d9e0;         /* dividers */
   --color-input-border: #7d8491;   /* input edges: 3.8:1 on white */
   --color-toggle-off: #7d8491;     /* switch track when off */
-  --color-control-border: #a3a9b4; /* secondary buttons, pills, icon buttons: clearly outlined */
+  --color-control-border: #858c97; /* secondary buttons, pills, icon buttons: 3.1:1 on the page */
+  --color-seg-track: #dde1e7;
+  --color-seg-thumb-edge: #a3a9b4;
   --color-nav-ind-edge: #a3a9b4;   /* edge of the selected settings item */
   --color-text: #14171c;           /* 16.3:1 on the page */
   --color-text-secondary: #3f4652; /* 8.6:1 on the page, 9.5:1 on white */
@@ -738,6 +742,7 @@ button.pill:hover {
 /* Input */
 .field {
   display: grid;
+  align-content: start; /* a taller neighbor in the same row must not stretch this input */
   gap: 6px;
   min-width: 0;
 }
@@ -852,8 +857,9 @@ button.pill:hover {
   overflow-x: auto;
   border: 1px solid var(--color-control-border);
   border-radius: var(--radius-pill);
-  background: var(--color-bg-subtle);
+  background: var(--color-seg-track, var(--color-bg-subtle));
   scrollbar-width: none;
+  justify-self: start; /* hug its options instead of stretching across a grid cell */
 }
 
 .segmented::-webkit-scrollbar {
@@ -887,7 +893,7 @@ button.pill:hover {
 .segmented input:checked + label {
   background: var(--color-surface);
   color: var(--color-text);
-  box-shadow: var(--shadow-soft);
+  box-shadow: inset 0 0 0 1px var(--color-seg-thumb-edge, transparent), var(--shadow-soft);
 }
 
 .segmented input:focus-visible + label {

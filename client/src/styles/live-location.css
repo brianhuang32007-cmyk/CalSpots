@@ -9,12 +9,12 @@
 }
 .live-dot {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: var(--radius-pill);
   background: #1a73e8;
   border: 3px solid #ffffff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  box-shadow: 0 0 0 10px rgb(26 115 232 / 0.18), 0 1px 4px rgb(0 0 0 / 0.35); /* soft halo so it stands out among pins */
 }
 .live-dot__pulse {
   position: absolute;

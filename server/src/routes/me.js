@@ -5,6 +5,7 @@ import { User, AVATAR_COLORS, BANNER_COLORS, RESIDENCES, SPOT_TYPES, LOOK_FOR, S
 import { Spot } from '../models/Spot.js';
 import { Session, LoginEvent, Image, Review, SavedSpot, Notification, Feedback } from '../models/Activity.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { logEvent } from '../lib/events.js';
 import { isTest } from '../config.js';
 import { SETTINGS_SCHEMAS } from '../lib/settings.js';
 import { profileSchema, backupEmailSchema, changePasswordSchema, fieldErrors, passwordContainsIdentity } from '../lib/validation.js';
@@ -398,12 +399,16 @@ meRouter.get('/saved', async (req, res) => {
 meRouter.put('/saved/:spotId', async (req, res) => {
   const id = req.params.spotId;
   if (!ObjectId.isValid(id) || !(await Spot.exists({ _id: id }))) return res.status(404).json({ error: 'That spot doesn’t exist.' });
-  await SavedSpot.updateOne({ user: req.user._id, spot: id }, { $setOnInsert: { user: req.user._id, spot: id } }, { upsert: true });
+  const r = await SavedSpot.updateOne({ user: req.user._id, spot: id }, { $setOnInsert: { user: req.user._id, spot: id } }, { upsert: true });
+  if (r.upsertedCount) await logEvent(req.user._id, id, 'save');
   res.json({ ok: true, saved: true });
 });
 
 meRouter.delete('/saved/:spotId', async (req, res) => {
-  if (ObjectId.isValid(req.params.spotId)) await SavedSpot.deleteOne({ user: req.user._id, spot: req.params.spotId });
+  if (ObjectId.isValid(req.params.spotId)) {
+    const { deletedCount } = await SavedSpot.deleteOne({ user: req.user._id, spot: req.params.spotId });
+    if (deletedCount) await logEvent(req.user._id, req.params.spotId, 'unsave');
+  }
   res.json({ ok: true, saved: false });
 });
 
