@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer';
-import { config, isTest } from '../config.js';
+import { config, isProd, isTest } from '../config.js';
 
 const inbox = [];
 const transport = config.smtp.host
@@ -32,6 +32,12 @@ export const mailMode = () => (transport ? 'smtp' : 'dev');
 export async function sendMail({ to, subject, text }) {
   if (transport) {
     await transport.sendMail({ from: senderFrom(), to, subject, text });
+    return;
+  }
+  if (isProd) {
+    // No SMTP settings on the live site: say so loudly in the logs instead of failing silently.
+    const masked = to.replace(/^(.).*(@.*)$/, '$1***$2');
+    console.warn(`[mail] NOT SENT: SMTP_HOST is not set, so "${subject}" to ${masked} was dropped. Add the SMTP_* and MAIL_FROM environment variables.`);
     return;
   }
   inbox.unshift({ to, subject, text, sentAt: new Date().toISOString() });

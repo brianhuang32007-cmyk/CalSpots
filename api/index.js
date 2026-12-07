@@ -3,6 +3,9 @@
 import { createApp } from '../server/src/app.js';
 import { connectDb } from '../server/src/db.js';
 import { syncSeedSpots } from '../server/src/seed.js';
+import { mailMode } from '../server/src/lib/mailer.js';
+
+if (mailMode() === 'dev') console.warn('[mail] SMTP is not configured: password-reset emails will not be sent from this deployment.');
 
 const app = createApp();
 
