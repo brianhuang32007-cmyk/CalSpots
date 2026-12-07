@@ -1,0 +1,18 @@
+CalSpots Discussion "For You" recommender (server/src/recommend/posts/)
+
+The structure of this recommender (query hydrators, in-network and out-of-network candidate
+sources, candidate hydrators, filters including previously-seen / previously-served / duplicate
+and crosspost deduplication, value-model scoring with per-action probabilities, repeated-author
+diversity decay, out-of-network discount, new-author (cold start) boost, top-K selection and a
+blending stage, plus a per-stage pipeline summary) is inspired by the design of X's open-source
+"For You" feed algorithm, published by xAI / X:
+
+  xai-org/x-algorithm
+  https://github.com/xai-org/x-algorithm
+  Licensed under the Apache License, Version 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+
+No source code, model weights or the Phoenix model from that repository are included here.
+This directory is an independent JavaScript implementation, sized for a campus discussion
+section, that runs on the same generic pipeline runner as Discover (../pipeline.js) and follows
+the same pipeline idea. Parameter names and values in params.js are our own.

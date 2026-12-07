@@ -19,11 +19,15 @@ import { friendsRouter } from './routes/friends.js';
 import { messagesRouter } from './routes/messages.js';
 import { cronRouter } from './routes/cron.js';
 import { threadsRouter } from './routes/threads.js';
+import { postsRouter } from './routes/posts.js';
 import { commentsRouter } from './routes/comments.js';
 import { votesRouter } from './routes/votes.js';
 import { reportsRouter } from './routes/reports.js';
 import { adminRouter } from './routes/admin.js';
 import { uploadsRouter, mediaRouter } from './routes/uploads.js';
+import { tablesRouter } from './routes/tables.js';
+import { discussFeedRouter } from './routes/discussFeed.js';
+import { discussSearchRouter } from './routes/discussSearch.js';
 
 export function createApp() {
   const app = express();
@@ -63,12 +67,18 @@ export function createApp() {
   app.use('/api/cron', cronRouter);
   // Posting: discussion threads, comments, votes, reports, moderation, post photos.
   app.use('/api/threads', threadsRouter);
+  app.use('/api/posts', postsRouter); // Discussion posts + comments (/api/threads and /api/comments are aliases)
   app.use('/api/comments', commentsRouter);
   app.use('/api/votes', votesRouter);
   app.use('/api/reports', reportsRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/uploads', uploadsRouter);
   app.use('/api/media', mediaRouter);
+  // Discussion Tables: communities, membership, moderation (routes/tables.js).
+  app.use('/api/tables', tablesRouter);
+  // Discussion feeds (Hot/New/Top/Rising, For You) and search: /api/discuss/feed…, /api/discuss/search….
+  app.use('/api/discuss', discussFeedRouter);
+  app.use('/api/discuss', discussSearchRouter);
   // Chat (messages, uploads, files, sessions, polls, live location, link previews, sync): /api/groups/:id/messages…,
   // /api/sessions, /api/polls, /api/live, /api/links, /api/chat, /api/files. Before groupsRouter so its routes win.
   app.use('/api', messagesRouter);

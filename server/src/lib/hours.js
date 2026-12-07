@@ -1,10 +1,13 @@
 /**
- * Open / closed from a spot's hours text ("Daily 6am–9pm", "Weekdays noon–5pm",
- * "Mon 12–8pm, Tue 10am–8pm, Wed–Sat 10am–6pm", "Open until 1am", "Open 24 hours", "8 AM – 10 PM").
- * Times are Berkeley time. Blank or unreadable hours give status 'unknown' ("Hours not listed");
- * nothing is guessed, except one documented rule: hours that only give a closing time
- * ("Open until 11pm", "Closes 6pm") count as opening at 7am.
+ * Spot hours on the server. Structured hours (Spot.hours, shared/taxonomy.js) come first; the legacy hours
+ * text (Spot.hoursText: "Daily 6am–9pm", "Weekdays noon–5pm", "Mon 12–8pm, Tue 10am–8pm, Wed–Sat 10am–6pm",
+ * "Open until 1am", "Open 24 hours", "8 AM – 10 PM") is the fallback, and hoursFromText() turns it into
+ * structured hours for the seed and the migration. Times are Berkeley time. Blank or unreadable hours give
+ * status 'unknown' ("Hours not listed"); nothing is guessed, except one documented rule: text that only gives
+ * a closing time ("Open until 11pm", "Closes 6pm") counts as opening at 7am.
  */
+import { DAYS as DAY_KEYS, emptyHours, fromMinutes, hasHours, openState, validateHours } from '../../../shared/taxonomy.js';
+
 const TZ = 'America/Los_Angeles';
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const DAY_LABEL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -101,10 +104,8 @@ function clock(min) {
   return `${h12}${mm ? `:${String(mm).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`;
 }
 
-/**
- * { status: 'open' | 'closed' | 'unknown', label, closesAt (minutes, if open), openLate (open past 10pm today) }
- */
-export function openStatus(hoursText, now = new Date()) {
+/** Legacy: open state straight from hours text. */
+function textStatus(hoursText, now) {
   const parsed = parseHours(hoursText);
   if (!parsed) return { status: 'unknown', label: 'Hours not listed', openLate: false };
   if (parsed.always) return { status: 'open', label: 'Open 24 hours', openLate: true };
@@ -125,4 +126,53 @@ export function openStatus(hoursText, now = new Date()) {
     if (next) return { status: 'closed', label: `Closed · opens ${i === 1 ? 'tomorrow' : DAY_LABEL[d]} ${clock(next.open)}`, openLate };
   }
   return { status: 'closed', label: 'Closed', openLate };
+}
+
+/**
+ * Hours text → structured hours ({ mon..sun: { mode, ranges } }), or null when the text can't be read.
+ * Days the text doesn't mention are 'closed' (as the text-based status always treated them). A day with more
+ * than two windows keeps the first two.
+ */
+export function hoursFromText(text) {
+  const parsed = parseHours(text);
+  if (!parsed) return null;
+  const out = emptyHours();
+  if (parsed.always) {
+    for (const d of DAY_KEYS) out[d] = { mode: 'all_day', ranges: [] };
+    return out;
+  }
+  for (const d of DAY_KEYS) {
+    const day = DAYS.indexOf(d);
+    const windows = parsed.windows.filter((w) => w.day === day).sort((a, b) => a.open - b.open).slice(0, 2);
+    out[d] = windows.length
+      ? windows.some((w) => w.open === 0 && w.close >= 1440) ? { mode: 'all_day', ranges: [] } : { mode: 'hours', ranges: windows.map((w) => ({ open: fromMinutes(w.open), close: fromMinutes(w.close) })) }
+      : { mode: 'closed', ranges: [] };
+  }
+  const checked = validateHours(out);
+  return checked.ok ? checked.value : null;
+}
+
+const isStructured = (v) => !!v && typeof v === 'object' && DAY_KEYS.some((d) => d in v);
+
+/**
+ * Open state for a spot (or its hours): pass the spot ({ hours, hoursText }), structured hours, or legacy
+ * hours text. Returns shared openState()'s shape: { status: 'open'|'closed'|'unknown', label, openNow,
+ * closesSoon, openLate, open24h, closesAt, labels }.
+ */
+export function openStatus(input, now = new Date()) {
+  if (typeof input === 'string') return withFlags(textStatus(input, now));
+  if (isStructured(input)) return openState(input, now);
+  if (input && typeof input === 'object') {
+    if (hasHours(input.hours)) return openState(input.hours, now);
+    const text = typeof input.hours === 'string' ? input.hours : input.hoursText;
+    if (text) return withFlags(textStatus(text, now));
+  }
+  return openState(null, now);
+}
+
+/** Legacy text status → the structured shape (no closes-soon from text). */
+function withFlags(s) {
+  const open24h = s.label === 'Open 24 hours';
+  const openLate = !!s.openLate || open24h;
+  return { ...s, openNow: s.status === 'open', closesSoon: false, open24h, openLate, closesAt: s.closesAt ?? null, labels: [open24h ? 'open_24h' : null, openLate && !open24h ? 'open_late' : null].filter(Boolean) };
 }

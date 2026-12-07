@@ -33,9 +33,11 @@ export const CONTENT_STATUSES = ['active', 'hidden', 'removed']; // hidden: 3+ r
 export const POST_STATUSES = [...CONTENT_STATUSES, 'deleted'];
 export const POST_TYPES = ['thread', 'new_spot', 'crosspost'];
 export const COMMENT_STATUSES = ['active', 'deleted', 'hidden', 'removed'];
-export const REPORT_TARGETS = ['spot', 'thread', 'comment', 'message', 'group'];
+// Discussion (plan 2.4/2.6): 'table' and 'user' reports go to the site admin page (routes/reports.js, routes/admin.js).
+export const REPORT_TARGETS = ['spot', 'thread', 'comment', 'message', 'group', 'table', 'user'];
 export const REPORT_REASONS = ['spam', 'harassment', 'hate', 'sexual', 'violence', 'self_harm', 'misinformation', 'privacy', 'off_topic', 'other'];
-export const MEDIA_KINDS = ['spot', 'thread', 'comment'];
+// table_icon / table_banner: Table pictures (POST /api/uploads?kind=table_icon, then POST /api/tables/:handle/icon).
+export const MEDIA_KINDS = ['spot', 'thread', 'comment', 'table_icon', 'table_banner'];
 
 export const LIMITS = {
   title: 120,

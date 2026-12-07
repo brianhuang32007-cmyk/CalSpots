@@ -54,7 +54,8 @@ export const SOURCES = {
     maxAnchors: 10, // most recent saved / highly rated spots used as "because you liked X" anchors
     anchorMinRating: 4,
     weights: { category: 0.45, features: 0.35, distance: 0.2 }, // spot-to-spot similarity mix (sums to 1)
-    relatedCategories: [['cafe', 'tea'], ['lounge', 'student_center', 'coworking'], ['library', 'classroom']], // count as half a category match
+    // Count as half a category match. Each category is in at most one group.
+    relatedCategories: [['cafe', 'boba', 'cafeteria'], ['lounge', 'office', 'residence'], ['library', 'study_room', 'classroom', 'lab'], ['outdoor', 'courtyard']],
     distanceScaleMi: 0.4, // distance part = exp(-miles / scale)
     minSimilarity: 0.5, // below this a spot isn't "similar"
     namedAnchorMin: 0.72, // at or above this the reason names the anchor ("Because you saved X")

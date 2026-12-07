@@ -56,7 +56,7 @@ describe('profile', () => {
     const ok = await a.patch('/api/me/profile').send({ displayName: 'Sammy', pronouns: 'they/them', bio: 'Third floor of Moffitt, every night.', residence: 'Unit 2', avatarColor: 'teal', study: { spotTypes: ['library', 'tea'], lookFor: ['quiet'], times: ['late_night'], mode: 'solo', noise: 'silent' } });
     expect(ok.status).toBe(200);
     expect(ok.body.user).toMatchObject({ displayName: 'Sammy', pronouns: 'they/them', residence: 'Unit 2', avatar: { color: 'teal', url: null } });
-    expect(ok.body.user.study).toMatchObject({ spotTypes: ['library', 'tea'], mode: 'solo' });
+    expect(ok.body.user.study).toMatchObject({ spotTypes: ['library', 'boba'], lookFor: ['silent'], mode: 'solo' }); // old keys map to the new lists
     expect(ok.body.stats).toEqual({ spotsPosted: 0, reviewsWritten: 0, averageRatingGiven: null, helpfulVotes: 0 });
 
     const badBio = await a.patch('/api/me/profile').send({ bio: 'x'.repeat(161) });
@@ -325,11 +325,18 @@ describe('reviews notify spot owners and authors', () => {
 
 describe('posting a spot', () => {
   const good = { name: 'Moffitt 5th floor', category: 'library', features: ['quiet', 'outlets', 'quiet'], lat: 37.8726, lng: -122.2608, address: 'Moffitt Library, Memorial Way, Berkeley', hours: '8 AM – 2 AM' };
+  // Spots need a photo uploaded first (POST /api/uploads?kind=spot).
+  const withPhoto = async (a, body) => {
+    const up = await a.post('/api/uploads?kind=spot').set('Content-Type', 'image/png').send(PNG).expect(201);
+    return { ...body, photos: [up.body.url] };
+  };
 
   it('creates a spot at the given location, owned by the poster', async () => {
     const a = await agentFor(51);
-    const res = await a.post('/api/spots').send(good).expect(201);
-    expect(res.body.spot).toMatchObject({ name: 'Moffitt 5th floor', category: 'library', features: ['quiet', 'outlets'], lat: 37.8726, lng: -122.2608, address: 'Moffitt Library, Memorial Way, Berkeley', source: 'student' });
+    const res = await a.post('/api/spots').send(await withPhoto(a, good)).expect(201);
+    // Old keys from older pages map to the new lists (quiet → Silent); the hours text becomes structured hours.
+    expect(res.body.spot).toMatchObject({ name: 'Moffitt 5th floor', category: 'library', features: ['silent', 'outlets'], lat: 37.8726, lng: -122.2608, address: 'Moffitt Library, Memorial Way, Berkeley', source: 'student', hoursText: '8 AM – 2 AM' });
+    expect(res.body.spot.hours.mon).toEqual({ mode: 'hours', ranges: [{ open: '08:00', close: '02:00' }] });
     const saved = await Spot.findById(res.body.spot.id);
     expect(String(saved.createdBy)).toBe(String((await User.findOne({ usernameLower: 'student_51' }))._id));
     expect((await request(app).get('/api/spots')).body.spots.some((s) => s.id === res.body.spot.id)).toBe(true);
@@ -338,20 +345,21 @@ describe('posting a spot', () => {
   it('needs a signed-in student, a name, a kind and a pin in Berkeley', async () => {
     await request(app).post('/api/spots').send(good).expect(401);
     const a = await agentFor(52);
-    let res = await a.post('/api/spots').send({ ...good, name: ' ', category: 'castle' }).expect(400);
+    const g = await withPhoto(a, good);
+    let res = await a.post('/api/spots').send({ ...g, name: ' ', category: 'castle' }).expect(400);
     expect(Object.keys(res.body.fields)).toEqual(expect.arrayContaining(['name', 'category']));
-    res = await a.post('/api/spots').send({ ...good, lat: 37.7749, lng: -122.4194 }).expect(400); // San Francisco
+    res = await a.post('/api/spots').send({ ...g, lat: 37.7749, lng: -122.4194 }).expect(400); // San Francisco
     expect(res.body.fields.location).toMatch(/outside Berkeley/);
-    await a.post('/api/spots').send({ ...good, lat: 'here' }).expect(400);
-    await a.post('/api/spots').send({ ...good, createdBy: 'someone' }).expect(400);
+    await a.post('/api/spots').send({ ...g, lat: 'here' }).expect(400);
+    await a.post('/api/spots').send({ ...g, createdBy: 'someone' }).expect(400);
   });
 
   it('refuses the same place twice but allows another spot nearby', async () => {
     const a = await agentFor(53);
-    await a.post('/api/spots').send(good).expect(201);
-    const dupe = await a.post('/api/spots').send({ ...good, name: 'moffitt 5TH floor', lat: 37.8727 }).expect(409);
+    await a.post('/api/spots').send(await withPhoto(a, good)).expect(201);
+    const dupe = await a.post('/api/spots').send(await withPhoto(a, { ...good, name: 'moffitt 5TH floor', lat: 37.8727 })).expect(409);
     expect(dupe.body.spotId).toBeTruthy();
-    await a.post('/api/spots').send({ ...good, name: 'Moffitt 4th floor' }).expect(201);
+    await a.post('/api/spots').send(await withPhoto(a, { ...good, name: 'Moffitt 4th floor' })).expect(201);
   });
 
   it('looks up an address only inside Berkeley', async () => {

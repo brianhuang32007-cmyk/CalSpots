@@ -8,7 +8,7 @@
  */
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
-import { Spot } from '../models/Spot.js';
+import { Spot, ACTIVE } from '../models/Spot.js';
 import { Review, SavedSpot } from '../models/Activity.js';
 import { Event, HiddenSpot, Friendship } from '../models/Discover.js';
 import { Group, GroupMember } from '../models/Group.js';
@@ -135,7 +135,7 @@ export const groupsHydrator = {
 export const spotsHydrator = {
   name: 'spots',
   async hydrate(query) {
-    const spots = await Spot.find({ createdAt: before(query.snapshotAt) }).select('-__v').lean();
+    const spots = await Spot.find({ createdAt: before(query.snapshotAt), ...ACTIVE }).select('-__v').lean();
     return { spots, spotsById: new Map(spots.map((s) => [idOf(s), s])) };
   },
 };
@@ -251,7 +251,7 @@ export const relatedCategory = (a, b) => a !== b && RELATED.has(a) && RELATED.ge
  * The viewer's taste, from stated study style (User.study) and history:
  *  categories / features: Map -> affinity in [0, 1] (stated = 1, learned up to 0.8, related = half)
  *  learnedFeatures: features they keep choosing (for "Quiet like the spots you like")
- *  likesLate: they study late at night or asked for late hours
+ *  likesLate: they study late at night (Open late itself comes from hours, never from tags)
  */
 export function derivePreferences(viewer, history, spotsById) {
   const study = viewer?.study || { spotTypes: [], lookFor: [], times: [] };
@@ -290,7 +290,7 @@ export function derivePreferences(viewer, history, spotsById) {
     learnedCategories,
     statedTypes: new Set(study.spotTypes),
     statedFeatures: new Set(study.lookFor),
-    likesLate: study.times.includes('late_night') || study.lookFor.includes('late'),
+    likesLate: study.times.includes('late_night'),
     hasHistory,
   };
 }

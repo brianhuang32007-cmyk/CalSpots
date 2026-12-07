@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FEATURE_KEYS, migrateFilter } from '../../../shared/taxonomy.js';
 
 /** Every notification a student can control. Keys are stable; labels live in the client. */
 export const NOTIFICATION_TYPES = [
@@ -109,7 +110,9 @@ export const DEFAULT_SETTINGS = {
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 22:00');
 const bool = z.boolean();
-const FEATURES = ['quiet', 'outlets', 'wifi', 'group', 'late'];
+// Map filters a student can turn on by default: the shared features plus the computed Open now / Open late.
+const MAP_FILTERS = [...FEATURE_KEYS, 'open_now', 'open_late'];
+const mapFilters = z.preprocess((v) => (Array.isArray(v) ? [...new Set(v.map(migrateFilter))] : v), z.array(z.enum(MAP_FILTERS)).max(MAP_FILTERS.length));
 
 const channelSchema = z.object({ email: bool, inApp: bool }).strict();
 
@@ -175,7 +178,7 @@ export const SETTINGS_SCHEMAS = {
       center: z.enum(['campus', 'location', 'last']),
       zoom: z.number().min(14).max(19),
       units: z.enum(['mi', 'km']),
-      defaultFilters: z.array(z.enum(FEATURES)).max(FEATURES.length),
+      defaultFilters: mapFilters,
       hideClosed: bool,
       sortBy: z.enum(['distance', 'rating', 'reviews', 'newest']),
       sources: z.enum(['all', 'seed', 'student']),
@@ -216,5 +219,9 @@ export function resolveSettings(stored = {}) {
   const out = deepMerge(DEFAULT_SETTINGS, stored || {});
   if (out.appearance?.theme === 'dark') out.appearance = { ...out.appearance, theme: 'berkeley' };
   if (out.appearance?.theme === 'system') out.appearance = { ...out.appearance, theme: 'light' };
+  // Old map filter names (quiet, group, late) read as their new keys until the migration rewrites them.
+  if (Array.isArray(out.map?.defaultFilters) && out.map.defaultFilters.some((f) => migrateFilter(f) !== f)) {
+    out.map = { ...out.map, defaultFilters: [...new Set(out.map.defaultFilters.map(migrateFilter))] };
+  }
   return out;
 }

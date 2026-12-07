@@ -1,102 +1,132 @@
 import { Spot } from './models/Spot.js';
+import { hoursFromText } from './lib/hours.js';
 
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 
 /*
  * Starter spots: real places on and near campus. Names, positions and opening hours come from
  * OpenStreetMap (Overpass and Nominatim, December 2026). Hours are only filled in where OpenStreetMap
- * lists them, rewritten to be short; otherwise they're left blank rather than guessed. Features are
- * conservative: Wi-Fi where OpenStreetMap tags it or the place is a campus building on eduroam,
- * "late" only where the listed hours run past 10pm.
+ * lists them, rewritten to be short (kept as hoursText) and converted to structured hours with
+ * lib/hours.js#hoursFromText; otherwise they're left blank rather than guessed. Categories and features use
+ * the shared lists (shared/taxonomy.js) and are conservative: Wi-Fi where OpenStreetMap tags it or the place
+ * is a campus building on eduroam. Open late is never tagged; it comes from the hours.
+ * `hours` below is the OpenStreetMap text; `structured` overrides the conversion where the text says more
+ * than the converter reads ("midnight Fri–Sat").
  */
-const spot = (name, category, lat, lng, features = [], extra = {}) => ({ name, category, lat, lng, features, hours: '', note: '', ...extra });
+const spot = (name, category, lat, lng, features = [], extra = {}) => ({ name, category, lat, lng, features, hours: '', description: '', ...extra });
+const HOURS_CHECKED = new Date('2026-12-06T12:00:00Z');
+const range = (open, close) => ({ mode: 'hours', ranges: [{ open, close }] });
 
 export const SEED_SPOTS = [
   // Libraries
-  spot('Moffitt Library, 4th floor', 'library', 37.8728, -122.2607, ['quiet', 'outlets', 'wifi'], { note: 'The undergraduate library, next to Memorial Glade.' }),
-  spot('Doe Library North Reading Room', 'library', 37.87244, -122.2595, ['quiet', 'outlets', 'wifi'], { note: 'Long tables under a skylit ceiling.' }),
-  spot('Gardner Main Stacks, level C', 'library', 37.87284, -122.25948, ['quiet', 'outlets'], { note: 'Underground floors below Doe; very quiet.' }),
-  spot('Morrison Library', 'library', 37.87246, -122.25995, ['quiet'], { hours: 'Weekdays noon–5pm', note: 'Reading room with armchairs inside Doe. No laptops.' }),
-  spot('Bancroft Library Reading Room', 'library', 37.87224, -122.25888, ['quiet', 'wifi'], { note: 'Pencils only. Free lockers for bags.' }),
-  spot('C.V. Starr East Asian Library', 'library', 37.87354, -122.26034, ['quiet', 'wifi']),
-  spot('Social Research Library', 'library', 37.87361, -122.26112, ['quiet', 'wifi'], { note: 'In Haviland Hall.' }),
-  spot('Kresge Engineering Library', 'library', 37.874, -122.25819, ['outlets', 'wifi', 'group'], { note: 'In Bechtel Engineering Center.' }),
-  spot('Chemistry, Astronomy & Physics Library', 'library', 37.8725, -122.25577, ['quiet', 'wifi'], { note: 'In Hildebrand Hall.' }),
-  spot('Earth Sciences & Map Library', 'library', 37.87403, -122.25966, ['quiet', 'wifi'], { note: 'In McCone Hall.' }),
-  spot('Hargrove Music Library', 'library', 37.87045, -122.25614, ['quiet', 'wifi']),
-  spot('Environmental Design Library', 'library', 37.8708, -122.25458, ['quiet', 'wifi'], { note: 'In Wurster Hall.' }),
-  spot('Ethnic Studies Library', 'library', 37.87157, -122.25743, ['quiet', 'wifi'], { note: 'In Stephens Hall.' }),
-  spot('Bioscience & Natural Resources Library', 'library', 37.87137, -122.26268, ['quiet', 'wifi'], { note: 'In the Valley Life Sciences Building.' }),
-  spot('Thomas J. Long Business Library', 'library', 37.87148, -122.25374, ['quiet', 'wifi'], { note: 'At Haas School of Business.' }),
-  spot('Berkeley Law Library', 'library', 37.86977, -122.25337, ['quiet', 'wifi']),
-  spot('Graduate Theological Union Library', 'library', 37.87554, -122.26187, ['quiet', 'wifi'], { note: 'Flora Lamson Hewlett Library, on Holy Hill.' }),
-  spot('Berkeley Public Library, Central', 'library', 37.86796, -122.26866, ['quiet', 'wifi'], { hours: 'Mon 12–8pm, Tue 10am–8pm, Wed–Sat 10am–6pm', note: 'City library downtown; open to everyone.' }),
+  spot('Moffitt Library, 4th floor', 'library', 37.8728, -122.2607, ['silent', 'outlets', 'wifi'], { description: 'The undergraduate library, next to Memorial Glade.' }),
+  spot('Doe Library North Reading Room', 'library', 37.87244, -122.2595, ['silent', 'outlets', 'wifi'], { description: 'Long tables under a skylit ceiling.' }),
+  spot('Gardner Main Stacks, level C', 'library', 37.87284, -122.25948, ['silent', 'outlets'], { description: 'Underground floors below Doe; very quiet.' }),
+  spot('Morrison Library', 'library', 37.87246, -122.25995, ['silent'], { hours: 'Weekdays noon–5pm', description: 'Reading room with armchairs inside Doe. No laptops.' }),
+  spot('Bancroft Library Reading Room', 'library', 37.87224, -122.25888, ['silent', 'wifi'], { description: 'Pencils only. Free lockers for bags.' }),
+  spot('C.V. Starr East Asian Library', 'library', 37.87354, -122.26034, ['silent', 'wifi']),
+  spot('Social Research Library', 'library', 37.87361, -122.26112, ['silent', 'wifi'], { description: 'In Haviland Hall.' }),
+  spot('Kresge Engineering Library', 'library', 37.874, -122.25819, ['outlets', 'wifi', 'talking'], { description: 'In Bechtel Engineering Center.' }),
+  spot('Chemistry, Astronomy & Physics Library', 'library', 37.8725, -122.25577, ['silent', 'wifi'], { description: 'In Hildebrand Hall.' }),
+  spot('Earth Sciences & Map Library', 'library', 37.87403, -122.25966, ['silent', 'wifi'], { description: 'In McCone Hall.' }),
+  spot('Hargrove Music Library', 'library', 37.87045, -122.25614, ['silent', 'wifi']),
+  spot('Environmental Design Library', 'library', 37.8708, -122.25458, ['silent', 'wifi'], { description: 'In Wurster Hall.' }),
+  spot('Ethnic Studies Library', 'library', 37.87157, -122.25743, ['silent', 'wifi'], { description: 'In Stephens Hall.' }),
+  spot('Bioscience & Natural Resources Library', 'library', 37.87137, -122.26268, ['silent', 'wifi'], { description: 'In the Valley Life Sciences Building.' }),
+  spot('Thomas J. Long Business Library', 'library', 37.87148, -122.25374, ['silent', 'wifi'], { description: 'At Haas School of Business.' }),
+  spot('Berkeley Law Library', 'library', 37.86977, -122.25337, ['silent', 'wifi']),
+  spot('Graduate Theological Union Library', 'library', 37.87554, -122.26187, ['silent', 'wifi'], { description: 'Flora Lamson Hewlett Library, on Holy Hill.' }),
+  spot('Berkeley Public Library, Central', 'library', 37.86796, -122.26866, ['silent', 'wifi'], { hours: 'Mon 12–8pm, Tue 10am–8pm, Wed–Sat 10am–6pm', description: 'City library downtown; open to everyone.' }),
 
   // Cafés
-  spot('Free Speech Movement Café', 'cafe', 37.87242, -122.26101, ['wifi', 'group'], { note: 'At the entrance to Moffitt.' }),
-  spot('Golden Bear Café', 'cafe', 37.86983, -122.2597, ['wifi', 'group'], { note: 'Outdoor tables on Sproul Plaza.' }),
-  spot('Caffe Strada', 'cafe', 37.86911, -122.25486, ['wifi', 'group'], { note: 'Big patio at College and Bancroft.' }),
-  spot('The Coffee Lab', 'cafe', 37.87279, -122.25585, ['wifi'], { note: 'In the Chemistry plaza.' }),
-  spot('Qualcomm Cafe', 'cafe', 37.8748, -122.2587, ['wifi'], { note: 'Inside Sutardja Dai Hall.' }),
-  spot('Yali’s Cafe', 'cafe', 37.87344, -122.26638, ['wifi'], { hours: 'Weekdays 8am–4pm', note: 'On Oxford Street, across from campus.' }),
-  spot('Abe’s Cafe', 'cafe', 37.87548, -122.26037, [], { hours: 'Weekdays 7:30am–4pm', note: 'On Holy Hill.' }),
-  spot('Café Zeb', 'cafe', 37.86968, -122.25315, ['wifi'], { note: 'Inside Berkeley Law.' }),
-  spot('Equator Coffee', 'cafe', 37.86905, -122.2595, ['wifi', 'group'], { note: 'In the MLK Jr. Student Union.' }),
+  spot('Free Speech Movement Café', 'cafe', 37.87242, -122.26101, ['wifi', 'talking'], { description: 'At the entrance to Moffitt.' }),
+  spot('Golden Bear Café', 'cafe', 37.86983, -122.2597, ['wifi', 'talking'], { description: 'Outdoor tables on Sproul Plaza.' }),
+  spot('Caffe Strada', 'cafe', 37.86911, -122.25486, ['wifi', 'talking'], { description: 'Big patio at College and Bancroft.' }),
+  spot('The Coffee Lab', 'cafe', 37.87279, -122.25585, ['wifi'], { description: 'In the Chemistry plaza.' }),
+  spot('Qualcomm Cafe', 'cafe', 37.8748, -122.2587, ['wifi'], { description: 'Inside Sutardja Dai Hall.' }),
+  spot('Yali’s Cafe', 'cafe', 37.87344, -122.26638, ['wifi'], { hours: 'Weekdays 8am–4pm', description: 'On Oxford Street, across from campus.' }),
+  spot('Abe’s Cafe', 'cafe', 37.87548, -122.26037, [], { hours: 'Weekdays 7:30am–4pm', description: 'On Holy Hill.' }),
+  spot('Café Zeb', 'cafe', 37.86968, -122.25315, ['wifi'], { description: 'Inside Berkeley Law.' }),
+  spot('Equator Coffee', 'cafe', 37.86905, -122.2595, ['wifi', 'talking'], { description: 'In the MLK Jr. Student Union.' }),
   spot('Romeo’s Coffee', 'cafe', 37.86526, -122.25834, ['wifi']),
-  spot('1951 Coffee Company', 'cafe', 37.86659, -122.26001, ['wifi'], { note: 'On Channing Way.' }),
+  spot('1951 Coffee Company', 'cafe', 37.86659, -122.26001, ['wifi'], { description: 'On Channing Way.' }),
   spot('Blue Bottle Coffee', 'cafe', 37.87207, -122.26761, ['wifi'], { hours: 'Closes 6pm' }),
   spot('Berkeley Espresso', 'cafe', 37.87371, -122.26877, ['wifi'], { hours: 'Daily 6am–9pm' }),
-  spot('Victory Point Café', 'cafe', 37.87529, -122.26855, ['wifi', 'group', 'late'], { hours: 'Open until 11pm or midnight' }),
-  spot('Roast & Toast Cafe', 'cafe', 37.87583, -122.269, ['wifi', 'late'], { hours: 'Open until 10pm, midnight Fri–Sat' }),
+  spot('Victory Point Café', 'cafe', 37.87529, -122.26855, ['wifi', 'talking'], { hours: 'Open until 11pm or midnight' }),
+  spot('Roast & Toast Cafe', 'cafe', 37.87583, -122.269, ['wifi'], { hours: 'Open until 10pm, midnight Fri–Sat', structured: { mon: range('07:00', '22:00'), tue: range('07:00', '22:00'), wed: range('07:00', '22:00'), thu: range('07:00', '22:00'), fri: range('07:00', '00:00'), sat: range('07:00', '00:00'), sun: range('07:00', '22:00') } }),
   spot('Way Station Brew', 'cafe', 37.86396, -122.26667, ['wifi'], { hours: 'Daily 8am–6pm' }),
 
-  // Tea & boba
-  spot('Asha Tea House', 'tea', 37.87193, -122.26883, ['group'], { hours: 'Open until 7pm' }),
-  spot('Sharetea', 'tea', 37.86817, -122.25921, ['group', 'late'], { hours: 'Open until 1am' }),
-  spot('Sweetheart Cafe', 'tea', 37.86808, -122.25792, ['group', 'late'], { hours: 'Open until 2am or later' }),
-  spot('Yi Fang Taiwan Fruit Tea', 'tea', 37.86863, -122.2586, ['group'], { hours: 'Daily 11am–9pm' }),
+  // Boba shops
+  spot('Asha Tea House', 'boba', 37.87193, -122.26883, ['talking'], { hours: 'Open until 7pm' }),
+  spot('Sharetea', 'boba', 37.86817, -122.25921, ['talking'], { hours: 'Open until 1am' }),
+  spot('Sweetheart Cafe', 'boba', 37.86808, -122.25792, ['talking'], { hours: 'Open until 2am or later' }),
+  spot('Yi Fang Taiwan Fruit Tea', 'boba', 37.86863, -122.2586, ['talking'], { hours: 'Daily 11am–9pm' }),
 
-  // Study lounges in campus buildings
-  spot('Wurster Hall, 2nd floor lounge', 'lounge', 37.87058, -122.2549, ['outlets', 'group', 'wifi']),
-  spot('Sutardja Dai Hall (CITRIS)', 'lounge', 37.87487, -122.25834, ['outlets', 'wifi', 'group'], { note: 'Open seating along the atrium.' }),
-  spot('Soda Hall', 'lounge', 37.87562, -122.25871, ['outlets', 'wifi', 'group'], { note: 'Computer science building; lounges on several floors.' }),
-  spot('Hearst Memorial Mining Building', 'lounge', 37.87443, -122.25727, ['quiet', 'wifi'], { note: 'Tables in the grand atrium.' }),
-  spot('Chou Hall', 'lounge', 37.87235, -122.25432, ['outlets', 'wifi', 'group'], { note: 'Haas building with study areas.' }),
-  spot('Jacobs Hall', 'lounge', 37.87602, -122.25881, ['outlets', 'wifi', 'group'], { note: 'Design and making building.' }),
+  // Lounges in campus buildings
+  spot('Wurster Hall, 2nd floor lounge', 'lounge', 37.87058, -122.2549, ['outlets', 'talking', 'wifi']),
+  spot('Sutardja Dai Hall (CITRIS)', 'lounge', 37.87487, -122.25834, ['outlets', 'wifi', 'talking'], { description: 'Open seating along the atrium.' }),
+  spot('Soda Hall', 'lounge', 37.87562, -122.25871, ['outlets', 'wifi', 'talking'], { description: 'Computer science building; lounges on several floors.' }),
+  spot('Hearst Memorial Mining Building', 'lounge', 37.87443, -122.25727, ['silent', 'wifi'], { description: 'Tables in the grand atrium.' }),
+  spot('Chou Hall', 'lounge', 37.87235, -122.25432, ['outlets', 'wifi', 'talking'], { description: 'Haas building with study areas.' }),
+  spot('Jacobs Hall', 'lounge', 37.87602, -122.25881, ['outlets', 'wifi', 'talking'], { description: 'Design and making building.' }),
 
-  // Student centers
-  spot('Martin Luther King Jr. Student Union', 'student_center', 37.86911, -122.25969, ['outlets', 'wifi', 'group'], { note: 'Study lounges and the Bear’s Lair.' }),
-  spot('Eshleman Hall', 'student_center', 37.86876, -122.2604, ['outlets', 'wifi', 'group'], { note: 'Student organization offices and open seating.' }),
+  // Student unions (lounges)
+  spot('Martin Luther King Jr. Student Union', 'lounge', 37.86911, -122.25969, ['outlets', 'wifi', 'talking'], { description: 'Study lounges and the Bear’s Lair.' }),
+  spot('Eshleman Hall', 'lounge', 37.86876, -122.2604, ['outlets', 'wifi', 'talking'], { description: 'Student organization offices and open seating.' }),
 
   // Outdoor
-  spot('Memorial Glade', 'outdoor', 37.87316, -122.25939, ['group'], { hours: 'Open 24 hours' }),
-  spot('Faculty Glade', 'outdoor', 37.87139, -122.25656, ['group'], { hours: 'Open 24 hours', note: 'Shady lawn by Strawberry Creek.' }),
-  spot('Haas Courtyard tables', 'outdoor', 37.87193, -122.25376, ['wifi', 'group'], { hours: 'Open 24 hours' }),
-  spot('Lower Sproul Plaza', 'outdoor', 37.8692, -122.26023, ['group'], { hours: 'Open 24 hours', note: 'Tables and steps between the student union buildings.' }),
-  spot('Cherry Tree Grove', 'outdoor', 37.87192, -122.26444, ['quiet'], { hours: 'Open 24 hours', note: 'Japanese American Alumni Cherry Tree Grove, west campus.' }),
+  spot('Memorial Glade', 'outdoor', 37.87316, -122.25939, ['talking'], { hours: 'Open 24 hours' }),
+  spot('Faculty Glade', 'outdoor', 37.87139, -122.25656, ['talking'], { hours: 'Open 24 hours', description: 'Shady lawn by Strawberry Creek.' }),
+  spot('Haas Courtyard tables', 'courtyard', 37.87193, -122.25376, ['wifi', 'talking'], { hours: 'Open 24 hours' }),
+  spot('Lower Sproul Plaza', 'outdoor', 37.8692, -122.26023, ['talking'], { hours: 'Open 24 hours', description: 'Tables and steps between the student union buildings.' }),
+  spot('Cherry Tree Grove', 'outdoor', 37.87192, -122.26444, ['silent'], { hours: 'Open 24 hours', description: 'Japanese American Alumni Cherry Tree Grove, west campus.' }),
 
-  // Coworking
-  spot('Impact Hub Berkeley', 'coworking', 37.86936, -122.26662, ['outlets', 'wifi', 'quiet'], { note: 'Paid coworking space downtown.' }),
-  spot('NextSpace Berkeley', 'coworking', 37.87033, -122.26888, ['outlets', 'wifi', 'quiet'], { note: 'Paid coworking space downtown.' }),
+  // Office space (paid coworking)
+  spot('Impact Hub Berkeley', 'office', 37.86936, -122.26662, ['outlets', 'wifi', 'silent'], { description: 'Paid coworking space downtown.' }),
+  spot('NextSpace Berkeley', 'office', 37.87033, -122.26888, ['outlets', 'wifi', 'silent'], { description: 'Paid coworking space downtown.' }),
 ].map((s, i) => ({ ...s, createdAt: daysAgo(((i * 37) % 89) + 1) })); // spread out so "recently added" shows a mix
+
+/** Structured hours for a seed spot: its override, else converted from the OpenStreetMap text, else null. */
+export const seedHours = (s) => s.structured || (s.hours ? hoursFromText(s.hours) : null);
+
+/** What a seed spot's editable details look like (students can change these through POST /api/spots/:id/edits). */
+export function seedDetails(s) {
+  return {
+    features: s.features,
+    description: s.description || '',
+    hours: seedHours(s),
+    hoursText: s.hours || '',
+    hoursCheckedAt: s.hours ? HOURS_CHECKED : null,
+  };
+}
 
 /**
  * Keeps the starter spots in the database in step with the list above: adds any that are missing and
  * updates the details of ones it added before (marked source "seed"). Spots students add are never touched.
+ * Once a student has updated a starter spot's hours or features (communityEditedAt), those details stay theirs.
  * Returns how many spots were added.
  */
 export async function syncSeedSpots() {
-  const ops = SEED_SPOTS.map(({ lat, lng, createdAt, ...s }) => ({
-    updateOne: {
-      filter: { name: s.name, source: { $in: ['seed', null] } },
-      update: {
-        $set: { ...s, source: 'seed', location: { type: 'Point', coordinates: [lng, lat] } },
-        $setOnInsert: { createdAt, updatedAt: createdAt },
+  const ops = SEED_SPOTS.flatMap((s) => {
+    const { name, category, lat, lng, createdAt } = s;
+    const filter = { name, source: { $in: ['seed', null] } };
+    const details = seedDetails(s);
+    return [
+      {
+        updateOne: {
+          filter,
+          update: {
+            $set: { name, category, source: 'seed', location: { type: 'Point', coordinates: [lng, lat] } },
+            $unset: { note: '' },
+            $setOnInsert: { ...details, createdAt, updatedAt: createdAt, status: 'active' },
+          },
+          upsert: true,
+          timestamps: false,
+        },
       },
-      upsert: true,
-      timestamps: false,
-    },
-  }));
-  const res = await Spot.bulkWrite(ops, { ordered: false });
+      { updateOne: { filter: { ...filter, communityEditedAt: null }, update: { $set: details }, timestamps: false } },
+    ];
+  });
+  const res = await Spot.bulkWrite(ops, { ordered: true });
   return res.upsertedCount;
 }

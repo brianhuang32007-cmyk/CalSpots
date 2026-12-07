@@ -12,7 +12,7 @@ import { HttpError } from '../lib/groups.js';
 /*
  * Photos for posts (spots, threads, comments). Public content.
  *
- *   POST /api/uploads?kind=spot|thread|comment — one JPG, PNG or WebP, as the raw body (Content-Type: the
+ *   POST /api/uploads?kind=spot|thread|comment|table_icon|table_banner — one JPG, PNG or WebP, as the raw body (Content-Type: the
  *        image type) or multipart/form-data with one file field. ≤ 4 MB (the client compresses first).
  *        → 201 { id, url: '/api/media/<id>', width, height }
  *   GET  /api/media/:id — the bytes, no sign-in. Only PostMedia records are served here; chat files live in
@@ -43,7 +43,9 @@ const burst = rateLimit({
 
 uploadsRouter.post('/', requireAuth, burst, express.raw({ type: () => true, limit: MAX_PHOTO_BYTES + 256 * 1024 }), async (req, res) => {
   const kind = String(req.query.kind || '');
-  if (!MEDIA_KINDS.includes(kind)) throw bad('Say what the photo is for: spot, thread or comment.');
+  // Kinds: spot, thread, comment, and Discussion Table pictures table_icon / table_banner (attached with
+  // POST /api/tables/:handle/icon|banner { imageId } or sent in POST /api/tables).
+  if (!MEDIA_KINDS.includes(kind)) throw bad('Say what the photo is for: spot, thread, comment, table_icon or table_banner.');
   await assertUnderCap(PostMedia, { owner: req.user._id }, CAPS.uploadsPerHour, HOUR, 'You’ve uploaded a lot of photos this hour. Try again later.');
 
   const type = String(req.get('content-type') || '');

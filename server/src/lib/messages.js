@@ -58,7 +58,7 @@ export const tooLong = (input, max = MAX_TEXT) => String(input ?? '').length > m
 
 /** The cover photo with its credit (cards must show the credit), or null. */
 const coverPhoto = (spot) => {
-  const p = spot?.photos?.[0];
+  const p = spot?.photos?.find((x) => x.isCover) || spot?.photos?.[0];
   return p ? { url: p.url, width: p.width, height: p.height, credit: p.credit || '', sourceUrl: p.sourceUrl || '', license: p.license || '', isPlaceholder: !!p.isPlaceholder } : null;
 };
 
@@ -66,7 +66,7 @@ const coverPhoto = (spot) => {
 export function spotLite(spot, now = new Date()) {
   if (!spot) return null;
   const [lng, lat] = spot.location?.coordinates || [null, null];
-  const open = openStatus(spot.hours, now);
+  const open = openStatus(spot, now); // structured hours first, the old hours text as a fallback
   return {
     id: idStr(spot),
     name: spot.name,
@@ -81,7 +81,7 @@ export function spotLite(spot, now = new Date()) {
   };
 }
 
-const SPOT_FIELDS = { name: 1, category: 1, photos: 1, avgRating: 1, ratingCount: 1, features: 1, hours: 1, location: 1 };
+const SPOT_FIELDS = { name: 1, category: 1, categoryOther: 1, photos: 1, avgRating: 1, ratingCount: 1, features: 1, hours: 1, hoursText: 1, location: 1 };
 const USER_FIELDS = { username: 1, firstName: 1, lastName: 1, displayName: 1, avatar: 1, major: 1, gradYear: 1, settings: 1, blocked: 1 };
 
 /** The short line shown for a message in previews, reply quotes and notifications. */

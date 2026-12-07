@@ -7,13 +7,19 @@ import { Thread, Comment, Report } from '../models/Post.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { idStr, isId, isAdmin, bad, notFound, forbidden, snippet, ANONYMOUS } from '../lib/posts.js';
 import { displayNameOf } from '../lib/friends.js';
+import { Table } from '../models/Table.js';
+import { logModAction } from '../lib/tables.js';
 
 /*
  * Moderation (User.role === 'admin'; set with `npm run make-admin -- <username>`).
- *   GET  /api/admin/reports?status=open|resolved → { items: ReportItem[] } (one item per reported target)
+ *   GET  /api/admin/reports?status=open|resolved&targetType= → { items: ReportItem[] } (one item per reported target)
+ *        Discussion: targetType 'table' (target: { title, handle, type, status, memberCount, owner, link }) and 'user'
+ *        (target: { title, username, link }); ?targetType=table|user gives the "Reported Tables / people" lists.
  *   POST /api/admin/reports/:id/resolve { action: 'restore' | 'remove' } → { ok, targetStatus }
  *        :id is any report id of the target; every open report on that target is resolved.
  * Anonymous threads and comments stay anonymous here too.
+ * Tables: remove → Table status 'removed' (gone for everyone, 404), restore → 'active'; both logged as ModActions.
+ * Users: the reports are closed (account actions happen elsewhere).
  */
 export const adminRouter = Router();
 
@@ -50,13 +56,29 @@ async function previews(targets) {
   spots.forEach((s) => out.set(`spot:${idStr(s)}`, { title: s.name, author: s.createdBy ? who(s.createdBy, false) : null, link: `/spots/${idStr(s)}` }));
   messages.forEach((m) => out.set(`message:${idStr(m)}`, { text: m.deletedAt ? '' : snippet(m.text, 280), status: m.deletedAt ? 'deleted' : 'active', author: who(m.sender, false), createdAt: m.createdAt, link: `/groups/${idStr(m.group)}` }));
   groups.forEach((g) => out.set(`group:${idStr(g)}`, { title: g.isDirect ? 'Direct message' : g.name, link: `/groups/${idStr(g)}` }));
+  // Discussion: reported Tables and people.
+  const [tables, people] = await Promise.all([
+    Table.find({ _id: { $in: ids('table') } }, { handle: 1, displayName: 1, description: 1, type: 1, status: 1, memberCount: 1, owner: 1, reportCount: 1, createdAt: 1 }).lean(),
+    User.find({ _id: { $in: ids('user') } }, { username: 1, firstName: 1, lastName: 1, displayName: 1, settings: 1, deactivatedAt: 1 }).lean(),
+  ]);
+  const owners = new Map((await User.find({ _id: { $in: tables.map((t) => t.owner).filter(Boolean) } }, { username: 1, firstName: 1, lastName: 1, displayName: 1, settings: 1 }).lean()).map((u) => [idStr(u), u]));
+  tables.forEach((t) => out.set(`table:${idStr(t)}`, {
+    title: `t/${t.handle}`, text: snippet(t.description, 280), handle: t.handle, displayName: t.displayName, type: t.type, status: t.status,
+    memberCount: t.memberCount || 0, author: t.owner ? personOf(owners.get(idStr(t.owner))) : { anonymous: false, system: true, name: 'CalSpots' },
+    createdAt: t.createdAt, link: `/t/${t.handle}`,
+  }));
+  people.forEach((u) => out.set(`user:${idStr(u)}`, {
+    title: displayNameOf(u), username: u.username, status: u.deactivatedAt ? 'deactivated' : 'active', author: personOf(u), link: `/u/${u.username}`,
+  }));
   return out;
 }
+
+const REPORT_TARGET_FILTER = ['spot', 'thread', 'comment', 'message', 'group', 'table', 'user'];
 
 adminRouter.get('/reports', async (req, res) => {
   const status = req.query.status === 'resolved' ? 'resolved' : 'open';
   const rows = await Report.aggregate([
-    { $match: { status } },
+    { $match: { status, ...(REPORT_TARGET_FILTER.includes(req.query.targetType) ? { targetType: req.query.targetType } : {}) } },
     { $sort: { createdAt: 1 } },
     {
       $group: {
@@ -123,7 +145,15 @@ adminRouter.post('/reports/:id/resolve', async (req, res) => {
       targetStatus = doc.status;
     }
   }
-  // Spots, messages and groups: the reports are closed; acting on them happens in their own tools for now.
+  if (targetType === 'table') {
+    const table = await Table.findById(targetId, { status: 1 }).lean();
+    if (table) {
+      targetStatus = action === 'restore' ? 'active' : 'removed';
+      await Table.updateOne({ _id: targetId }, { $set: { status: targetStatus, reportCount: 0 } });
+      await logModAction({ table: targetId, moderator: req.user._id, action, targetType: 'table', targetId, detail: { siteAdmin: true } });
+    }
+  }
+  // Spots, messages, groups and users: the reports are closed; acting on them happens in their own tools for now.
   await Report.updateMany({ targetType, targetId, status: 'open' }, { $set: { status: 'resolved', action, resolvedBy: req.user._id, resolvedAt: new Date() } });
   res.json({ ok: true, targetStatus });
 });

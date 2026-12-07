@@ -8,11 +8,15 @@ import { strongestSource } from './sources.js';
 
 /** Features a viewer keeps choosing, as reason text. */
 const LEARNED_FEATURE = {
-  quiet: 'Quiet like the spots you like',
+  silent: 'Silent, like the spots you like',
   outlets: 'Has outlets, like your usual spots',
   wifi: 'Has Wi-Fi, like your usual spots',
-  group: 'Room for groups, like your usual spots',
-  late: 'Open late, like your usual spots',
+  talking: 'Talking allowed, like your usual spots',
+  food: 'Food allowed, like your usual spots',
+  desks: 'Individual desks, like your usual spots',
+  couches: 'Couches, like your usual spots',
+  natural_light: 'Natural light, like your usual spots',
+  view: 'A view, like your usual spots',
 };
 
 /** Card `source` values the API allows. The backfill shows as 'popular' (campus-wide, not personal). */

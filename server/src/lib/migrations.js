@@ -6,6 +6,7 @@ import { Thread, Comment } from '../models/Post.js';
 import { Spot } from '../models/Spot.js';
 import { hotScore, pathSegment, childPath, wilsonLowerBound, controversy } from '../discuss/contract.js';
 import { buildingKey } from '../recommend/util.js';
+import { migrateTaxonomy } from '../migrations/2026-12-taxonomy.js';
 
 /*
  * One-off data migrations. Each is idempotent (safe to run on every start) and runs at most once per process.
@@ -151,17 +152,18 @@ export async function migrateSpotPosts() {
   const general = await ensureGeneralTable();
   const col = Thread.collection;
   const have = new Set((await col.distinct('spot', { type: 'new_spot' })).map(idStr));
-  const spots = await Spot.find({}, { name: 1, note: 1, location: 1, createdBy: 1, createdAt: 1 }).lean();
+  const spots = await Spot.find({}, { name: 1, note: 1, description: 1, location: 1, createdBy: 1, createdAt: 1 }).lean();
   const missing = spots.filter((s) => !have.has(idStr(s)));
   let created = 0;
   if (missing.length) {
-    const homes = await Table.find({ $or: [{ homeSpot: { $ne: null } }, { homeBuilding: { $nin: ['', null] } }] }, { homeSpot: 1, homeBuilding: 1 }).lean();
+    // Only public/restricted Tables: a post that also sat in a private Table would vanish from everyone else's feeds.
+    const homes = await Table.find({ type: { $in: ['public', 'restricted'] }, $or: [{ homeSpot: { $ne: null } }, { homeBuilding: { $nin: ['', null] } }] }, { homeSpot: 1, homeBuilding: 1 }).lean();
     const ops = missing.map((s) => {
       const building = buildingKey(s);
       const tables = [general._id, ...homes.filter((t) => (t.homeSpot && idStr(t.homeSpot) === idStr(s)) || (t.homeBuilding && t.homeBuilding === building)).map((t) => t._id)];
       const at = s.createdAt || s._id.getTimestamp();
       const doc = {
-        type: 'new_spot', spot: s._id, title: String(s.name).slice(0, 120), body: String(s.note || '').slice(0, 2000),
+        type: 'new_spot', spot: s._id, title: String(s.name).slice(0, 120), body: String(s.description || s.note || '').slice(0, 2000),
         topic: 'general', label: 'general', classTag: '', classTagKey: '', tables: [...new Map(tables.map((x) => [idStr(x), x])).values()],
         spots: [], photos: [], location: null, author: s.createdBy || null, isAnonymous: false, crosspostOf: null, pinnedIn: [],
         lockedAt: null, lockedBy: null, bestAnswer: null, score: 0, upvotes: 0, downvotes: 0, hotScore: hotScore(0, 0, at), risingScore: 0,
@@ -264,7 +266,12 @@ let once = null;
 export function runMigrationsOnce() {
   if (mongoose.connection.readyState !== 1) return Promise.resolve(null); // not connected yet: try on a later request
   if (!once) {
-    once = migrateStudyGroups()
+    once = migrateTaxonomy()
+      .then((t) => {
+        const changed = t && (t.spots.categories + t.spots.features + t.spots.hours + t.spots.descriptions + t.users.users);
+        if (changed) console.log(`[migrations] taxonomy: ${t.spots.categories} categories, ${t.spots.features} feature lists, ${t.spots.hours} hours, ${t.spots.descriptions} notes, ${t.users.users} users`);
+        return migrateStudyGroups();
+      })
       .then((r) => {
         if (r.migrated) console.log(`[migrations] study groups → groups: ${r.migrated} migrated`);
         return r;

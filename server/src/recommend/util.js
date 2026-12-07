@@ -1,4 +1,5 @@
 /** Small helpers shared by the recommender stages. No database access here. */
+import { CATEGORY_LABELS, FEATURE_KEYS, FEATURE_LABELS } from '../../../shared/taxonomy.js';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const idOf = (v) => (v == null ? null : String(v._id ?? v));
@@ -38,11 +39,16 @@ export function norm(text) {
   return String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’‘]/g, "'").toLowerCase();
 }
 
+/** Category words for reason text ("Another boba shop to try"), from the shared labels. */
 export const CATEGORY_LABEL = {
-  library: 'library', cafe: 'café', tea: 'tea & boba spot', lounge: 'study lounge', outdoor: 'outdoor spot',
-  student_center: 'student center', coworking: 'coworking space', classroom: 'classroom',
+  ...Object.fromEntries(Object.entries(CATEGORY_LABELS).map(([k, v]) => [k, v.toLowerCase()])),
+  outdoor: 'outdoor spot', other: 'spot',
 };
-export const FEATURE_LABEL = { quiet: 'quiet', outlets: 'outlets', wifi: 'wi-fi wifi', group: 'group friendly groups', late: 'open late' };
+/** Extra search words per feature, on top of the shared label ("quiet" still finds Silent spots). */
+export const FEATURE_LABEL = Object.fromEntries(FEATURE_KEYS.map((k) => [k, FEATURE_LABELS[k].toLowerCase()]));
+FEATURE_LABEL.wifi += ' wifi';
+FEATURE_LABEL.silent += ' quiet';
+FEATURE_LABEL.talking += ' group groups talk';
 
 /** Name without the floor / room detail, for reasons: "Moffitt Library, 4th floor" -> "Moffitt Library". */
 export function shortName(name) {
@@ -69,6 +75,11 @@ export function firstNameOf(u, settings) {
 
 /** A spot photo as the API shows it (no isDemo). */
 export const publicPhoto = (p) => ({ url: p.url, width: p.width, height: p.height, credit: p.credit || '', sourceUrl: p.sourceUrl || '', license: p.license || '', isPlaceholder: !!p.isPlaceholder });
+/** A spot's photos with its cover (isCover, else the first) first. */
+export const coverFirst = (photos = []) => {
+  const cover = photos.find((p) => p.isCover) || photos[0];
+  return cover ? [cover, ...photos.filter((p) => p !== cover)] : [];
+};
 
 /*
  * Building keys for diversity. Several spots sit in one building (Doe's reading rooms and Gardner's
@@ -96,9 +107,11 @@ const BUILDINGS = [
 const NOTE_BUILDING = /\b(?:[Ii]n|[Ii]nside|[Aa]t)\s+(?:the\s+)?([A-Z][\w.&'’-]*(?:\s+(?:[A-Z][\w.&'’-]*|of|and|&))*)/;
 
 export function buildingKey(spot) {
-  const text = norm(`${spot.name} | ${spot.note || ''}`);
+  const about = spot.description || spot.note || '';
+  const text = norm(`${spot.name} | ${spot.building || ''} | ${about}`);
   for (const [key, words] of BUILDINGS) if (words.some((w) => text.includes(w))) return key;
-  const m = String(spot.note || '').match(NOTE_BUILDING);
+  if (String(spot.building || '').trim()) return `b:${norm(spot.building).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')}`;
+  const m = String(about).match(NOTE_BUILDING);
   if (m && /\b(Hall|Building|Center|Union|Library|School|House)\b/.test(m[1])) return `b:${norm(m[1]).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')}`;
   return `spot:${idOf(spot)}`;
 }

@@ -216,7 +216,7 @@ describe('anonymous threads', () => {
 
     // Notifications: mention in the thread, reply and mention in the comment.
     const pNotes = await notesOf(priya);
-    expect(pNotes.map((x) => x.title)).toContain('Anonymous student mentioned you in a thread');
+    expect(pNotes.map((x) => x.title)).toContain('Anonymous student mentioned you in a post'); // Discussion: threads are posts
     const jNotes = await notesOf(jonah);
     expect(jNotes.map((x) => x.title)).toEqual(['Anonymous student replied to your comment']); // one per comment, mention included
     expectNoIdentity(pNotes, maya);
@@ -249,7 +249,8 @@ describe('comments', () => {
       parent = res.body.comment.id;
     }
     const stored = await Comment.find().sort({ createdAt: 1 }).lean();
-    expect(stored.map((c) => c.depth)).toEqual([0, 1, 2, 2, 2]);
+    // Discussion: stored depth is the real depth (paths); this legacy tree still shows 3 levels.
+    expect(stored.map((c) => c.depth)).toEqual([0, 1, 2, 3, 4]);
     const { comments, count } = (await getComments(jonah, t.id)).body;
     expect(count).toBe(5);
     expect(comments).toHaveLength(1);
@@ -317,7 +318,7 @@ describe('comments', () => {
     const c = (await comment(jonah, t.id)).body.comment;
     await comment(priya, t.id, { replyTo: c.id, text: 'Agreed' });
     const mayaTypes = (await notesOf(maya)).map((x) => x.type);
-    expect(mayaTypes.filter((x) => x === 'thread_comment')).toHaveLength(2);
+    expect(mayaTypes.filter((x) => x === 'post_reply')).toHaveLength(2); // Discussion: thread_comment → post_reply (plan 2.10)
     expect((await notesOf(jonah)).map((x) => x.title)).toContain('Priya Raman replied to your comment');
     // Mentions are turned off in privacy settings: no notification.
     await maya.agent.patch('/api/me/settings/privacy').send({ mentions: 'no_one' });
@@ -327,7 +328,7 @@ describe('comments', () => {
 });
 
 describe('votes', () => {
-  it('one vote per person, changeable and clearable; comments take upvotes only', async () => {
+  it('one vote per person, changeable and clearable; comments take downvotes too; own votes never count', async () => {
     const maya = await student(1);
     const jonah = await student(2);
     const priya = await student(3);
@@ -346,10 +347,13 @@ describe('votes', () => {
 
     const c = (await comment(maya, t.id)).body.comment;
     expect((await vote(jonah, 1, 'comment', c.id)).body).toEqual({ score: 1, myVote: 1 });
-    const down = await vote(jonah, -1, 'comment', c.id);
-    expect(down.status).toBe(400);
-    expect(down.body.code).toBe('no_downvotes');
-    expect((await getComments(jonah, t.id)).body.comments[0]).toMatchObject({ score: 1, myVote: 1 });
+    // Discussion (plan 1.4): comment downvotes are allowed now (was 400 no_downvotes).
+    expect((await vote(jonah, -1, 'comment', c.id)).body).toEqual({ score: -1, myVote: -1 });
+    expect((await getComments(jonah, t.id)).body.comments[0]).toMatchObject({ score: -1, myVote: -1 });
+    // Votes on your own post or comment are kept (myVote) but never change the score.
+    expect((await vote(maya, 1, 'comment', c.id)).body).toEqual({ score: -1, myVote: 1 });
+    expect((await vote(maya, 1)).body).toEqual({ score: -1, myVote: 1 });
+    expect((await Thread.findById(t.id)).upvotes).toBe(0);
     expect((await vote(jonah, 1, 'comment', new mongoose.Types.ObjectId().toString())).status).toBe(404);
     expect((await request(app).post('/api/votes').send({ targetType: 'thread', targetId: t.id, value: 1 })).status).toBe(401);
   });

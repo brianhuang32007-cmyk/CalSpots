@@ -1,0 +1,27 @@
+/*
+ * Runs the data migrations now instead of waiting for the server's first request:
+ *   npm run migrate            (from server/, or `npm run migrate -w server` from the repo root)
+ * Uses MONGODB_URI from server/.env, like the server. Every migration is idempotent.
+ */
+import { connectDb, disconnectDb } from '../src/db.js';
+import { config } from '../src/config.js';
+import { migrateTaxonomy } from '../src/migrations/2026-12-taxonomy.js';
+import { runMigrationsOnce } from '../src/lib/migrations.js';
+
+if (!config.mongoUri) {
+  console.error('MONGODB_URI is not set (server/.env). Without it there is no database to change.');
+  process.exit(1);
+}
+
+await connectDb();
+try {
+  const t = await migrateTaxonomy();
+  console.log('[migrate] taxonomy:', JSON.stringify(t));
+  await runMigrationsOnce(); // the rest (study groups, discussion); taxonomy again is a no-op
+  console.log('[migrate] done');
+} catch (err) {
+  console.error('[migrate] failed:', err.message);
+  process.exitCode = 1;
+} finally {
+  await disconnectDb();
+}

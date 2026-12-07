@@ -16,6 +16,7 @@ import { QUERY_HYDRATORS, DEPENDENT_QUERY_HYDRATORS } from './queryHydrators.js'
 import { SOURCE_LIST, candidateKey, mergeCandidates } from './sources.js';
 import { CANDIDATE_HYDRATORS } from './candidateHydrators.js';
 import { FILTER_LIST, KNOWN_FILTERS } from './filters.js';
+import { migrateFilter } from '../../../shared/taxonomy.js';
 import { SCORERS, seedFor } from './scorers.js';
 import { topKSelector, decodeCursor, encodeCursor, paginate, requestKey } from './selector.js';
 import { blender } from './blender.js';
@@ -61,7 +62,8 @@ const locationNeeded = () => Object.assign(new Error('Turn on location to see sp
 
 /** Validates the request and builds the pipeline query (page 1, or page N from its cursor). */
 export function buildRequest({ viewerId, cursor = null, filters = [], q = '', location = null, limit = SELECT.defaultLimit, now = new Date() }) {
-  const applied = [...new Set((Array.isArray(filters) ? filters : String(filters).split(',')).map((f) => String(f).trim()).filter((f) => KNOWN_FILTERS.includes(f)))];
+  // Old filter names (quiet, group, late) map to silent, talking, open_late.
+  const applied = [...new Set((Array.isArray(filters) ? filters : String(filters).split(',')).map((f) => migrateFilter(String(f).trim())).filter((f) => KNOWN_FILTERS.includes(f)))];
   const search = String(q || '').trim();
   const lim = Math.min(SELECT.maxLimit, Math.max(1, Math.floor(Number(limit)) || SELECT.defaultLimit));
   const key = requestKey(applied, search);

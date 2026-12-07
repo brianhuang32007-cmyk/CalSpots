@@ -13,8 +13,8 @@ import { toSpotCard } from './selector.js';
 
 export const COLLECTIONS = [
   { key: 'late_night', title: 'Open late', description: 'Places to keep working after 10pm.', filters: ['open_late'] },
-  { key: 'group_study', title: 'Room for a group', description: 'Tables where you can talk through a problem set.', filters: ['group'] },
-  { key: 'finals', title: 'Finals week', description: 'Quiet spots with outlets for long study days.', filters: ['quiet', 'outlets'] },
+  { key: 'group_study', title: 'Room for a group', description: 'Tables where you can talk through a problem set.', filters: ['talking'] },
+  { key: 'finals', title: 'Finals week', description: 'Silent spots with outlets for long study days.', filters: ['silent', 'outlets'] },
 ];
 
 /** Interleave extras into the spot cards: after `firstAfter` spots, then after each gap (cycled). */

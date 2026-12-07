@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Friendship, pairKey } from '../models/Discover.js';
 import { resolveSettings } from './settings.js';
+import { removeFollowsBetween } from './follows.js';
 
 /*
  * Friends: shared helpers for every route that lists or relates people.
@@ -202,7 +203,7 @@ export async function personCards(viewerId, users) {
 
 /**
  * Blocks `target` for `blocker`: adds to User.blocked and turns the pair's record (friendship or requests,
- * either direction) into a 'blocked' record. Both are then hidden from each other everywhere.
+ * either direction) into a 'blocked' record, and removes follows both ways. Both are then hidden from each other everywhere.
  */
 export async function blockUser(blocker, target) {
   const now = new Date();
@@ -220,6 +221,7 @@ export async function blockUser(blocker, target) {
       await Friendship.updateOne({ pair }, { $set: { status: 'blocked', blockedBy: blocker._id, respondedAt: now } });
     }
   }
+  await removeFollowsBetween(blocker._id, target._id); // Discussion follows end both ways (lib/follows.js)
 }
 
 /** Unblocks: pulls from User.blocked and removes the 'blocked' record (kept, re-pointed, if they still block you). */

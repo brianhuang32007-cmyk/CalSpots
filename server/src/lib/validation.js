@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CATEGORY_KEYS, FEATURE_KEYS, migrateCategory, migrateFeatures } from '../../../shared/taxonomy.js';
 
 export const MIN_AGE = 13;
 export const RESERVED_USERNAMES = new Set([
@@ -142,8 +143,9 @@ export const profileSchema = z
     bannerColor: z.string(),
     study: z
       .object({
-        spotTypes: z.array(z.string()).max(8),
-        lookFor: z.array(z.string()).max(5),
+        // Old keys (tea, quiet, group, late…) from older pages map to the shared lists; late is dropped.
+        spotTypes: z.preprocess((v) => (Array.isArray(v) ? [...new Set(v.map(migrateCategory))] : v), z.array(z.string()).max(CATEGORY_KEYS.length)),
+        lookFor: z.preprocess((v) => (Array.isArray(v) ? migrateFeatures(v) : v), z.array(z.string()).max(FEATURE_KEYS.length)),
         times: z.array(z.string()).max(4),
         mode: z.enum(['', 'solo', 'group', 'both']),
         noise: z.enum(['', 'silent', 'low', 'background']),

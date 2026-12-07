@@ -8,7 +8,8 @@
     "test": "vitest run",
     "seed:demo": "node --env-file-if-exists=.env src/demo/cli.js seed",
     "clear:demo": "node --env-file-if-exists=.env src/demo/cli.js clear",
-    "make-admin": "node --env-file-if-exists=.env scripts/make-admin.js"
+    "make-admin": "node --env-file-if-exists=.env scripts/make-admin.js",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.js"
   },
   "dependencies": {
     "@socket.io/mongo-adapter": "^0.4.0",

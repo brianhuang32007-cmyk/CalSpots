@@ -3,15 +3,15 @@
  * All data was loaded by the query hydrators, so these only compute.
  */
 import { openStatus } from '../lib/hours.js';
-import { buildingKey, idOf, milesBetween, publicPhoto, spotPoint } from './util.js';
+import { buildingKey, coverFirst, idOf, milesBetween, publicPhoto, spotPoint } from './util.js';
 import { isNewSpot } from './sources.js';
 
 const hyd = (c) => (c.hyd ||= {});
 const each = (name, fn) => ({ name, hydrate(query, candidates) { candidates.forEach((c) => fn(query, c, hyd(c))); return candidates; } });
 
-/** Photos from spot.photos (public fields only); the first is the card photo. */
+/** Photos from spot.photos (public fields only), cover first; the first is the card photo. */
 export const photosHydrator = each('photos', (q, c, h) => {
-  h.photos = (c.spot.photos || []).map(publicPhoto);
+  h.photos = coverFirst(c.spot.photos || []).map(publicPhoto);
   h.photo = h.photos[0] || null;
 });
 
@@ -23,11 +23,15 @@ export const ratingsHydrator = each('ratings', (q, c, h) => {
   h.bayes = r ? r.bayes : q.stats.mean;
 });
 
-/** Open now / open late from the hours text, at the request's clock. */
+/**
+ * Open now, closes soon, open late, open 24 hours: computed from the spot's hours (structured first, the old
+ * hours text as a fallback) at the request's clock. Never from tags.
+ */
 export const openStatusHydrator = each('open_status', (q, c, h) => {
-  const s = openStatus(c.spot.hours, q.now);
-  h.open = { status: s.status, label: s.label };
-  h.openLate = (c.spot.features || []).includes('late') || !!s.openLate || s.label === 'Open 24 hours';
+  const s = openStatus(c.spot, q.now);
+  h.openState = s;
+  h.open = { status: s.status, label: s.label, closesSoon: s.closesSoon, openLate: s.openLate, open24h: s.open24h, labels: s.labels };
+  h.openLate = s.openLate;
 });
 
 /** Distance from the viewer in miles (null without a location). */

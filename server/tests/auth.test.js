@@ -230,7 +230,7 @@ describe('starter spots', async () => {
   it('has at least 30 real spots across all categories', () => {
     expect(SEED_SPOTS.length).toBeGreaterThanOrEqual(30);
     expect(new Set(SEED_SPOTS.map((s) => s.name)).size).toBe(SEED_SPOTS.length);
-    for (const c of ['library', 'cafe', 'tea', 'lounge', 'outdoor', 'student_center', 'coworking']) {
+    for (const c of ['library', 'cafe', 'boba', 'lounge', 'outdoor', 'courtyard', 'office']) {
       expect(SEED_SPOTS.some((s) => s.category === c)).toBe(true);
     }
     for (const s of SEED_SPOTS) {
@@ -245,13 +245,13 @@ describe('starter spots', async () => {
     await Spot.syncIndexes();
     expect(await syncSeedSpots()).toBe(SEED_SPOTS.length);
     expect(await syncSeedSpots()).toBe(0);
-    await Spot.updateOne({ name: 'Caffe Strada' }, { note: 'stale', 'location.coordinates': [0, 0] });
-    await Spot.create({ name: 'A student’s secret spot', category: 'outdoor', location: { type: 'Point', coordinates: [-122.26, 37.87] }, note: 'mine', source: 'student' });
+    await Spot.updateOne({ name: 'Caffe Strada' }, { description: 'stale', 'location.coordinates': [0, 0] });
+    await Spot.create({ name: 'A student’s secret spot', category: 'outdoor', location: { type: 'Point', coordinates: [-122.26, 37.87] }, description: 'mine', source: 'student' });
     await syncSeedSpots();
     const strada = await Spot.findOne({ name: 'Caffe Strada' });
-    expect(strada.note).toBe('Big patio at College and Bancroft.');
+    expect(strada.description).toBe('Big patio at College and Bancroft.');
     expect(strada.location.coordinates).toEqual([-122.25486, 37.86911]);
-    expect((await Spot.findOne({ name: 'A student’s secret spot' })).note).toBe('mine');
+    expect((await Spot.findOne({ name: 'A student’s secret spot' })).description).toBe('mine');
     expect(await Spot.countDocuments()).toBe(SEED_SPOTS.length + 1);
   });
 });

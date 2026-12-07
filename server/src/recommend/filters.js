@@ -2,7 +2,8 @@
  * Filters, run in order after hydration (like home-mixer/filters). Each returns { kept, removed }.
  */
 import { FILTERS } from './params.js';
-import { CATEGORY_LABEL, FEATURE_LABEL, idOf, norm } from './util.js';
+import { FEATURE_LABEL, idOf, norm } from './util.js';
+import { COMPUTED, FILTER_KEYS, matchesFilters as spotMatchesFilters, spotSearchText } from '../../../shared/taxonomy.js';
 
 const split = (candidates, keep) => {
   const kept = [];
@@ -34,30 +35,23 @@ export const blockedAuthorFilter = {
 
 // ---- Filter chips ---------------------------------------------------------------------------
 
-const CATEGORY_CHIPS = { library: ['library'], cafe: ['cafe', 'tea'], outdoor: ['outdoor'] };
-export const KNOWN_FILTERS = ['library', 'cafe', 'outdoor', 'quiet', 'outlets', 'open_now', 'open_late', 'near_me', 'group'];
+/** Every filter the API takes (shared/taxonomy.js FILTER_KEYS): chips, any category, any feature, computed hours states. */
+export const KNOWN_FILTERS = FILTER_KEYS;
 
-/** Does one candidate pass one (non-category) chip? */
-export function matchesChip(c, chip) {
-  const features = c.spot.features || [];
-  switch (chip) {
-    case 'quiet': case 'outlets': case 'group': return features.includes(chip);
-    case 'open_now': return c.hyd?.open?.status === 'open';
-    case 'open_late': return !!c.hyd?.openLate;
-    case 'near_me': return c.hyd?.miles != null && c.hyd.miles <= FILTERS.nearMeMi;
-    default: return CATEGORY_CHIPS[chip] ? CATEGORY_CHIPS[chip].includes(c.spot.category) : true;
-  }
-}
+/** The candidate's open state as the shared matcher wants it. */
+const stateOf = (c) => c.hyd?.openState || { openNow: c.hyd?.open?.status === 'open', openLate: !!c.hyd?.openLate, closesSoon: false, open24h: false };
+
+/** Does one candidate pass one chip? */
+export const matchesChip = (c, chip) => matchesFilters(c, [chip]);
 
 /**
- * Passes all chips? Category chips (library, cafe, outdoor) are alternatives (library OR cafe); the
- * others must all hold (quiet AND outlets). `cafe` includes tea & boba. `group` is not a chip in the
- * UI but the "Room for a group" collection opens with it.
+ * Passes all chips? Category chips (Libraries, Cafes, Outdoor, or any category key) are alternatives (library OR
+ * cafe); the others must all hold (silent AND outlets). Cafes include boba shops, Outdoor includes courtyards.
+ * `talking` is not a Discover chip but the "Room for a group" collection opens with it. Same rules as the map
+ * (shared matchesFilters).
  */
 export function matchesFilters(c, filters) {
-  const cats = filters.filter((f) => CATEGORY_CHIPS[f]);
-  if (cats.length && !cats.some((f) => matchesChip(c, f))) return false;
-  return filters.filter((f) => !CATEGORY_CHIPS[f]).every((f) => matchesChip(c, f));
+  return spotMatchesFilters(c.spot, filters, { state: stateOf(c), miles: c.hyd?.miles ?? null, nearMeMi: FILTERS.nearMeMi });
 }
 
 export const chipsFilter = {
@@ -66,24 +60,29 @@ export const chipsFilter = {
   filter: (query, candidates) => split(candidates, (c) => matchesFilters(c, query.filters)),
 };
 
-/** Text a search matches: name, category label, features, address, note. Accents ignored. */
+/** Text a search matches: name, building, room, address, description, category and feature labels. Accents ignored. */
 export function searchText(spot) {
-  return norm([spot.name, spot.category, CATEGORY_LABEL[spot.category], ...(spot.features || []).map((f) => `${f} ${FEATURE_LABEL[f] || ''}`), spot.address, spot.note].join(' | '));
+  return norm([spotSearchText(spot), ...(spot.features || []).map((f) => FEATURE_LABEL[f] || '')].join(' | '));
 }
 export const searchTokens = (q) => norm(q).split(/[^a-z0-9&'-]+/).filter(Boolean);
 
-/** Every word of the search must appear somewhere ("quiet doe" finds Doe's quiet rooms). */
-export function matchesSearch(spot, q) {
+/**
+ * Every word of the search must appear somewhere ("quiet doe" finds Doe's silent rooms). With the spot's open
+ * state, its computed labels count too ("open late" finds spots open past 10pm today).
+ */
+export function matchesSearch(spot, q, state = null) {
   const tokens = searchTokens(q);
   if (!tokens.length) return true;
-  const text = searchText(spot);
+  const computed = state ? COMPUTED.filter((k) => state[FLAG[k.key]]).map((k) => k.label) : [];
+  const text = `${searchText(spot)} | ${norm(computed.join(' | '))}`;
   return tokens.every((t) => text.includes(t));
 }
+const FLAG = { open_now: 'openNow', closes_soon: 'closesSoon', open_late: 'openLate', open_24h: 'open24h' };
 
 export const searchFilter = {
   name: 'search',
   enabled: (q) => !!q.q?.trim(),
-  filter: (query, candidates) => split(candidates, (c) => matchesSearch(c.spot, query.q)),
+  filter: (query, candidates) => split(candidates, (c) => matchesSearch(c.spot, query.q, c.hyd?.openState)),
 };
 
 /**

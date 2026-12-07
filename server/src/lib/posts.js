@@ -231,7 +231,7 @@ export async function commentTree(viewer, comments, { parent, sort = 'top', root
   /** null when shown normally, else the placeholder key. */
   const placeholderOf = (c) => {
     const mine = vid && idStr(c.author) === vid;
-    if (!mine && blocked.has(idStr(c.author))) return 'blocked';
+    if (!mine && !c.isAnonymous && blocked.has(idStr(c.author))) return 'blocked'; // anonymous: never hint who wrote it
     if (c.status === 'deleted') return 'deleted';
     if (c.status === 'hidden' && !(mine || admin)) return 'removed';
     if (c.status === 'removed' && !admin) return 'removed';

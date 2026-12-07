@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { resolveSettings } from '../lib/settings.js';
+import { CATEGORY_KEYS, FEATURE_KEYS, migrateCategory, migrateFeatures } from '../../../shared/taxonomy.js';
 
 const { Schema } = mongoose;
 
@@ -9,8 +10,9 @@ export const RESIDENCES = [
   '', 'Unit 1', 'Unit 2', 'Unit 3', 'Clark Kerr', 'Foothill', 'Stern Hall', 'Blackwell Hall', 'Martinez Commons',
   'Northside', 'Southside', 'Downtown', 'Elmwood', 'North Berkeley', 'Oakland', 'Commuter', 'Other',
 ];
-export const SPOT_TYPES = ['library', 'cafe', 'tea', 'lounge', 'outdoor', 'student_center', 'coworking', 'classroom'];
-export const LOOK_FOR = ['quiet', 'outlets', 'wifi', 'group', 'late'];
+// Study style uses the shared spot lists (shared/taxonomy.js): kinds of place, and features to look for.
+export const SPOT_TYPES = CATEGORY_KEYS;
+export const LOOK_FOR = FEATURE_KEYS;
 export const STUDY_TIMES = ['morning', 'afternoon', 'evening', 'late_night'];
 
 const userSchema = new Schema(
@@ -45,8 +47,8 @@ const userSchema = new Schema(
       color: { type: String, default: 'blue', enum: BANNER_COLORS },
     },
     study: {
-      spotTypes: [{ type: String, enum: SPOT_TYPES }],
-      lookFor: [{ type: String, enum: LOOK_FOR }],
+      spotTypes: { type: [{ type: String, enum: SPOT_TYPES }], set: (v) => [...new Set((Array.isArray(v) ? v : []).map(migrateCategory))] },
+      lookFor: { type: [{ type: String, enum: LOOK_FOR }], set: (v) => migrateFeatures(Array.isArray(v) ? v : []) },
       times: [{ type: String, enum: STUDY_TIMES }],
       mode: { type: String, default: '', enum: ['', 'solo', 'group', 'both'] },
       noise: { type: String, default: '', enum: ['', 'silent', 'low', 'background'] },

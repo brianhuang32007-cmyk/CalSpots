@@ -426,7 +426,7 @@ export async function seedDiscuss(world = {}, { seed = 7, now: nowOpt } = {}) {
   if (!users.length) return { tables: 0, members: 0, follows: 0, posts: 0, comments: 0, votes: 0, events: 0 };
   const people = new Map();
   for (const u of users) if (!people.has(u.firstName)) people.set(u.firstName, u);
-  const spots = await Spot.find({ source: 'seed' }, { name: 1, note: 1, location: 1 }).lean();
+  const spots = await Spot.find({ source: 'seed' }, { name: 1, note: 1, description: 1, building: 1, location: 1 }).lean();
   const spotsByName = new Map(spots.map((s) => [s.name, s]));
   const spotNameById = new Map(spots.map((s) => [idStr(s), s.name]));
 

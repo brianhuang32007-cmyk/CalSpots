@@ -9,6 +9,10 @@ import { isTest } from '../config.js';
 import { statsFor } from './me.js';
 import { friendIdsOf, relationshipsFor, mutualFriends, blockedEitherWay, personCards, displayNameOf } from '../lib/friends.js';
 import { searchUsers, suggestionsFor, CARD_FIELDS } from '../lib/userSearch.js';
+import { followsRouter } from './follows.js';
+import { isFollowing, canFollowBool } from '../lib/follows.js';
+import { profileStats } from '../lib/profileActivity.js';
+import { resolveSettings } from '../lib/settings.js';
 
 export const usersRouter = Router();
 
@@ -37,6 +41,11 @@ usersRouter.get('/search', requireAuth, searchLimit, async (req, res) => {
 usersRouter.get('/suggestions', requireAuth, suggestionsLimit, async (req, res) => {
   res.json(await suggestionsFor(req.user));
 });
+
+// ---------------------------------------------------------------- Discussion: follows, follower lists, activity
+// /:username/follow, /:username/followers, /:username/following, /:username/activity (routes/follows.js).
+// Mounted here, before /:username/:tab, so those paths are never read as profile tabs.
+usersRouter.use(followsRouter);
 
 // ---------------------------------------------------------------- Profiles
 
@@ -104,6 +113,29 @@ async function groupsOf(ownerId, viewer) {
   });
 }
 
+/**
+ * Discussion fields on the full profile response (the private / blocked-by-viewer one stays basics only):
+ * followerCount, followingCount, isFollowing, canFollow (a new follow would be allowed: privacy.whoCanFollow, blocks),
+ * canMessage (POST /api/dm would be allowed: signed in, not self, not blocked either way, friends or privacy.messages
+ * 'everyone').
+ */
+async function socialFields(viewer, u, p) {
+  const other = !!viewer && !p.isSelf;
+  const [following, canFollow] = await Promise.all([
+    other ? isFollowing(viewer._id, u._id) : false,
+    other ? canFollowBool(viewer, u) : false,
+  ]);
+  const canMessage = other && !p.viewerBlocked
+    && (p.relationship.status === 'friends' || resolveSettings(u.settings).privacy.messages === 'everyone');
+  return {
+    followerCount: Math.max(0, u.followerCount || 0),
+    followingCount: Math.max(0, u.followingCount || 0),
+    isFollowing: following,
+    canFollow,
+    canMessage,
+  };
+}
+
 const friendsListVisible = (p) => p.isSelf || ((p.privacy.showFriends || 'friends') === 'friends' && p.isFriend);
 
 usersRouter.get('/:username', async (req, res) => {
@@ -115,17 +147,20 @@ usersRouter.get('/:username', async (req, res) => {
 
   if (p.limited) {
     // Private (or blocked by the viewer): just enough to show who it is and the relationship button.
-    return res.json({ profile: { username: u.username, name: displayNameOf(u), avatar, banner, relationship, isPrivate: true, isSelf: false, viewerBlocked: p.viewerBlocked } });
+    return res.json({ profile: { username: u.username, name: displayNameOf(u), avatar, banner, relationship, isPrivate: true, isSelf: false, viewerBlocked: p.viewerBlocked } }); // basics only: no follow / message fields (the client reads them as false)
   }
 
   const show = (flag) => isSelf || flag;
   const viewer = req.user;
-  const [favorite, stats, groups, mutualList] = await Promise.all([
+  const [favorite, spotStats, discussStats, groups, mutualList, social] = await Promise.all([
     show(privacy.showStudyStyle) && u.study?.favoriteSpot ? Spot.findById(u.study.favoriteSpot) : null,
     show(privacy.showStats) ? statsFor(u._id) : null,
+    show(privacy.showStats) ? profileStats(viewer, u) : null, // Discussion header: { posts, comments, spots, score }
     groupsOf(u._id, viewer),
     viewer && !isSelf ? mutualFriends(viewer._id, u._id, { limit: 0 }) : [],
+    socialFields(viewer, u, p),
   ]);
+  const stats = spotStats ? { ...spotStats, ...discussStats } : null;
   const favoriteSpot = favorite ? { id: favorite._id.toString(), name: favorite.name, category: favorite.category, photo: photoOf(favorite) } : null;
   res.json({
     profile: {
@@ -146,7 +181,15 @@ usersRouter.get('/:username', async (req, res) => {
       favoriteSpot,
       stats,
       tabs: { spots: true, reviews: show(privacy.showReviews), saved: show(privacy.showSaved) },
+      // GET /:username/activity?type= tabs this viewer may open (saved and anonymous: self only).
+      activityTabs: {
+        overview: true, posts: true, comments: true, spots: true,
+        reviews: show(privacy.showReviews), tables: show(privacy.showTables), upvoted: show(privacy.showUpvoted),
+        saved: isSelf, anonymous: isSelf,
+      },
       memberSince: u.createdAt,
+      joinedAt: u.createdAt,
+      ...social,
       isSelf,
       viewerBlocked: p.viewerBlocked,
       isPrivate: false,

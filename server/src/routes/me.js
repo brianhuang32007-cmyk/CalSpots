@@ -16,6 +16,8 @@ import { Friendship } from '../models/Discover.js';
 import { leaveAllGroups } from '../lib/groups.js';
 import { deletePostsOf } from './threads.js';
 import { blockUser, unblockUser } from '../lib/friends.js';
+import { removeAllFollowsOf } from '../lib/follows.js';
+import { findConflict } from '../../../shared/taxonomy.js';
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -55,6 +57,7 @@ meRouter.patch('/profile', async (req, res) => {
   const s = d.study || {};
   if (s.spotTypes?.some((x) => !SPOT_TYPES.includes(x))) fields.study = 'Unknown spot type';
   if (s.lookFor?.some((x) => !LOOK_FOR.includes(x))) fields.study = 'Unknown feature';
+  else if (s.lookFor && findConflict(s.lookFor)) fields.study = 'Pick Silent or Talking allowed, not both';
   if (s.times?.some((x) => !STUDY_TIMES.includes(x))) fields.study = 'Unknown study time';
   if (s.favoriteSpot && !(await Spot.exists({ _id: s.favoriteSpot }))) fields.study = 'That spot no longer exists';
   if (d.username !== undefined && d.username.toLowerCase() !== u.usernameLower) {
@@ -307,6 +310,7 @@ export async function deleteAccount(user, { keepContent }) {
     Feedback.updateMany({ user: id }, { user: null }),
     User.updateMany({ blocked: id }, { $pull: { blocked: id } }),
     Friendship.deleteMany({ $or: [{ requester: id }, { recipient: id }] }),
+    removeAllFollowsOf(id), // Discussion follows, with the other side's counts fixed
   ]);
   await leaveAllGroups(id, { deleteMessages: !keepContent }); // ownership passes on; DMs and emptied groups are deleted
   await deletePostsOf(id, { keepContent }); // threads, comments, votes, saves (kept as 'Deleted user' when keepContent)
@@ -356,13 +360,13 @@ meRouter.post('/history/search', async (req, res) => {
 /** Spots I opened recently, newest first (the chat spot picker's Recent tab). */
 meRouter.get('/recent-spots', async (req, res) => {
   const ids = (req.user.recentSpots || []).map((r) => r.spot);
-  const spots = await Spot.find({ _id: { $in: ids } }, { name: 1, category: 1, photos: 1, features: 1, hours: 1, location: 1 }).lean();
+  const spots = await Spot.find({ _id: { $in: ids } }, { name: 1, category: 1, categoryOther: 1, photos: 1, features: 1, hours: 1, hoursText: 1, location: 1 }).lean();
   const byId = new Map(spots.map((s) => [String(s._id), s]));
   res.json({
     spots: req.user.recentSpots
       .map((r) => ({ at: r.at, s: byId.get(String(r.spot)) }))
       .filter((x) => x.s)
-      .map(({ at, s }) => ({ id: String(s._id), name: s.name, category: s.category, features: s.features || [], hours: s.hours || '', lat: s.location?.coordinates?.[1], lng: s.location?.coordinates?.[0], photo: s.photos?.[0] ? { url: s.photos[0].url, width: s.photos[0].width, height: s.photos[0].height, credit: s.photos[0].credit || '', isPlaceholder: !!s.photos[0].isPlaceholder } : null, viewedAt: at })),
+      .map(({ at, s }) => ({ id: String(s._id), name: s.name, category: s.category, features: s.features || [], hours: s.hours && typeof s.hours === 'object' ? s.hours : null, hoursText: s.hoursText || (typeof s.hours === 'string' ? s.hours : ''), lat: s.location?.coordinates?.[1], lng: s.location?.coordinates?.[0], photo: s.photos?.[0] ? { url: s.photos[0].url, width: s.photos[0].width, height: s.photos[0].height, credit: s.photos[0].credit || '', isPlaceholder: !!s.photos[0].isPlaceholder } : null, viewedAt: at })),
   });
 });
 

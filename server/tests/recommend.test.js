@@ -101,10 +101,10 @@ describe('pipeline runner', () => {
 });
 
 describe('sources', () => {
-  const lib = spotObj('Quiet Library', 'library', ['quiet', 'outlets']);
-  const lib2 = spotObj('Other Library', 'library', ['quiet', 'outlets'], { lat: lib.location.coordinates[1] + 0.0005 });
-  const cafe = spotObj('Loud Cafe', 'cafe', ['wifi', 'group'], { lat: 37.86, lng: -122.25 });
-  const tea = spotObj('Boba Place', 'tea', ['group', 'late'], { lat: 37.861, lng: -122.25 });
+  const lib = spotObj('Quiet Library', 'library', ['silent', 'outlets']);
+  const lib2 = spotObj('Other Library', 'library', ['silent', 'outlets'], { lat: lib.location.coordinates[1] + 0.0005 });
+  const cafe = spotObj('Loud Cafe', 'cafe', ['wifi', 'talking'], { lat: 37.86, lng: -122.25 });
+  const tea = spotObj('Boba Place', 'boba', ['talking'], { lat: 37.861, lng: -122.25 });
   const fresh = spotObj('Brand New Nook', 'lounge', ['outlets'], { createdAt: new Date(Date.now() - 2 * DAY), source: 'student' });
   const spots = [lib, lib2, cafe, tea, fresh];
 
@@ -143,7 +143,7 @@ describe('sources', () => {
     expect(out[0]).toMatchObject({ id: lib2._id, sources: [expect.objectContaining({ kind: 'anchor', anchorName: 'Quiet Library', how: 'saved' })] });
     expect(out.some((c) => c.id === lib._id)).toBe(false); // the anchor itself isn't "similar"
 
-    const viewer = { id: 'v', study: { spotTypes: ['tea'], lookFor: ['late'], times: [] } };
+    const viewer = { id: 'v', study: { spotTypes: ['boba'], lookFor: [], times: ['late_night'] } };
     const fresh2 = plainQuery(spots, { viewer });
     expect(similarSource.fetch(fresh2).map((c) => c.spot.name)).toContain('Boba Place');
   });
@@ -180,12 +180,12 @@ describe('sources', () => {
 describe('filters', () => {
   const blocker = 'u-blocked';
   const spots = [
-    spotObj('Main Library', 'library', ['quiet', 'outlets'], { lat: DOE.lat, lng: DOE.lng, note: 'Long tables.' }),
-    spotObj('Café Zeb', 'cafe', ['wifi'], { note: 'Inside Berkeley Law.', lat: 37.8697, lng: -122.2531 }),
-    spotObj('Sharetea', 'tea', ['group', 'late'], { hours: 'Open until 1am', lat: 37.8682, lng: -122.2592 }),
-    spotObj('Faculty Glade', 'outdoor', ['group'], { hours: 'Open 24 hours', lat: 37.8714, lng: -122.2566 }),
+    spotObj('Main Library', 'library', ['silent', 'outlets'], { lat: DOE.lat, lng: DOE.lng, description: 'Long tables.' }),
+    spotObj('Café Zeb', 'cafe', ['wifi'], { description: 'Inside Berkeley Law.', lat: 37.8697, lng: -122.2531 }),
+    spotObj('Sharetea', 'boba', ['talking'], { hours: 'Open until 1am', lat: 37.8682, lng: -122.2592 }),
+    spotObj('Faculty Glade', 'outdoor', ['talking'], { hours: 'Open 24 hours', lat: 37.8714, lng: -122.2566 }),
     spotObj('Posted By Blocked', 'lounge', ['outlets'], { createdBy: blocker, lat: 37.876, lng: -122.2587 }),
-    spotObj('Far Coworking', 'coworking', ['quiet', 'outlets'], { lat: 37.85, lng: -122.27, address: '2150 Shattuck Ave' }),
+    spotObj('Far Coworking', 'office', ['silent', 'outlets'], { lat: 37.85, lng: -122.27, address: '2150 Shattuck Ave' }),
   ];
   const run = async (filter, over = {}) => {
     const q = plainQuery(spots, { location: DOE, ...over });
@@ -210,17 +210,20 @@ describe('filters', () => {
   it('applies each chip', async () => {
     const chip = (...filters) => run(chipsFilter, { filters });
     expect(await chip('library')).toEqual(['Main Library']);
-    expect(await chip('cafe')).toEqual(['Café Zeb', 'Sharetea']); // cafe includes tea
+    expect(await chip('cafe')).toEqual(['Café Zeb', 'Sharetea']); // Cafes include boba shops
     expect(await chip('outdoor')).toEqual(['Faculty Glade']);
-    expect(await chip('quiet')).toEqual(['Main Library', 'Far Coworking']);
+    expect(await chip('silent')).toEqual(['Main Library', 'Far Coworking']);
+    expect(await chip('quiet')).toEqual(['Main Library', 'Far Coworking']); // old name still works
+    expect(await chip('boba')).toEqual(['Sharetea']); // any category key filters exactly
     expect(await chip('outlets')).toEqual(['Main Library', 'Posted By Blocked', 'Far Coworking']);
     expect(await chip('open_now')).toContain('Faculty Glade'); // 24 hours
     expect(await chip('open_now')).not.toContain('Main Library'); // hours not listed
     expect(await chip('open_late')).toEqual(['Sharetea', 'Faculty Glade']);
     expect(await run(chipsFilter, { filters: ['near_me'], location: { lat: 37.8501, lng: -122.2701 } })).toEqual(['Far Coworking']);
-    expect(await chip('group')).toEqual(['Sharetea', 'Faculty Glade']);
+    expect(await chip('talking')).toEqual(['Sharetea', 'Faculty Glade']);
+    expect(await chip('open_24h')).toEqual(['Faculty Glade']);
     expect(await chip('library', 'cafe')).toEqual(['Main Library', 'Café Zeb', 'Sharetea']); // categories are alternatives
-    expect(await chip('quiet', 'outlets', 'library')).toEqual(['Main Library']); // the rest must all hold
+    expect(await chip('silent', 'outlets', 'library')).toEqual(['Main Library']); // the rest must all hold
   });
 
   it('searches name, category, features, address and note, ignoring accents', async () => {
@@ -229,7 +232,9 @@ describe('filters', () => {
     expect(await search('berkeley law')).toEqual(['Café Zeb']);
     expect(await search('shattuck')).toEqual(['Far Coworking']);
     expect(await search('quiet library')).toEqual(['Main Library']);
-    expect(await search('open late')).toEqual(['Sharetea']);
+    expect(await search('open late')).toEqual(['Sharetea', 'Faculty Glade']); // computed from hours
+    expect(await search('boba')).toEqual(['Sharetea']);
+    expect(await search('quiet library')).toEqual(['Main Library']); // quiet still finds Silent
     expect(matchesSearch(spots[0], '')).toBe(true);
   });
 
@@ -366,7 +371,7 @@ describe('selection and paging', () => {
   });
 
   it('writes short, true reasons', () => {
-    const s = spotObj('Doe Library North Reading Room', 'library', ['quiet']);
+    const s = spotObj('Doe Library North Reading Room', 'library', ['silent']);
     const friends = { ids: new Set(['f1']), users: new Map([['f1', { user: { firstName: 'Alex', lastName: 'Kim', username: 'alex' }, settings: { privacy: {} } }]]), reviews: [], saves: [] };
     const q = plainQuery([s], { friends });
     const r = (src) => reasonFor(q, { spot: s, hyd: {}, sources: [src] });
@@ -374,7 +379,7 @@ describe('selection and paging', () => {
     expect(r({ name: 'friends', strength: 0.8, friendIds: ['f1', 'f2'], lead: { userId: 'f1', kind: 'rated', rating: 5 } }).reason).toBe('Popular with your friends');
     expect(r({ name: 'groups', strength: 1, groupLabel: 'ECON 101A' }).reason).toBe('Your ECON 101A group meets here');
     expect(r({ name: 'similar', strength: 0.8, kind: 'anchor', anchorName: 'Moffitt Library, 4th floor', how: 'saved' }).reason).toBe('Because you saved Moffitt Library');
-    expect(r({ name: 'similar', strength: 0.55, kind: 'anchor', anchorName: 'X', how: 'saved', learnedFeature: 'quiet' }).reason).toBe('Quiet like the spots you like');
+    expect(r({ name: 'similar', strength: 0.55, kind: 'anchor', anchorName: 'X', how: 'saved', learnedFeature: 'silent' }).reason).toBe('Silent, like the spots you like');
     expect(r({ name: 'new', strength: 1, ageDays: 3 }).reason).toBe('New this week');
     expect(r({ name: 'nearby', strength: 1, miles: 0.1 })).toEqual({ source: 'nearby', reason: 'Close to you', via: 'nearby' });
     expect(r({ name: 'popular', strength: 1, kind: 'trending' }).reason).toBe('Popular on campus this week');
@@ -399,7 +404,7 @@ describe('blending', () => {
   it('builds collections from matching spots with photos first, or not at all', async () => {
     const photo = { url: 'https://example.org/p.jpg', width: 800, height: 600 };
     const spots = [
-      spotObj('Late A', 'tea', ['late']), spotObj('Late B', 'cafe', ['late'], { photos: [photo] }),
+      spotObj('Late A', 'boba', [], { hours: 'Open until 1am' }), spotObj('Late B', 'cafe', [], { hours: 'Open until 11pm', photos: [photo] }),
       spotObj('Late C', 'outdoor', [], { hours: 'Open 24 hours', photos: [photo] }), spotObj('Early', 'library'),
     ];
     const q = plainQuery(spots);
@@ -467,17 +472,17 @@ beforeAll(async () => {
 
   const blocked = await makeUser('Blocked');
   const blocker = await makeUser('Blocker');
-  const fromBlocked = await Spot.create({ name: 'Evans Hall corner tables', category: 'classroom', features: ['quiet'], location: { type: 'Point', coordinates: [-122.2578, 37.8737] }, source: 'student', createdBy: blocked._id });
+  const fromBlocked = await Spot.create({ name: 'Evans Hall corner tables', category: 'classroom', features: ['silent'], location: { type: 'Point', coordinates: [-122.2578, 37.8737] }, source: 'student', createdBy: blocked._id });
   const fromBlocker = await Spot.create({ name: 'Dwinelle courtyard bench', category: 'outdoor', features: [], location: { type: 'Point', coordinates: [-122.2606, 37.8705] }, source: 'student', createdBy: blocker._id });
 
   // Libby saves quiet libraries; Cass saves cafés for group work; Sam has friends who rate things.
-  const libby = await makeUser('Libby', { study: { spotTypes: ['library'], lookFor: ['quiet'], times: ['morning'] }, blocked: [blocked._id] });
+  const libby = await makeUser('Libby', { study: { spotTypes: ['library'], lookFor: ['silent'], times: ['morning'] }, blocked: [blocked._id] });
   await User.updateOne({ _id: blocker._id }, { $set: { blocked: [libby._id] } });
   await SavedSpot.insertMany(['Doe Library North Reading Room', 'Bancroft Library Reading Room', 'Earth Sciences & Map Library'].map((n) => ({ user: libby._id, spot: spotId(n) })));
   await Review.create({ spot: spotId('Chemistry, Astronomy & Physics Library'), user: libby._id, rating: 5 });
   await HiddenSpot.create({ user: libby._id, spot: spotId('Blue Bottle Coffee') });
 
-  const cass = await makeUser('Cass', { study: { spotTypes: ['cafe', 'tea'], lookFor: ['group'], times: ['afternoon'] } });
+  const cass = await makeUser('Cass', { study: { spotTypes: ['cafe', 'boba'], lookFor: ['talking'], times: ['afternoon'] } });
   await SavedSpot.insertMany(['Caffe Strada', 'Golden Bear Café', 'Sharetea'].map((n) => ({ user: cass._id, spot: spotId(n) })));
 
   const sam = await makeUser('Sam');
@@ -514,8 +519,8 @@ describe('forYou end to end', () => {
       expect(['friends', 'groups', 'similar', 'popular', 'nearby', 'new']).toContain(card.source);
       expect(card.reason.length).toBeGreaterThan(3);
       expect(card.reason.length).toBeLessThanOrEqual(56);
-      expect(Object.keys(card.spot).sort()).toEqual(['address', 'avgRating', 'category', 'distanceMi', 'features', 'id', 'isNew', 'name', 'open', 'photo', 'photos', 'ratingCount', 'saved'].sort());
-      expect(Object.keys(card.spot.open).sort()).toEqual(['label', 'status']);
+      expect(Object.keys(card.spot).sort()).toEqual(['address', 'avgRating', 'building', 'category', 'categoryOther', 'distanceMi', 'features', 'id', 'isNew', 'name', 'open', 'photo', 'photos', 'ratingCount', 'saved'].sort());
+      expect(Object.keys(card.spot.open).sort()).toEqual(['closesSoon', 'label', 'labels', 'open24h', 'openLate', 'status']);
     }
     const moffitt = spotCards(body).find((c) => c.spot.name === 'Moffitt Library, 4th floor');
     expect(moffitt.spot).toMatchObject({ avgRating: 4.7, ratingCount: 6 });
@@ -558,8 +563,8 @@ describe('forYou end to end', () => {
     expect(cats(libby).filter((c) => c === 'library').length).toBeGreaterThanOrEqual(3);
     expect(libby.some((c) => /^Because you (saved|liked) |like the spots you like/.test(c.reason))).toBe(true);
 
-    expect(['cafe', 'tea']).toContain(cass[0].spot.category);
-    expect(cats(cass).filter((c) => c === 'cafe' || c === 'tea').length).toBeGreaterThanOrEqual(3);
+    expect(['cafe', 'boba']).toContain(cass[0].spot.category);
+    expect(cats(cass).filter((c) => c === 'cafe' || c === 'boba').length).toBeGreaterThanOrEqual(3);
 
     const samTop = Object.fromEntries(sam.map((c) => [c.spot.name, c]));
     expect(samTop['Asha Tea House']).toMatchObject({ source: 'friends', reason: 'Popular with your friends' });
@@ -595,11 +600,11 @@ describe('forYou end to end', () => {
     expect(libs.every((c) => c.type === 'spot')).toBe(true);
 
     const cafes = spotsOf(await all(['cafe']));
-    expect(cafes.every((s) => ['cafe', 'tea'].includes(s.category))).toBe(true);
+    expect(cafes.every((s) => ['cafe', 'boba'].includes(s.category))).toBe(true);
     expect(cafes.map((s) => s.name)).toContain('Sharetea');
 
-    expect(spotsOf(await all(['outdoor'])).every((s) => s.category === 'outdoor')).toBe(true);
-    expect(spotsOf(await all(['quiet'])).every((s) => s.features.includes('quiet'))).toBe(true);
+    expect(spotsOf(await all(['outdoor'])).every((s) => ['outdoor', 'courtyard'].includes(s.category))).toBe(true);
+    expect(spotsOf(await all(['silent'])).every((s) => s.features.includes('silent'))).toBe(true);
     expect(spotsOf(await all(['outlets'])).every((s) => s.features.includes('outlets'))).toBe(true);
 
     const openNow = spotsOf(await all(['open_now']));
@@ -607,7 +612,7 @@ describe('forYou end to end', () => {
     expect(openNow.map((s) => s.name)).toContain('Faculty Glade'); // open 24 hours
 
     const late = await all(['open_late']);
-    expect(spotsOf(late).map((s) => s.name)).not.toContain('Moffitt Library, 4th floor'); // no hours, no late feature
+    expect(spotsOf(late).map((s) => s.name)).not.toContain('Moffitt Library, 4th floor'); // no hours, so never open late
     expect(spotsOf(late).map((s) => s.name)).toEqual(expect.arrayContaining(['Sharetea', 'Faculty Glade']));
     expect(late.filter((c) => c.type !== 'spot').every((c) => c.type === 'collection' && c.collection.key === 'late_night')).toBe(true);
 
