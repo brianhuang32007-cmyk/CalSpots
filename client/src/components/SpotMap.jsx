@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { LocateFixed, Minus, Plus } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import { useResolvedTheme } from '../lib/theme.js';
+import { prefersReducedMotion } from '../lib/prefs.js';
 import { CATEGORY_LABELS } from '../lib/spots.js';
 import { categoryIconSvg } from '../lib/categoryIcons.jsx';
 
@@ -25,8 +26,16 @@ const youIcon = L.divIcon({ className: 'pin-icon', html: '<span class="location-
 function FlyTo({ target }) {
   const map = useMap();
   useEffect(() => {
-    if (target) map.flyTo([target.lat, target.lng], Math.max(map.getZoom(), 16), { duration: 0.6 });
+    if (!target) return;
+    const z = Math.max(map.getZoom(), 16);
+    if (prefersReducedMotion()) map.setView([target.lat, target.lng], z, { animate: false });
+    else map.flyTo([target.lat, target.lng], z, { duration: 0.6 });
   }, [map, target]);
+  return null;
+}
+
+function MoveWatcher({ onMoveEnd }) {
+  const map = useMapEvents({ moveend: () => { const c = map.getCenter(); onMoveEnd({ lat: c.lat, lng: c.lng, zoom: map.getZoom() }); } });
   return null;
 }
 
@@ -103,8 +112,11 @@ function Controls({ onLocate, locating }) {
  * scrollZoom=false keeps the mouse wheel for page scrolling and zooms only on trackpad pinch.
  * interactive=false renders a still preview.
  */
-export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER, scrollZoom = true }) {
+export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER, zoom = 17, scrollZoom = true, mapStyle = 'standard', onMoveEnd }) {
   const theme = useResolvedTheme();
+  const still = prefersReducedMotion();
+  // Map style: "dark" always dark; "standard" follows the page theme; "minimal" is a quiet gray map.
+  const look = mapStyle === 'dark' ? 'dark' : mapStyle === 'minimal' ? `minimal-${theme}` : theme;
   const markers = useRef({});
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
@@ -122,8 +134,11 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
   return (
     <MapContainer
       center={[center.lat, center.lng]}
-      zoom={17}
+      zoom={zoom}
       minZoom={13}
+      zoomAnimation={!still}
+      fadeAnimation={!still}
+      markerZoomAnimation={!still}
       maxZoom={19}
       zoomSnap={0.25}
       zoomDelta={0.5}
@@ -136,10 +151,11 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
       touchZoom={interactive}
       boxZoom={interactive}
       keyboard={interactive}
-      className={`spot-map spot-map--${theme}`}
+      className={`spot-map spot-map--${look}`}
     >
       <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
       {interactive && !scrollZoom && <PinchZoom />}
+      {onMoveEnd && <MoveWatcher onMoveEnd={onMoveEnd} />}
       {interactive && <Controls onLocate={onLocate} locating={locating} />}
       {userPos && <FlyTo target={userPos} />}
       {userPos && <Marker position={[userPos.lat, userPos.lng]} icon={youIcon} interactive={false} keyboard={false} />}
@@ -164,7 +180,7 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
           }
         >
           {interactive && renderPreview && (
-            <Popup closeButton={false} offset={[0, -16]} autoPanPadding={[24, 24]} className="cs-popup">
+            <Popup closeButton={false} offset={[0, -16]} autoPanPadding={[24, 24]} className="cs-popup" autoPan={!still}>
               {renderPreview(s)}
             </Popup>
           )}

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { api } from '../lib/api.js';
+import { applyPreferences, clearPreferences } from '../lib/prefs.js';
 import { LogoMark } from '../components/Logo.jsx';
 
 const AuthContext = createContext(null);
@@ -16,10 +17,24 @@ export function AuthProvider({ children }) {
       .finally(() => setStatus('ready'));
   }, []);
 
+  // Keep the page's display settings in step with the account.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    if (user?.settings) applyPreferences(user.settings);
+    else clearPreferences();
+  }, [status, user?.settings]);
+
+  /** Returns { user, reactivated } or { twoFactor, challengeId, sentTo } when a code is needed. */
   const signIn = useCallback(async (identifier, password) => {
     const d = await api('/auth/signin', { method: 'POST', body: { identifier, password } });
+    if (d.user) setUser(d.user);
+    return d;
+  }, []);
+
+  const verifyTwoFactor = useCallback(async (challengeId, code) => {
+    const d = await api('/auth/2fa/verify', { method: 'POST', body: { challengeId, code } });
     setUser(d.user);
-    return d.user;
+    return d;
   }, []);
 
   const signUp = useCallback(async (payload) => {
@@ -33,7 +48,13 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, status, signIn, signUp, signOut }), [user, status, signIn, signUp, signOut]);
+  /** For pages that change the account (settings): replace the cached user with the server's copy. */
+  const updateUser = useCallback((next) => setUser((u) => (typeof next === 'function' ? next(u) : next)), []);
+
+  const value = useMemo(
+    () => ({ user, status, signIn, verifyTwoFactor, signUp, signOut, updateUser }),
+    [user, status, signIn, verifyTwoFactor, signUp, signOut, updateUser]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

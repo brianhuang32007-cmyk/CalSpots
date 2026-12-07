@@ -31,7 +31,7 @@ export const passwordSchema = z
   .max(128, 'Use 128 characters or fewer')
   .refine((p) => /[A-Za-z]/.test(p) && /\d/.test(p), 'Include at least one letter and one number');
 
-const nameSchema = (label) =>
+export const nameSchema = (label) =>
   z
     .string({ error: `Enter your ${label}` })
     .trim()
@@ -121,3 +121,49 @@ export function fieldErrors(error) {
   }
   return out;
 }
+
+const optionalText = (max, label) => z.string().trim().max(max, `Keep ${label} under ${max} characters`);
+
+/** Profile edits. Every field is optional so a form can send only what changed. */
+export const profileSchema = z
+  .object({
+    firstName: nameSchema('first name'),
+    lastName: nameSchema('last name'),
+    displayName: optionalText(50, 'your display name'),
+    username: usernameSchema,
+    pronouns: optionalText(30, 'pronouns'),
+    bio: optionalText(160, 'your bio'),
+    major: optionalText(80, 'your major'),
+    secondMajor: optionalText(80, 'your second major or minor'),
+    gradYear: z.union([z.number().int(), z.null()]),
+    residence: z.string(),
+    avatarColor: z.string(),
+    bannerColor: z.string(),
+    study: z
+      .object({
+        spotTypes: z.array(z.string()).max(8),
+        lookFor: z.array(z.string()).max(5),
+        times: z.array(z.string()).max(4),
+        mode: z.enum(['', 'solo', 'group', 'both']),
+        noise: z.enum(['', 'silent', 'low', 'background']),
+        favoriteSpot: z.union([z.string().regex(/^[a-f0-9]{24}$/), z.null()]),
+      })
+      .partial()
+      .strict(),
+  })
+  .partial()
+  .strict()
+  .superRefine((d, ctx) => {
+    const y = new Date().getUTCFullYear();
+    if (d.gradYear != null && (d.gradYear < y - 10 || d.gradYear > y + 7)) ctx.addIssue({ code: 'custom', path: ['gradYear'], message: 'Pick a year from the list' });
+  });
+
+export const backupEmailSchema = z.union([
+  z.literal(''),
+  z.string().trim().toLowerCase().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Enter a valid email address'),
+]);
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string({ error: 'Enter your current password' }).min(1, 'Enter your current password').max(128),
+  newPassword: passwordSchema,
+});

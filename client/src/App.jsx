@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, createBrowserRouter, createRoutesFromElements } from 'react-router-dom';
 import { ProtectedRoute, PublicOnlyRoute } from './auth/AuthContext.jsx';
 import Landing from './pages/Landing.jsx';
 import SignIn from './pages/SignIn.jsx';
@@ -6,18 +6,36 @@ import SignUp from './pages/SignUp.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Home from './pages/Home.jsx';
+import PublicProfile from './pages/PublicProfile.jsx';
+import { GuidelinesPage, HelpPage, PrivacyPage, ShortcutsPage, TermsPage, WhatsNewPage } from './pages/InfoPages.jsx';
 import { ComingNext, DevInbox, NotFound } from './pages/Account.jsx';
 import SettingsLayout from './pages/settings/SettingsLayout.jsx';
-import ProfileSettings from './pages/settings/ProfileSettings.jsx';
-import PrivacySettings from './pages/settings/PrivacySettings.jsx';
-import PreferencesSettings from './pages/settings/PreferencesSettings.jsx';
+import ProfileSection from './pages/settings/ProfileSection.jsx';
+import AccountSection from './pages/settings/AccountSection.jsx';
+import PrivacySection from './pages/settings/PrivacySection.jsx';
+import NotificationsSection from './pages/settings/NotificationsSection.jsx';
+import AppearanceSection from './pages/settings/AppearanceSection.jsx';
+import MapSection from './pages/settings/MapSection.jsx';
+import AccessibilitySection from './pages/settings/AccessibilitySection.jsx';
+import HelpSection from './pages/settings/HelpSection.jsx';
+import KeyboardShortcuts from './components/KeyboardShortcuts.jsx';
 
 const signedIn = (el) => <ProtectedRoute>{el}</ProtectedRoute>;
 const signedOut = (el) => <PublicOnlyRoute>{el}</PublicOnlyRoute>;
 
-export default function App() {
+function Root() {
   return (
-    <Routes>
+    <>
+      <KeyboardShortcuts />
+      <Outlet />
+    </>
+  );
+}
+
+// A data router, so settings can warn before leaving with unsaved edits (useBlocker).
+export const router = createBrowserRouter(
+  createRoutesFromElements(
+    <Route element={<Root />}>
       <Route path="/" element={signedOut(<Landing />)} />
       <Route path="/signin" element={signedOut(<SignIn />)} />
       <Route path="/signup" element={signedOut(<SignUp />)} />
@@ -25,19 +43,31 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/map" element={signedIn(<Home />)} />
       <Route path="/settings" element={signedIn(<SettingsLayout />)}>
-        <Route index element={<Navigate to="profile" replace />} />
-        <Route path="profile" element={<ProfileSettings />} />
-        <Route path="privacy" element={<PrivacySettings />} />
-        <Route path="preferences" element={<PreferencesSettings />} />
-        <Route path="*" element={<Navigate to="profile" replace />} />
+        <Route path="profile" element={<ProfileSection />} />
+        <Route path="account" element={<AccountSection />} />
+        <Route path="privacy" element={<PrivacySection />} />
+        <Route path="notifications" element={<NotificationsSection />} />
+        <Route path="appearance" element={<AppearanceSection />} />
+        <Route path="map" element={<MapSection />} />
+        <Route path="accessibility" element={<AccessibilitySection />} />
+        <Route path="help" element={<HelpSection />} />
+        <Route path="preferences" element={<Navigate to="/settings/appearance" replace />} />
+        <Route path="*" element={<Navigate to="/settings" replace />} />
       </Route>
       <Route path="/profile" element={<Navigate to="/settings/profile" replace />} />
+      <Route path="/u/:username" element={<PublicProfile />} />
+      <Route path="/help" element={<HelpPage />} />
+      <Route path="/guidelines" element={<GuidelinesPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/whats-new" element={<WhatsNewPage />} />
+      <Route path="/shortcuts" element={<ShortcutsPage />} />
       <Route path="/search" element={signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>)} />
       <Route path="/feed" element={signedIn(<ComingNext title="Feed">A place to ask where to study and share the spots you find.</ComingNext>)} />
       <Route path="/post" element={signedIn(<ComingNext title="Post a spot">Add a study spot with its location, category and features.</ComingNext>)} />
       <Route path="/spots/:id" element={signedIn(<ComingNext title="Spot details">Each spot will get its own page with photos, notes and hours.</ComingNext>)} />
       {import.meta.env.DEV && <Route path="/dev/inbox" element={<DevInbox />} />}
       <Route path="*" element={<NotFound />} />
-    </Routes>
-  );
-}
+    </Route>
+  )
+);

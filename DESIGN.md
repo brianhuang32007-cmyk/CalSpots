@@ -55,7 +55,8 @@ Direction: Cal.com's structure and restraint, plus Monzo's warmth and one bold c
 | on-accent | #FFFFFF | #111111 | text on accent-strong |
 | accent-hover | #BF3329 | #FF7A70 | primary button hover |
 | accent-tint | #FFEFED | #2A1715 | backgrounds behind accent elements |
-| success / warning | #2F8F5B / #A8690F | #4CC38A / #E0A645 | use rarely |
+| success / warning | #1F7A4C / #A8690F | #4CC38A / #E0A645 | use rarely (success darkened to pass 4.5:1) |
+| danger | #B42318 (text #B42318) | #B42318 fill, #FDA29B text | destructive actions only: delete, clear history, sign out everywhere. Never coral for these |
 | blue (Berkeley Blue) | #002676 | #0B2F7A | brand color: logo tile, the landing call-to-action band |
 | blue-text | #002676 | #9DB8EA | blue used as text: eyebrow labels, step numbers, campanile marks |
 | blue-mid (Founders Rock) | #3B7EA1 | #6AA6C8 | accents only, never body text |
@@ -77,6 +78,14 @@ Roles: Berkeley Blue is the brand (who we are), coral is the action (what to cli
 
 ### Components
 Button (primary coral pill, secondary white with border; default, hover, focus ring, disabled at 40%), filter pill (selected = tint fill, coral border, check icon, text stays near-black), input (default, focus, error), segmented control, spot row (plain row with divider, name truncates), map pin (round Berkeley Blue marker with an icon for the kind of spot: book, cup, tree or armchair; selected = coral; no ratings shown), avatar (initials on tint), toast (near-black), empty state (left-aligned title, one line, one action).
+
+### Settings patterns
+- One `Avatar` component everywhere (`client/src/components/Avatar.jsx`), sizes 24, 32, 40, 96: photo, or initials on one of 8 preset colors.
+- Setting rows: label (and short description) left, control right; stacked rows for wide controls. Groups get a small uppercase subheading.
+- Toggles, segmented controls, chips and selects save immediately with a short toast. Text fields and passwords have an explicit Save, and leaving with unsaved edits asks first.
+- Destructive actions confirm in a dialog and use the red `btn--danger` / `btn--danger-outline`, never coral.
+- Appearance and accessibility settings apply app-wide through attributes on `<html>`: `data-text-size`, `data-compact`, `data-high-contrast`, `data-underline-links`, `data-reduce-motion` (styles in `settings.css`). Font sizes use `calc(Npx * var(--text-scale))`.
+- Settings that point at features not built yet (check-ins, feed, crowd alerts, accessibility data, structured hours) say so in their description instead of pretending to work.
 
 ### Spot categories
 Seven kinds of spot, each with one Lucide icon (shared by map pins and the landing legend, `client/src/lib/categoryIcons.jsx`): Library (book-open), Café (coffee), Tea & boba (cup-soda), Study lounge (armchair), Outdoor (tree-deciduous), Student center (building-complex), Coworking (laptop).

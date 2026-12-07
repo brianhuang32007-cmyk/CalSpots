@@ -37,8 +37,12 @@
   --color-accent-hover: #bf3329;
   --color-on-accent: #ffffff;
   --color-accent-tint: #ffefed;
-  --color-success: #2f8f5b;
+  --color-success: #1f7a4c;
   --color-warning: #a8690f;
+  --color-danger: #b42318;        /* destructive actions only: delete, clear, sign out everywhere */
+  --color-on-danger: #ffffff;
+  --color-danger-text: #b42318;
+  --color-danger-tint: #fef3f2;
   /* Berkeley palette: blue is the brand color (logo, bands, links on blue), gold is a small highlight */
   --color-blue: #002676;          /* Berkeley Blue */
   --color-blue-mid: #3b7ea1;      /* Founders Rock */
@@ -124,6 +128,8 @@
     --color-accent-tint: #2a1715;
     --color-success: #4cc38a;
     --color-warning: #e0a645;
+    --color-danger-text: #fda29b;
+    --color-danger-tint: #2b1210;
     --color-blue: #0b2f7a;
     --color-blue-mid: #6aa6c8;
     --color-blue-tint: #121a2b;
@@ -155,6 +161,8 @@
   --color-accent-tint: #2a1715;
   --color-success: #4cc38a;
   --color-warning: #e0a645;
+  --color-danger-text: #fda29b;
+  --color-danger-tint: #2b1210;
   --color-blue: #0b2f7a;
   --color-blue-mid: #6aa6c8;
   --color-blue-tint: #121a2b;
@@ -189,7 +197,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   line-height: 1.5;
   letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
@@ -270,7 +278,7 @@ h2 {
 
 .display-20,
 h3 {
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale, 1));
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
@@ -279,10 +287,10 @@ p {
   margin: 0;
 }
 
-.body-16 { font-size: 16px; line-height: 1.5; }
-.body-14 { font-size: 14px; line-height: 1.5; }
-.label-13 { font-size: 13px; line-height: 1.4; font-weight: var(--weight-medium); }
-.label-12 { font-size: 12px; line-height: 1.35; }
+.body-16 { font-size: calc(16px * var(--text-scale, 1)); line-height: 1.5; }
+.body-14 { font-size: calc(14px * var(--text-scale, 1)); line-height: 1.5; }
+.label-13 { font-size: calc(13px * var(--text-scale, 1)); line-height: 1.4; font-weight: var(--weight-medium); }
+.label-12 { font-size: calc(12px * var(--text-scale, 1)); line-height: 1.35; }
 .medium { font-weight: var(--weight-medium); }
 .secondary { color: var(--color-text-secondary); }
 
@@ -294,7 +302,7 @@ p {
   color: var(--color-text);
 }
 .number-56 { font-size: clamp(40px, 5vw + 16px, 56px); line-height: 1; letter-spacing: -0.02em; }
-.number-32 { font-size: 32px; line-height: 1.1; letter-spacing: -0.015em; }
+.number-32 { font-size: calc(32px * var(--text-scale, 1)); line-height: 1.1; letter-spacing: -0.015em; }
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* 5. Layout ---------------------------------------------------------------- */
@@ -328,7 +336,7 @@ p {
   gap: 10px;
   padding: 0 var(--space-2) var(--space-5);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale, 1));
   color: var(--color-text);
   text-decoration: none;
 }
@@ -354,7 +362,7 @@ p {
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
   text-decoration: none;
   transition: background-color var(--duration) var(--ease-out), color var(--duration) var(--ease-out);
@@ -492,7 +500,7 @@ p {
   padding: 0 var(--space-5);
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: var(--weight-semibold);
   line-height: 1;
   white-space: nowrap;
@@ -610,7 +618,7 @@ p {
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
   white-space: nowrap;
   transition: background-color var(--duration) var(--ease-out), border-color var(--duration) var(--ease-out);
@@ -654,12 +662,12 @@ button.pill:hover {
 }
 
 .field__label {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
 }
 
 .field__hint {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--color-text-secondary);
 }
 
@@ -673,14 +681,14 @@ button.pill:hover {
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 16px; /* 16px stops iOS from zooming on focus */
+  font-size: calc(16px * var(--text-scale, 1)); /* 16px stops iOS from zooming on focus */
   transition: border-color var(--duration) var(--ease-out), box-shadow var(--duration) var(--ease-out);
 }
 
 @media (min-width: 768px) {
   .input,
   .select,
-  .textarea { font-size: 14px; }
+  .textarea { font-size: calc(14px * var(--text-scale, 1)); }
 }
 
 .textarea {
@@ -784,7 +792,7 @@ button.pill:hover {
   padding: 0 14px;
   border-radius: var(--radius-pill);
   color: var(--color-text-secondary);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
   white-space: nowrap;
   cursor: pointer;
@@ -842,17 +850,17 @@ a.spot-row:hover .spot-row__name {
 }
 
 .spot-row__name {
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
 }
 
 .spot-row__meta {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--color-text-secondary);
 }
 
 .spot-row__features {
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--color-text-secondary);
 }
 
@@ -900,7 +908,7 @@ a.spot-row:hover .spot-row__name {
   grid-template-columns: 12px minmax(0, 1fr) 28px;
   align-items: center;
   gap: var(--space-3);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -949,7 +957,7 @@ a.spot-row:hover .spot-row__name {
   border-radius: var(--radius-pill);
   background: var(--color-accent-tint);
   color: var(--color-text);
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
   overflow: hidden;
   text-transform: uppercase;
@@ -964,7 +972,7 @@ a.spot-row:hover .spot-row__name {
 .avatar--lg {
   width: 56px;
   height: 56px;
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale, 1));
 }
 
 /* Review / feed post rows */
@@ -987,7 +995,7 @@ a.spot-row:hover .spot-row__name {
   align-content: start;
   gap: 2px;
   width: 44px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
@@ -1033,26 +1041,26 @@ a.spot-row:hover .spot-row__name {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 6px;
-  font-size: 12px;
+  font-size: calc(12px * var(--text-scale, 1));
   color: var(--color-text-secondary);
 }
 
 .post__author {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
   color: var(--color-text);
 }
 
 .post__title {
   margin-top: 6px;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
 }
 
 .post__excerpt {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--color-text-secondary);
 }
 
@@ -1068,7 +1076,7 @@ a.spot-row:hover .spot-row__name {
   background: var(--color-surface);
   color: var(--color-text);
   box-shadow: var(--shadow-soft);
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale, 1));
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1214,7 +1222,7 @@ a.spot-row:hover .spot-row__name {
   background: var(--color-toast-bg);
   color: var(--color-toast-text);
   box-shadow: var(--shadow-soft);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   pointer-events: auto;
   animation: toast-in 180ms var(--ease-out);
 }
@@ -1300,13 +1308,13 @@ body.modal-open {
 
 .state__title {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale, 1));
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
 
 .state__body {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale, 1));
   color: var(--color-text-secondary);
 }
 

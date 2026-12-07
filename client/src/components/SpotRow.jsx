@@ -1,8 +1,9 @@
-import { CATEGORY_LABELS, featureSentence, formatMiles } from '../lib/spots.js';
+import { CATEGORY_LABELS, featureSentence } from '../lib/spots.js';
+import { formatDistance } from '../lib/format.js';
 
 /** A plain list row. Pass onClick to make it a button, or meta to override the second line. */
-export default function SpotRow({ spot, distance, selected = false, onClick, meta }) {
-  const line2 = meta ?? [CATEGORY_LABELS[spot.category], distance != null ? formatMiles(distance) : null, spot.hours].filter(Boolean).join(' · ');
+export default function SpotRow({ spot, distance, units = 'mi', selected = false, onClick, meta }) {
+  const line2 = meta ?? [CATEGORY_LABELS[spot.category], distance != null ? formatDistance(distance, units) : null, spot.hours].filter(Boolean).join(' · ');
   const content = (
     <>
       <span className="spot-row__text">

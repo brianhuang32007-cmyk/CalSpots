@@ -1,0 +1,21 @@
+// UC Berkeley undergraduate majors and common minors, for the searchable major fields.
+export const BERKELEY_MAJORS = [
+  'African American Studies', 'American Studies', 'Ancient Greek and Roman Studies', 'Anthropology', 'Applied Mathematics',
+  'Architecture', 'Art Practice', 'Asian American and Asian Diaspora Studies', 'Asian Studies', 'Astrophysics',
+  'Bioengineering', 'Business Administration', 'Chemical Biology', 'Chemical Engineering', 'Chemistry', 'Chicanx Latinx Studies',
+  'Civil Engineering', 'Classical Languages', 'Cognitive Science', 'Comparative Literature', 'Computer Science',
+  'Conservation and Resource Studies', 'Dance and Performance Studies', 'Data Science', 'Earth and Planetary Science',
+  'East Asian Languages and Cultures', 'Economics', 'Electrical Engineering and Computer Sciences', 'Energy Engineering',
+  'Engineering Mathematics and Statistics', 'Engineering Physics', 'English', 'Environmental Economics and Policy',
+  'Environmental Engineering Science', 'Environmental Sciences', 'Ethnic Studies', 'Film', 'Forestry and Natural Resources',
+  'French', 'Gender and Women’s Studies', 'Genetics and Plant Biology', 'Geography', 'German', 'Global Studies', 'History',
+  'History of Art', 'Industrial Engineering and Operations Research', 'Integrative Biology', 'Interdisciplinary Studies',
+  'Italian Studies', 'Japanese Language', 'Jewish Studies', 'Landscape Architecture', 'Legal Studies', 'Linguistics',
+  'Materials Science and Engineering', 'Mathematics', 'Mechanical Engineering', 'Media Studies', 'Microbial Biology',
+  'Middle Eastern Languages and Cultures', 'Molecular and Cell Biology', 'Molecular Environmental Biology', 'Music',
+  'Native American Studies', 'Nuclear Engineering', 'Nutritional Science', 'Philosophy', 'Physics', 'Plant Sciences',
+  'Political Economy', 'Political Science', 'Psychology', 'Public Health', 'Religious Studies', 'Rhetoric', 'Scandinavian',
+  'Slavic Languages and Literatures', 'Social Welfare', 'Society and Environment', 'Sociology', 'South and Southeast Asian Studies',
+  'Spanish and Portuguese', 'Statistics', 'Sustainable Environmental Design', 'Theater and Performance Studies',
+  'Urban Studies', 'Undeclared',
+];

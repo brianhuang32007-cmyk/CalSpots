@@ -6,6 +6,9 @@ import { publicOrigin } from './lib/origin.js';
 import { loadUser } from './middleware/requireAuth.js';
 import { authRouter } from './routes/auth.js';
 import { spotsRouter } from './routes/spots.js';
+import { meRouter } from './routes/me.js';
+import { usersRouter } from './routes/users.js';
+import { imagesRouter, reviewsRouter, feedbackRouter } from './routes/extra.js';
 import { devInbox, mailMode } from './lib/mailer.js';
 
 export function createApp() {
@@ -32,6 +35,11 @@ export function createApp() {
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter);
   app.use('/api/spots', spotsRouter);
+  app.use('/api/me', meRouter);
+  app.use('/api/users', usersRouter);
+  app.use('/api/images', imagesRouter);
+  app.use('/api/feedback', feedbackRouter);
+  app.use('/api', reviewsRouter);
 
   if (!isProd) {
     app.get('/api/dev/inbox', (req, res) => res.json({ mode: mailMode(), messages: devInbox() }));
@@ -42,6 +50,7 @@ export function createApp() {
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'That request wasn’t valid JSON.' });
+    if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That file is too large. Images must be under 2 MB after cropping.' });
     console.error(err);
     res.status(500).json({ error: 'Something went wrong on our side. Try again in a minute.' });
   });

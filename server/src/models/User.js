@@ -1,36 +1,117 @@
 import mongoose from 'mongoose';
+import { resolveSettings } from '../lib/settings.js';
 
-const userSchema = new mongoose.Schema(
+const { Schema } = mongoose;
+
+export const AVATAR_COLORS = ['blue', 'gold', 'coral', 'teal', 'green', 'purple', 'slate', 'rose'];
+export const BANNER_COLORS = ['blue', 'gold', 'coral', 'teal', 'green', 'purple', 'slate', 'sand'];
+export const RESIDENCES = [
+  '', 'Unit 1', 'Unit 2', 'Unit 3', 'Clark Kerr', 'Foothill', 'Stern Hall', 'Blackwell Hall', 'Martinez Commons',
+  'Northside', 'Southside', 'Downtown', 'Elmwood', 'North Berkeley', 'Oakland', 'Commuter', 'Other',
+];
+export const SPOT_TYPES = ['library', 'cafe', 'tea', 'lounge', 'outdoor', 'student_center', 'coworking', 'classroom'];
+export const LOOK_FOR = ['quiet', 'outlets', 'wifi', 'group', 'late'];
+export const STUDY_TIMES = ['morning', 'afternoon', 'evening', 'late_night'];
+
+const userSchema = new Schema(
   {
     firstName: { type: String, required: true, trim: true, maxlength: 50 },
     lastName: { type: String, required: true, trim: true, maxlength: 50 },
+    displayName: { type: String, default: '', trim: true, maxlength: 50 },
     username: { type: String, required: true, trim: true, maxlength: 20 },
     usernameLower: { type: String, required: true, unique: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    backupEmail: { type: String, default: '', lowercase: true, trim: true, index: true },
+    emailVerifiedAt: { type: Date, default: null }, // set once they prove they can read their Berkeley inbox
     passwordHash: { type: String, required: true },
     birthday: { type: Date, required: true },
     gradYear: { type: Number, default: null },
     major: { type: String, default: '', trim: true, maxlength: 80 },
+    secondMajor: { type: String, default: '', trim: true, maxlength: 80 },
+    pronouns: { type: String, default: '', trim: true, maxlength: 30 },
+    bio: { type: String, default: '', trim: true, maxlength: 160 },
+    residence: { type: String, default: '', enum: RESIDENCES },
+    language: { type: String, default: 'en', enum: ['en'] },
+    avatar: {
+      imageId: { type: Schema.Types.ObjectId, ref: 'Image', default: null },
+      color: { type: String, default: 'blue', enum: AVATAR_COLORS },
+    },
+    banner: {
+      imageId: { type: Schema.Types.ObjectId, ref: 'Image', default: null },
+      color: { type: String, default: 'blue', enum: BANNER_COLORS },
+    },
+    study: {
+      spotTypes: [{ type: String, enum: SPOT_TYPES }],
+      lookFor: [{ type: String, enum: LOOK_FOR }],
+      times: [{ type: String, enum: STUDY_TIMES }],
+      mode: { type: String, default: '', enum: ['', 'solo', 'group', 'both'] },
+      noise: { type: String, default: '', enum: ['', 'silent', 'low', 'background'] },
+      favoriteSpot: { type: Schema.Types.ObjectId, ref: 'Spot', default: null },
+    },
+    settings: { type: Schema.Types.Mixed, default: () => ({}) },
+    lastMapPosition: { lat: Number, lng: Number, zoom: Number },
+    searchHistory: [{ q: String, at: Date, _id: false }],
+    recentSpots: [{ spot: { type: Schema.Types.ObjectId, ref: 'Spot' }, at: Date, _id: false }],
+    blocked: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    twoFactor: {
+      enabled: { type: Boolean, default: false },
+      // A pending email code: for signing in, or for turning two-step verification on.
+      codeHash: { type: String, default: null },
+      challengeId: { type: String, default: null, index: true },
+      purpose: { type: String, default: null, enum: [null, 'signin', 'enable', 'verify'] },
+      expiresAt: { type: Date, default: null },
+      attempts: { type: Number, default: 0 },
+    },
+    deactivatedAt: { type: Date, default: null },
     acceptedTermsAt: { type: Date, required: true },
     tokenVersion: { type: Number, default: 0 },
     passwordReset: {
       tokenHash: { type: String, default: null, index: true },
       expiresAt: { type: Date, default: null },
+      sentTo: { type: String, default: null },
     },
   },
   { timestamps: true }
 );
 
+userSchema.methods.resolvedSettings = function resolvedSettings() {
+  return resolveSettings(this.settings);
+};
+
+const imageUrl = (id) => (id ? `/api/images/${id}` : null);
+
+/** Everything the signed-in student may see about themselves. */
 userSchema.methods.toPublic = function toPublic() {
   return {
     id: this._id.toString(),
     firstName: this.firstName,
     lastName: this.lastName,
+    displayName: this.displayName,
     username: this.username,
     email: this.email,
+    backupEmail: this.backupEmail,
+    emailVerified: !!this.emailVerifiedAt,
     birthday: this.birthday.toISOString().slice(0, 10),
     gradYear: this.gradYear,
     major: this.major,
+    secondMajor: this.secondMajor,
+    pronouns: this.pronouns,
+    bio: this.bio,
+    residence: this.residence,
+    language: this.language,
+    avatar: { url: imageUrl(this.avatar?.imageId), color: this.avatar?.color || 'blue' },
+    banner: { url: imageUrl(this.banner?.imageId), color: this.banner?.color || 'blue' },
+    study: {
+      spotTypes: this.study?.spotTypes || [],
+      lookFor: this.study?.lookFor || [],
+      times: this.study?.times || [],
+      mode: this.study?.mode || '',
+      noise: this.study?.noise || '',
+      favoriteSpot: this.study?.favoriteSpot ? this.study.favoriteSpot.toString() : null,
+    },
+    twoFactorEnabled: !!this.twoFactor?.enabled,
+    settings: this.resolvedSettings(),
+    lastMapPosition: this.lastMapPosition?.lat != null ? this.lastMapPosition : null,
     createdAt: this.createdAt,
   };
 };

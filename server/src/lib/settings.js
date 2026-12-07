@@ -1,0 +1,167 @@
+import { z } from 'zod';
+
+/** Every notification a student can control. Keys are stable; labels live in the client. */
+export const NOTIFICATION_TYPES = [
+  'review_reply', 'spot_reviewed', 'review_helpful', 'mentioned',
+  'new_spots_near', 'saved_spot_changed', 'crowd_alerts', 'finals_reminders',
+  'weekly_digest', 'product_updates', 'getting_started',
+];
+
+const channel = (email, inApp) => ({ email, inApp });
+
+export const DEFAULT_SETTINGS = {
+  privacy: {
+    profileVisibility: 'everyone', // 'everyone' | 'only_me'
+    showRealName: true,
+    showMajorYear: true,
+    showResidence: false,
+    showStats: true,
+    showStudyStyle: true,
+    showReviews: true,
+    showSaved: false,
+    anonymousReviews: false,
+    showCheckIns: false,
+    showOnline: false,
+    preciseLocation: false,
+    sortByDistance: true,
+    rememberMapPosition: true,
+    replies: 'everyone', // 'everyone' | 'no_one'
+    mentions: 'everyone',
+    mutedWords: [],
+    analytics: true,
+  },
+  notifications: {
+    types: {
+      review_reply: channel(true, true),
+      spot_reviewed: channel(true, true),
+      review_helpful: channel(false, true),
+      mentioned: channel(true, true),
+      new_spots_near: channel(false, true),
+      saved_spot_changed: channel(false, true),
+      crowd_alerts: channel(false, false),
+      finals_reminders: channel(false, true),
+      weekly_digest: channel(true, false),
+      product_updates: channel(false, false),
+      getting_started: channel(true, true),
+    },
+    pausedUntil: null, // ISO date string, 'forever' or null
+    quietHours: { enabled: false, start: '22:00', end: '08:00' },
+    timeZone: 'America/Los_Angeles', // set from the browser so quiet hours use local time
+  },
+  appearance: {
+    theme: 'system', // 'system' | 'light' | 'dark'
+    textSize: 'default', // 'small' | 'default' | 'large'
+    compact: false,
+    mapStyle: 'standard', // 'standard' | 'minimal' | 'dark'
+    showPhotos: true,
+    dateFormat: 'short', // 'short' (Dec 6, 2026) | 'numeric' (12/06/2026)
+    timeFormat: '12h', // '12h' | '24h'
+  },
+  map: {
+    center: 'campus', // 'campus' | 'location' | 'last'
+    zoom: 17,
+    units: 'mi', // 'mi' | 'km'
+    defaultFilters: [], // features to turn on when the map opens
+    hideClosed: false,
+    sortBy: 'distance', // 'distance' | 'rating' | 'reviews' | 'newest'
+    sources: 'all', // 'all' | 'seed' | 'student'
+    minRating: 0,
+  },
+  accessibility: {
+    reduceMotion: false,
+    highContrast: false,
+    underlineLinks: false,
+    accessibleOnly: false,
+    shortcuts: true,
+  },
+};
+
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 22:00');
+const bool = z.boolean();
+const FEATURES = ['quiet', 'outlets', 'wifi', 'group', 'late'];
+
+const channelSchema = z.object({ email: bool, inApp: bool }).strict();
+
+/** Partial update schemas, one per section. Unknown keys are rejected so typos never get stored. */
+export const SETTINGS_SCHEMAS = {
+  privacy: z
+    .object({
+      profileVisibility: z.enum(['everyone', 'only_me']),
+      showRealName: bool,
+      showMajorYear: bool,
+      showResidence: bool,
+      showStats: bool,
+      showStudyStyle: bool,
+      showReviews: bool,
+      showSaved: bool,
+      anonymousReviews: bool,
+      showCheckIns: bool,
+      showOnline: bool,
+      preciseLocation: bool,
+      sortByDistance: bool,
+      rememberMapPosition: bool,
+      replies: z.enum(['everyone', 'no_one']),
+      mentions: z.enum(['everyone', 'no_one']),
+      mutedWords: z.array(z.string().trim().min(1).max(40)).max(50),
+      analytics: bool,
+    })
+    .partial()
+    .strict(),
+  notifications: z
+    .object({
+      types: z.partialRecord(z.enum(NOTIFICATION_TYPES), channelSchema.partial()),
+      pausedUntil: z.union([z.null(), z.literal('forever'), z.iso.datetime()]),
+      quietHours: z.object({ enabled: bool, start: time, end: time }).partial().strict(),
+      timeZone: z.string().min(1).max(60).refine((tz) => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } }, 'Unknown time zone'),
+    })
+    .partial()
+    .strict(),
+  appearance: z
+    .object({
+      theme: z.enum(['system', 'light', 'dark']),
+      textSize: z.enum(['small', 'default', 'large']),
+      compact: bool,
+      mapStyle: z.enum(['standard', 'minimal', 'dark']),
+      showPhotos: bool,
+      dateFormat: z.enum(['short', 'numeric']),
+      timeFormat: z.enum(['12h', '24h']),
+    })
+    .partial()
+    .strict(),
+  map: z
+    .object({
+      center: z.enum(['campus', 'location', 'last']),
+      zoom: z.number().min(14).max(19),
+      units: z.enum(['mi', 'km']),
+      defaultFilters: z.array(z.enum(FEATURES)).max(FEATURES.length),
+      hideClosed: bool,
+      sortBy: z.enum(['distance', 'rating', 'reviews', 'newest']),
+      sources: z.enum(['all', 'seed', 'student']),
+      minRating: z.number().min(0).max(4.5).multipleOf(0.5),
+    })
+    .partial()
+    .strict(),
+  accessibility: z
+    .object({
+      reduceMotion: bool,
+      highContrast: bool,
+      underlineLinks: bool,
+      accessibleOnly: bool,
+      shortcuts: bool,
+    })
+    .partial()
+    .strict(),
+};
+
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+
+/** Deep merge for plain objects; arrays and scalars from `patch` replace what's in `base`. */
+export function deepMerge(base, patch) {
+  if (!isObj(base) || !isObj(patch)) return patch === undefined ? base : patch;
+  const out = { ...base };
+  for (const [k, v] of Object.entries(patch)) out[k] = isObj(v) && isObj(base[k]) ? deepMerge(base[k], v) : v;
+  return out;
+}
+
+/** A user's stored settings filled in with defaults for anything new or missing. */
+export const resolveSettings = (stored = {}) => deepMerge(DEFAULT_SETTINGS, stored || {});

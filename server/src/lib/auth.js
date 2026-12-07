@@ -13,8 +13,8 @@ export const verifyPassword = (password, hash) => bcrypt.compare(password, hash)
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password-1', ROUNDS);
 export const burnTime = (password) => bcrypt.compare(password, DUMMY_HASH);
 
-export function signSession(user) {
-  return jwt.sign({ sub: user._id.toString(), v: user.tokenVersion }, config.jwtSecret, {
+export function signSession(user, sid) {
+  return jwt.sign({ sub: user._id.toString(), v: user.tokenVersion, sid }, config.jwtSecret, {
     expiresIn: `${config.sessionDays}d`,
   });
 }
@@ -34,8 +34,8 @@ const cookieOptions = () => ({
   path: '/',
 });
 
-export function setSessionCookie(res, user) {
-  res.cookie(SESSION_COOKIE, signSession(user), {
+export function setSessionCookie(res, user, sid) {
+  res.cookie(SESSION_COOKIE, signSession(user, sid), {
     ...cookieOptions(),
     maxAge: config.sessionDays * 24 * 60 * 60 * 1000,
   });
@@ -51,3 +51,9 @@ export function newResetToken() {
 }
 
 export const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+/** Six-digit codes for two-step verification, stored hashed like reset tokens. */
+export function newEmailCode() {
+  const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  return { code, codeHash: hashToken(code), challengeId: crypto.randomBytes(18).toString('base64url') };
+}

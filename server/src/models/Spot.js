@@ -15,6 +15,8 @@ const spotSchema = new mongoose.Schema(
     hours: { type: String, default: '' },
     note: { type: String, default: '' },
     source: { type: String, enum: ['seed', 'student'], default: 'student' },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
+    accessible: { type: Boolean, default: null }, // wheelchair access; null = not known yet
     avgRating: { type: Number, default: 0 },
     ratingCount: { type: Number, default: 0 },
   },
@@ -34,6 +36,8 @@ spotSchema.methods.toPublic = function toPublic() {
     lng,
     hours: this.hours,
     note: this.note,
+    source: this.source,
+    accessible: this.accessible,
     createdAt: this.createdAt,
   };
 };

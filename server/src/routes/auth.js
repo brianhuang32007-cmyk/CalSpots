@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { User } from '../models/User.js';
 import { config, isTest } from '../config.js';
 import {
-  hashPassword, verifyPassword, burnTime, setSessionCookie, clearSessionCookie, newResetToken, hashToken,
+  hashPassword, verifyPassword, burnTime, clearSessionCookie, newResetToken, hashToken,
 } from '../lib/auth.js';
 import {
   signupSchema, signinSchema, forgotSchema, resetSchema, usernameSchema, fieldErrors, parseBirthday,
@@ -11,6 +11,9 @@ import {
 } from '../lib/validation.js';
 import { sendMail } from '../lib/mailer.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { startSession, recordFailedLogin, revokeSessions } from '../lib/sessions.js';
+import { Session } from '../models/Activity.js';
+import { emailCode, checkEmailCode } from './me.js';
 import { publicOrigin } from '../lib/origin.js';
 
 export const authRouter = Router();
@@ -72,7 +75,7 @@ authRouter.post('/signup', signupLimit, async (req, res) => {
       major: d.major,
       acceptedTermsAt: new Date(),
     });
-    setSessionCookie(res, user);
+    await startSession(req, res, user, 'signup');
     res.status(201).json({ user: user.toPublic() });
   } catch (err) {
     if (err?.code === 11000) {
@@ -95,13 +98,52 @@ authRouter.post('/signin', signinLimit, async (req, res) => {
 
   const ok = user ? await verifyPassword(password, user.passwordHash) : await burnTime(password);
   if (!user || !ok) {
+    await recordFailedLogin(req, user);
     return res.status(401).json({ error: 'That email or username and password don’t match.' });
   }
-  setSessionCookie(res, user);
-  res.json({ user: user.toPublic() });
+  // Two-step verification: the password was right, now prove access to the Berkeley inbox.
+  if (user.twoFactor?.enabled) {
+    const challengeId = await emailCode(user, 'signin');
+    return res.json({ twoFactor: true, challengeId, sentTo: maskEmail(user.email) });
+  }
+  return finishSignIn(req, res, user, 'password');
 });
 
-authRouter.post('/signout', (req, res) => {
+const maskEmail = (e) => e.replace(/^(.)(.*)(@.*)$/, (_, a, b, c) => `${a}${'•'.repeat(Math.min(b.length, 6))}${c}`);
+
+async function finishSignIn(req, res, user, method) {
+  const reactivated = !!user.deactivatedAt;
+  if (reactivated) {
+    user.deactivatedAt = null;
+    await user.save();
+  }
+  await startSession(req, res, user, method);
+  res.json({ user: user.toPublic(), reactivated });
+}
+
+authRouter.post('/2fa/verify', signinLimit, async (req, res) => {
+  const { challengeId, code } = req.body ?? {};
+  const user = challengeId ? await User.findOne({ 'twoFactor.challengeId': String(challengeId) }) : null;
+  if (!user) return res.status(400).json({ error: 'That code has expired. Sign in again to get a new one.', code: 'expired' });
+  const err = await checkEmailCode(user, code, 'signin');
+  if (err) {
+    if (/expired|Too many/.test(err)) await recordFailedLogin(req, user);
+    return res.status(400).json({ error: err, fields: { code: err } });
+  }
+  user.emailVerifiedAt ||= new Date();
+  await user.save();
+  return finishSignIn(req, res, user, 'two_step');
+});
+
+authRouter.post('/2fa/resend', signinLimit, async (req, res) => {
+  const user = req.body?.challengeId ? await User.findOne({ 'twoFactor.challengeId': String(req.body.challengeId), 'twoFactor.purpose': 'signin' }) : null;
+  if (!user) return res.status(400).json({ error: 'Sign in again to get a new code.', code: 'expired' });
+  const challengeId = await emailCode(user, 'signin');
+  res.json({ ok: true, challengeId });
+});
+
+authRouter.post('/signout', async (req, res) => {
+  if (req.session) await Session.updateOne({ _id: req.session._id }, { revokedAt: new Date() });
   clearSessionCookie(res);
   res.json({ ok: true });
 });
@@ -110,15 +152,16 @@ authRouter.post('/forgot-password', forgotLimit, async (req, res) => {
   const parsed = forgotSchema.safeParse(req.body ?? {});
   if (!parsed.success) return invalid(res, parsed.error);
 
-  const user = await User.findOne({ email: parsed.data.email });
+  // Accept the Berkeley email or the backup email (for students who have graduated); reply to the address entered.
+  const user = await User.findOne({ $or: [{ email: parsed.data.email }, { backupEmail: parsed.data.email }] });
   if (user) {
     const { token, tokenHash } = newResetToken();
-    user.passwordReset = { tokenHash, expiresAt: new Date(Date.now() + config.resetMinutes * 60 * 1000) };
+    user.passwordReset = { tokenHash, expiresAt: new Date(Date.now() + config.resetMinutes * 60 * 1000), sentTo: parsed.data.email };
     await user.save();
     const link = `${config.clientOrigin || publicOrigin(req)}/reset-password?token=${token}`;
     try {
       await sendMail({
-        to: user.email,
+        to: parsed.data.email,
         subject: 'Reset your CalSpots password',
         text: [
           `Hi ${user.firstName},`,
@@ -162,9 +205,12 @@ authRouter.post('/reset-password', async (req, res) => {
     });
   }
   user.passwordHash = await hashPassword(parsed.data.password);
-  user.passwordReset = { tokenHash: null, expiresAt: null };
+  // Using a link sent to the Berkeley address proves they can read that inbox.
+  if (user.passwordReset.sentTo === user.email) user.emailVerifiedAt ||= new Date();
+  user.passwordReset = { tokenHash: null, expiresAt: null, sentTo: null };
   user.tokenVersion += 1; // signs out every existing session
   await user.save();
+  await revokeSessions(user._id);
   clearSessionCookie(res);
   res.json({ ok: true });
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ChevronRight, Map as MapIcon, Menu, MessageSquare, Plus, Search, X } from 'lucide-react';
 import Logo from './Logo.jsx';
+import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 
 const NAV = [
@@ -51,9 +52,9 @@ export default function AppShell({ children, flush = false }) {
         </nav>
         {user && (
           <NavLink to="/settings" className="sidebar__account" aria-label={`Profile and settings for ${user.firstName} ${user.lastName}`}>
-            <span className="avatar" aria-hidden="true">{initials(user)}</span>
+            <Avatar person={user} size={32} />
             <span className="stack-0" aria-hidden="true">
-              <span className="label-13 truncate">{user.firstName} {user.lastName}</span>
+              <span className="label-13 truncate">{user.displayName || `${user.firstName} ${user.lastName}`}</span>
               <span className="label-12 secondary truncate">Profile and settings</span>
             </span>
             <ChevronRight className="sidebar__account-chevron" aria-hidden="true" />

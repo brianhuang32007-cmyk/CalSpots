@@ -12,7 +12,8 @@ export function ToastProvider({ children }) {
   const show = useCallback(
     (message, { duration = 5000 } = {}) => {
       const id = nextId.current++;
-      setToasts((t) => [...t.slice(-2), { id, message }]);
+      // The same message again (e.g. several quick "Saved") replaces the last one instead of stacking.
+      setToasts((t) => [...(t.length && t[t.length - 1].message === message ? t.slice(0, -1) : t).slice(-2), { id, message }]);
       setTimeout(() => dismiss(id), duration);
     },
     [dismiss]
