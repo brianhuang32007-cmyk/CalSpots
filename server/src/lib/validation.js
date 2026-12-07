@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const MIN_AGE = 13;
 export const RESERVED_USERNAMES = new Set([
-  'admin', 'administrator', 'root', 'support', 'help', 'calcorners', 'calspots', 'berkeley',
+  'admin', 'administrator', 'root', 'support', 'help', 'calspots', 'calcorners', 'berkeley',
   'ucberkeley', 'moderator', 'mod', 'staff', 'system', 'api', 'null', 'undefined', 'me', 'settings',
 ]);
 
@@ -87,7 +87,7 @@ export const signupSchema = z
       ctx.addIssue({ code: 'custom', path: ['birthday'], message: 'Enter a real date' });
     } else {
       const age = ageOn(date);
-      if (age < MIN_AGE) ctx.addIssue({ code: 'custom', path: ['birthday'], message: `You need to be ${MIN_AGE} or older to use CalCorners` });
+      if (age < MIN_AGE) ctx.addIssue({ code: 'custom', path: ['birthday'], message: `You need to be ${MIN_AGE} or older to use CalSpots` });
       if (age > 110) ctx.addIssue({ code: 'custom', path: ['birthday'], message: 'Check the year' });
     }
     if (d.gradYear !== null && (d.gradYear < thisYear() || d.gradYear > thisYear() + 7)) {

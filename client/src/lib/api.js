@@ -19,7 +19,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
     });
   } catch (err) {
     if (err.name === 'AbortError') throw err;
-    throw new ApiError(0, { error: 'Can’t reach CalCorners right now. Check your connection and try again.' });
+    throw new ApiError(0, { error: 'Can’t reach CalSpots right now. Check your connection and try again.' });
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {

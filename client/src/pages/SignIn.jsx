@@ -18,7 +18,7 @@ export default function SignIn() {
   const idRef = useRef(null);
   const pwRef = useRef(null);
 
-  useEffect(() => { document.title = 'Sign in · CalCorners'; }, []);
+  useEffect(() => { document.title = 'Sign in · CalSpots'; }, []);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -64,7 +64,7 @@ export default function SignIn() {
         </button>
       </form>
       <p className="body-14 secondary">
-        New to CalCorners? <Link to="/signup">Create an account</Link>
+        New to CalSpots? <Link to="/signup">Create an account</Link>
       </p>
     </AuthLayout>
   );

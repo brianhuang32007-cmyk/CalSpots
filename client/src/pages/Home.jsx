@@ -25,7 +25,7 @@ export default function Home() {
   const [userPos, setUserPos] = useState(null);
   const [locating, setLocating] = useState(false);
 
-  useEffect(() => { document.title = 'Map · CalCorners'; }, []);
+  useEffect(() => { document.title = 'Map · CalSpots'; }, []);
 
   const origin = userPos || DOE_LIBRARY;
 

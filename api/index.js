@@ -7,12 +7,12 @@ import { seedSpotsIfEmpty } from '../server/src/seed.js';
 const app = createApp();
 
 // Reused across warm invocations so each request doesn't open a new database connection.
-let ready = globalThis.__calcornersReady;
+let ready = globalThis.__calspotsReady;
 
 export default async function handler(req, res) {
   if (!ready) {
-    ready = globalThis.__calcornersReady = connectDb().then(seedSpotsIfEmpty);
-    ready.catch(() => { ready = globalThis.__calcornersReady = null; });
+    ready = globalThis.__calspotsReady = connectDb().then(seedSpotsIfEmpty);
+    ready.catch(() => { ready = globalThis.__calspotsReady = null; });
   }
   try {
     await ready;
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     console.error('[db] Could not connect:', err.message);
     res.statusCode = 503;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'CalCorners can’t reach its database right now. Try again in a minute.' }));
+    res.end(JSON.stringify({ error: 'CalSpots can’t reach its database right now. Try again in a minute.' }));
     return;
   }
   return app(req, res);

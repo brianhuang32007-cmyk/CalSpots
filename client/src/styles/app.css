@@ -1,4 +1,4 @@
-/* Page-level styles. Tokens and shared components live in calcorners.css. */
+/* Page-level styles. Tokens and shared components live in calspots.css. */
 
 .stack-0 { display: grid; gap: 0; min-width: 0; }
 .stack-8 { display: grid; gap: var(--space-8); }
@@ -90,7 +90,7 @@
 .pin-icon:focus-visible > .pin-dot,
 .pin-icon:focus-visible > .pin { box-shadow: 0 0 0 3px var(--color-focus-ring); }
 .leaflet-popup-tip-container { display: none; }
-.cc-popup .leaflet-popup-content { width: auto !important; }
+.cs-popup .leaflet-popup-content { width: auto !important; }
 .spot-preview .display-20 { margin: 0; }
 .map-locate { box-shadow: var(--shadow-soft); }
 .map-locate[aria-busy='true'] svg { animation: pulse 0.6s var(--ease-out) infinite alternate; }
@@ -443,3 +443,6 @@
 
 /* Keep map pop-ups inside the map on very small screens */
 .spot-map .spot-preview { max-width: calc(100vw - 72px); }
+
+/* Leaflet's panes use z-index 400–700; map controls must sit above them */
+.spot-map .map-controls { z-index: 1000; }

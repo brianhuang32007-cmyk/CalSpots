@@ -1,5 +1,5 @@
 /**
- * A simple line drawing of Sather Tower (the Campanile). Drawn for CalCorners; it is not a
+ * A simple line drawing of Sather Tower (the Campanile). Drawn for CalSpots; it is not a
  * UC Berkeley logo, which the site must not use without the university's permission.
  */
 export default function Campanile({ height = 120, className = '', title }) {

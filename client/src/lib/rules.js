@@ -3,7 +3,7 @@
 
 export const MIN_AGE = 13;
 export const RESERVED = new Set([
-  'admin', 'administrator', 'root', 'support', 'help', 'calcorners', 'calspots', 'berkeley',
+  'admin', 'administrator', 'root', 'support', 'help', 'calspots', 'calcorners', 'berkeley',
   'ucberkeley', 'moderator', 'mod', 'staff', 'system', 'api', 'null', 'undefined', 'me', 'settings',
 ]);
 
@@ -64,7 +64,7 @@ export function checkBirthday({ year, month, day }) {
   const now = new Date();
   let age = now.getUTCFullYear() - y;
   if (now.getUTCMonth() + 1 < m || (now.getUTCMonth() + 1 === m && now.getUTCDate() < d)) age -= 1;
-  if (age < MIN_AGE) return `You need to be ${MIN_AGE} or older to use CalCorners`;
+  if (age < MIN_AGE) return `You need to be ${MIN_AGE} or older to use CalSpots`;
   return '';
 }
 

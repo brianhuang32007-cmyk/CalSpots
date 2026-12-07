@@ -12,7 +12,7 @@ export default function ForgotPassword() {
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
 
-  useEffect(() => { document.title = 'Reset your password · CalCorners'; }, []);
+  useEffect(() => { document.title = 'Reset your password · CalSpots'; }, []);
 
   async function onSubmit(e) {
     e.preventDefault();

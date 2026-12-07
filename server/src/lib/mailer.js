@@ -21,8 +21,8 @@ export function senderFrom(mailFrom = config.mailFrom, smtpUser = config.smtp.us
     .replace(/<[^>]*>/g, '')
     .replace(/\S+@\S+/g, '')
     .replace(/["']/g, '')
-    .trim() || 'CalCorners';
-  const address = smtpUser || (mailFrom.match(/<([^>]+)>/) || mailFrom.match(/(\S+@\S+)/) || [])[1] || 'no-reply@calcorners.local';
+    .trim() || 'CalSpots';
+  const address = smtpUser || (mailFrom.match(/<([^>]+)>/) || mailFrom.match(/(\S+@\S+)/) || [])[1] || 'no-reply@calspots.local';
   return `"${name}" <${address}>`;
 }
 

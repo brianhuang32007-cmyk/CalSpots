@@ -1,5 +1,5 @@
 {
-  "name": "calcorners",
+  "name": "calspots",
   "private": true,
   "workspaces": [
     "server",

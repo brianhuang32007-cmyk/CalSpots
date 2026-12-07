@@ -9,7 +9,7 @@ import { CATEGORY_LABELS, featureSentence, relativeDay, useSpots } from '../lib/
 const STEPS = [
   ['Check the map before you walk over', 'Every spot shows its rating, what it has and how far it is from you.'],
   ['Filter for what you need', 'Quiet, outlets, Wi-Fi, room for a group, open late. Combine as many as you like.'],
-  ['Add the corners you find', 'Found an empty lounge in Wurster? Post it, so the next person doesn’t have to fight for a seat in Moffitt.'],
+  ['Add the spots you find', 'Found an empty lounge in Wurster? Post it, so the next person doesn’t have to fight for a seat in Moffitt.'],
 ];
 
 // Freely licensed photos from Wikimedia Commons. The licenses require the credit shown under each one.
@@ -63,7 +63,7 @@ function Photo({ photo, className = '' }) {
 export default function Landing() {
   const { status, spots } = useSpots();
   const [selectedId, setSelectedId] = useState(null);
-  useEffect(() => { document.title = 'CalCorners · Study spots at UC Berkeley'; }, []);
+  useEffect(() => { document.title = 'CalSpots · Study spots at UC Berkeley'; }, []);
 
   const recent = spots.slice(0, 4);
 
@@ -96,7 +96,7 @@ export default function Landing() {
             <p className="eyebrow">For UC Berkeley students</p>
             <h1 className="display-40">Find a place to study that isn’t already full.</h1>
             <p className="body-16 secondary">
-              CalCorners is a map of study spots around UC Berkeley, rated by students. See what’s quiet, where the outlets are and what’s open late, then add the places you find.
+              CalSpots is a map of study spots around UC Berkeley, rated by students. See what’s quiet, where the outlets are and what’s open late, then add the places you find.
             </p>
             <div className="row wrap">
               <Link to="/signup" className="btn btn--primary">Create an account</Link>
@@ -123,10 +123,10 @@ export default function Landing() {
           <div className="landing__about-text">
             <h2 id="about-heading" className="display-28">A map of where Berkeley actually studies</h2>
             <p className="body-16 secondary">
-              Moffitt and Main Stacks fill up fast, especially around midterms and finals. CalCorners maps the rest of campus too: the big reading rooms, the quiet floors most people walk past, café tables with outlets and the lawns that work when the weather does.
+              Moffitt and Main Stacks fill up fast, especially around midterms and finals. CalSpots maps the rest of campus too: the big reading rooms, the quiet floors most people walk past, café tables with outlets and the lawns that work when the weather does.
             </p>
             <p className="body-16 secondary">
-              Every spot shows where it is, when it’s open and how students rate it, so you can pick one that fits how you work, find the niche corners worth knowing about, and skip the walk to a place with no seats left.
+              Every spot shows where it is, when it’s open and how students rate it, so you can pick one that fits how you work, find the niche spots worth knowing about, and skip the walk to a place with no seats left.
             </p>
           </div>
           <div className="photos">
@@ -172,7 +172,7 @@ export default function Landing() {
         <section className="landing__cta" aria-labelledby="cta-heading">
           <div className="container landing__cta-inner">
             <div className="stack-2">
-              <h2 id="cta-heading" className="display-28">Midterms are coming. Find your corner now.</h2>
+              <h2 id="cta-heading" className="display-28">Midterms are coming. Find your spot now.</h2>
               <p className="body-14">It takes about a minute to sign up.</p>
               <Link to="/signup" className="btn btn--gold">Create an account</Link>
             </div>

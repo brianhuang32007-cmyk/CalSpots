@@ -34,7 +34,7 @@ const signup = (body, agent = request(app)) => agent.post('/api/auth/signup').se
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri('calcorners-test'));
+  await mongoose.connect(mongo.getUri('calspots-test'));
   app = createApp();
 });
 
@@ -56,7 +56,7 @@ describe('sign up', () => {
     expect(res.status).toBe(201);
     expect(res.body.user).toMatchObject({ username: 'priya_s', email: 'priya.sharma@berkeley.edu', birthday: '2006-03-04', major: 'Computer Science' });
     expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|\$2[aby]\$/);
-    expect(res.headers['set-cookie'][0]).toMatch(/cc_session=.*HttpOnly/i);
+    expect(res.headers['set-cookie'][0]).toMatch(/cs_session=.*HttpOnly/i);
     const me = await agent.get('/api/auth/me');
     expect(me.body.user.username).toBe('priya_s');
   });
@@ -214,11 +214,11 @@ describe('forgot and reset password', () => {
 describe('sender address', async () => {
   const { senderFrom } = await import('../src/lib/mailer.js');
   it.each([
-    ['CalCorners <me@gmail.com>', 'me@gmail.com', '"CalCorners" <me@gmail.com>'],
+    ['CalSpots <me@gmail.com>', 'me@gmail.com', '"CalSpots" <me@gmail.com>'],
     ['CalSpots me@gmail.com', 'me@gmail.com', '"CalSpots" <me@gmail.com>'],
-    ['me@gmail.com', 'me@gmail.com', '"CalCorners" <me@gmail.com>'],
-    ['CalCorners <other@x.com>', 'me@gmail.com', '"CalCorners" <me@gmail.com>'],
-    ['', 'me@gmail.com', '"CalCorners" <me@gmail.com>'],
+    ['me@gmail.com', 'me@gmail.com', '"CalSpots" <me@gmail.com>'],
+    ['CalSpots <other@x.com>', 'me@gmail.com', '"CalSpots" <me@gmail.com>'],
+    ['', 'me@gmail.com', '"CalSpots" <me@gmail.com>'],
   ])('turns %j into a valid sender', (from, user, expected) => {
     expect(senderFrom(from, user)).toBe(expected);
   });

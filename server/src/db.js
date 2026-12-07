@@ -5,7 +5,7 @@ import { config, isProd, isTest } from './config.js';
 let memoryServer = null;
 
 // Atlas strings often have no database name in them; without this Mongoose would use "test".
-const DB_NAME = process.env.MONGODB_DB || 'calcorners';
+const DB_NAME = process.env.MONGODB_DB || 'calspots';
 
 export async function connectDb(uri = config.mongoUri) {
   let target = uri;

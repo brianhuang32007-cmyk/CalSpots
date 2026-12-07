@@ -32,7 +32,7 @@ export default function ResetPassword() {
   const pwRef = useRef(null);
   const confirmRef = useRef(null);
 
-  useEffect(() => { document.title = 'Choose a new password · CalCorners'; }, []);
+  useEffect(() => { document.title = 'Choose a new password · CalSpots'; }, []);
   const checks = useMemo(() => passwordChecks(password), [password]);
 
   if (expired) return <ExpiredLink />;

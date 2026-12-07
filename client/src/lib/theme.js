@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-const KEY = 'cc-theme';
-const EVENT = 'cc-theme-change';
+const KEY = 'cs-theme';
+const EVENT = 'cs-theme-change';
 
 export function getThemePref() {
   try {

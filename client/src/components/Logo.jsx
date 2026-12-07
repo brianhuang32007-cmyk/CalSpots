@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-/** The CalCorners mark: a gold "C" (for Cal) on a Berkeley Blue tile. */
+/** The CalSpots mark: a gold "C" (for Cal) on a Berkeley Blue tile. */
 export function LogoMark({ size = 24 }) {
   return (
     <svg className="logo-mark-svg" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -18,9 +18,9 @@ export function LogoMark({ size = 24 }) {
 
 export default function Logo({ to = '/', className = '' }) {
   return (
-    <Link to={to} className={`logo ${className}`} aria-label="CalCorners home">
+    <Link to={to} className={`logo ${className}`} aria-label="CalSpots home">
       <LogoMark />
-      <span>CalCorners</span>
+      <span>CalSpots</span>
     </Link>
   );
 }

@@ -124,7 +124,7 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
           }
         >
           {interactive && renderPreview && (
-            <Popup closeButton={false} offset={[0, -14]} autoPanPadding={[24, 24]} className="cc-popup">
+            <Popup closeButton={false} offset={[0, -14]} autoPanPadding={[24, 24]} className="cs-popup">
               {renderPreview(s)}
             </Popup>
           )}

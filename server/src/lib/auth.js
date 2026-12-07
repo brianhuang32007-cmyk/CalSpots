@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { config, isProd, isTest } from '../config.js';
 
-export const SESSION_COOKIE = 'cc_session';
+export const SESSION_COOKIE = 'cs_session';
 const ROUNDS = isTest ? 4 : 12;
 
 export const hashPassword = (password) => bcrypt.hash(password, ROUNDS);

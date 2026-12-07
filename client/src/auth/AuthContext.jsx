@@ -43,7 +43,7 @@ function FullPageLoading() {
   return (
     <div className="page-loading" role="status" aria-live="polite">
       <LogoMark size={32} />
-      <span className="visually-hidden">Loading CalCorners</span>
+      <span className="visually-hidden">Loading CalSpots</span>
     </div>
   );
 }

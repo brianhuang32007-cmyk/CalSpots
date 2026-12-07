@@ -26,7 +26,7 @@ export const config = {
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
   },
-  mailFrom: process.env.MAIL_FROM || 'CalCorners <no-reply@calcorners.local>',
+  mailFrom: process.env.MAIL_FROM || 'CalSpots <no-reply@calspots.local>',
   sessionDays: 7,
   resetMinutes: 30,
 };

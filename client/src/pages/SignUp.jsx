@@ -37,7 +37,7 @@ export default function SignUp() {
   const refs = useRef({});
   const heading = useRef(null);
 
-  useEffect(() => { document.title = 'Create an account · CalCorners'; }, []);
+  useEffect(() => { document.title = 'Create an account · CalSpots'; }, []);
 
   const set = (key) => (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -119,7 +119,7 @@ export default function SignUp() {
         major: v.major.trim(),
         acceptTerms: v.acceptTerms,
       });
-      toast(`Welcome to CalCorners, ${user.firstName}. Here’s what’s near you.`);
+      toast(`Welcome to CalSpots, ${user.firstName}. Here’s what’s near you.`);
       navigate('/map', { replace: true });
     } catch (err) {
       const f = err.fields || {};
@@ -232,7 +232,7 @@ export default function SignUp() {
           <div className="field">
             <label className="checkbox">
               <input type="checkbox" ref={r('acceptTerms')} checked={v.acceptTerms} onChange={set('acceptTerms')} aria-invalid={errors.acceptTerms ? 'true' : undefined} aria-describedby={errors.acceptTerms ? 'terms-error' : undefined} />
-              <span>I agree to the CalCorners terms and community guidelines, including keeping reviews honest and kind.</span>
+              <span>I agree to the CalSpots terms and community guidelines, including keeping reviews honest and kind.</span>
             </label>
             {errors.acceptTerms && <p id="terms-error" className="field__hint field__hint--error">{errors.acceptTerms}</p>}
           </div>

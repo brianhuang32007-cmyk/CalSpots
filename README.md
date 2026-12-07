@@ -1,4 +1,4 @@
-# CalCorners
+# CalSpots
 
 Find, rate and share study spots around UC Berkeley.
 
@@ -6,7 +6,7 @@ Find, rate and share study spots around UC Berkeley.
 
 Berkeley students spend a lot of time on homework and studying, and a good study spot makes a difference. During midterms and finals the popular places like Moffitt and Main Stacks fill up fast, and every student wants something different: quiet, outlets, room for a group, or somewhere open late.
 
-CalCorners helps students find a spot that fits. Students rate locations around campus so others can choose well, and anyone can add a new spot, which spreads people out from the most crowded places. The goal is a community where students share, rate and browse the many study spots at Berkeley.
+CalSpots helps students find a spot that fits. Students rate locations around campus so others can choose well, and anyone can add a new spot, which spreads people out from the most crowded places. The goal is a community where students share, rate and browse the many study spots at Berkeley.
 
 ## Features
 

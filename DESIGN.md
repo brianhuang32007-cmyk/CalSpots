@@ -1,6 +1,6 @@
-# CalCorners design guide
+# CalSpots design guide
 
-CalCorners should look like a real product team designed it, not like it was generated in one shot. Every screen follows these rules.
+CalSpots should look like a real product team designed it, not like it was generated in one shot. Every screen follows these rules.
 
 ## Make it look hand-designed
 
@@ -39,7 +39,7 @@ Write down the issues found and how they were fixed.
 
 ## Visual system
 
-Direction: Cal.com's structure and restraint, plus Monzo's warmth and one bold coral accent. Mockups: Figma file "CalCorners mockups" (screenshots in `design/mockups/`). Stylesheet with every token and component below: `client/src/styles/calcorners.css`.
+Direction: Cal.com's structure and restraint, plus Monzo's warmth and one bold coral accent. Mockups: Figma file "CalSpots mockups" (screenshots in `design/mockups/`). Stylesheet with every token and component below: `client/src/styles/calspots.css`.
 
 ### Color
 | Token | Light | Dark | Use |
@@ -85,7 +85,7 @@ Lucide, 1.5–2px stroke, 14–18px. Used in nav, map controls and a few actions
 150–200ms ease-out. One celebration moment allowed (posting a spot), with no emoji.
 
 ### Logo and Berkeley imagery
-- Logo: a gold "C" (for Cal) on a rounded Berkeley Blue tile, next to "CalCorners" in Cal Sans. Component: `client/src/components/Logo.jsx`; favicon matches.
+- Logo: a gold "C" (for Cal) on a rounded Berkeley Blue tile, next to "CalSpots" in Cal Sans. Component: `client/src/components/Logo.jsx`; favicon matches.
 - Never use UC Berkeley's official logos, seal or wordmarks. They are trademarks the university licenses only to registered campus groups, and using them would make an unaffiliated site look official. Use the Berkeley colors and our own line drawing of the Campanile (`Campanile.jsx`) instead, and keep the "Not affiliated with UC Berkeley" line in footers.
 - Photos: only freely licensed images (Wikimedia Commons, CC0 / CC BY), credited under each photo with author, license and source link. Stored in `client/public/images/spots/`.
 

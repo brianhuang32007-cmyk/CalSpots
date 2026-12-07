@@ -119,18 +119,18 @@ authRouter.post('/forgot-password', forgotLimit, async (req, res) => {
     try {
       await sendMail({
         to: user.email,
-        subject: 'Reset your CalCorners password',
+        subject: 'Reset your CalSpots password',
         text: [
           `Hi ${user.firstName},`,
           '',
-          `Someone asked to reset the password for your CalCorners account (@${user.username}).`,
+          `Someone asked to reset the password for your CalSpots account (@${user.username}).`,
           `Open this link to choose a new one. It works once and expires in ${config.resetMinutes} minutes:`,
           '',
           link,
           '',
           'If you didn’t ask for this, you can ignore this email. Your password won’t change.',
           '',
-          'CalCorners',
+          'CalSpots',
         ].join('\n'),
       });
     } catch (err) {

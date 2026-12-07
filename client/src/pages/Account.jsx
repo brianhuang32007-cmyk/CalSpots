@@ -24,7 +24,7 @@ function useSignOut() {
 export function Profile() {
   const { user } = useAuth();
   const signOut = useSignOut();
-  useEffect(() => { document.title = 'Profile · CalCorners'; }, []);
+  useEffect(() => { document.title = 'Profile · CalSpots'; }, []);
   const rows = [
     ['Berkeley email', user.email],
     ['Username', `@${user.username}`],
@@ -66,7 +66,7 @@ export function Profile() {
 export function Settings() {
   const [theme, setTheme] = useState(getThemePref);
   const signOut = useSignOut();
-  useEffect(() => { document.title = 'Settings · CalCorners'; }, []);
+  useEffect(() => { document.title = 'Settings · CalSpots'; }, []);
   const choose = (t) => { setTheme(t); setThemePref(t); };
   return (
     <AppShell>
@@ -106,7 +106,7 @@ export function Settings() {
 }
 
 export function ComingNext({ title, children }) {
-  useEffect(() => { document.title = `${title} · CalCorners`; }, [title]);
+  useEffect(() => { document.title = `${title} · CalSpots`; }, [title]);
   return (
     <AppShell>
       <div className="container container--narrow">
@@ -120,10 +120,10 @@ export function ComingNext({ title, children }) {
 }
 
 export function NotFound() {
-  useEffect(() => { document.title = 'Page not found · CalCorners'; }, []);
+  useEffect(() => { document.title = 'Page not found · CalSpots'; }, []);
   return (
     <div className="container container--narrow not-found">
-      <EmptyState title="That page isn’t here" action={<Link to="/" className="btn btn--secondary">Go to CalCorners</Link>}>
+      <EmptyState title="That page isn’t here" action={<Link to="/" className="btn btn--secondary">Go to CalSpots</Link>}>
         The link might be old, or the address has a typo.
       </EmptyState>
     </div>
@@ -134,7 +134,7 @@ export function DevInbox() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    document.title = 'Dev inbox · CalCorners';
+    document.title = 'Dev inbox · CalSpots';
     api('/dev/inbox').then(setData).catch((e) => setError(e.message));
   }, []);
   return (
