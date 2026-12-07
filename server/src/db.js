@@ -1,7 +1,11 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
-import { config, isProd } from './config.js';
+import { config, isProd, isTest } from './config.js';
 
 let memoryServer = null;
+
+// Atlas strings often have no database name in them; without this Mongoose would use "test".
+const DB_NAME = process.env.MONGODB_DB || 'calcorners';
 
 export async function connectDb(uri = config.mongoUri) {
   let target = uri;
@@ -9,10 +13,38 @@ export async function connectDb(uri = config.mongoUri) {
     if (isProd) throw new Error('MONGODB_URI must be set in production.');
     const { MongoMemoryServer } = await import('mongodb-memory-server');
     memoryServer = await MongoMemoryServer.create();
-    target = memoryServer.getUri('calcorners');
+    target = memoryServer.getUri();
     console.warn('[db] MONGODB_URI is not set. Using a temporary in-memory database; data resets when the server restarts.');
   }
-  await mongoose.connect(target);
+  const options = {
+    dbName: DB_NAME,
+    serverSelectionTimeoutMS: 8000, // fail fast instead of hanging a request
+    maxPoolSize: 5,
+  };
+  try {
+    try {
+      await mongoose.connect(target, options);
+    } catch (err) {
+      // mongodb+srv:// needs a DNS SRV lookup. Some networks (phone hotspots, some routers) hand out
+      // DNS servers that Node's resolver can't use even though the browser works fine.
+      // Retry once through public DNS before giving up.
+      if (!/querySrv/i.test(err.message)) throw err;
+      console.warn(`[db] DNS lookup for the cluster failed (${err.message.split(' ')[1]}). Retrying with public DNS.`);
+      dns.setServers(['1.1.1.1', '8.8.8.8', ...dns.getServers()]);
+      await mongoose.connect(target, options);
+    }
+  } catch (err) {
+    const hint = /auth/i.test(err.message)
+      ? 'Check the username and password in MONGODB_URI.'
+      : /ENOTFOUND|querySrv/i.test(err.message)
+        ? 'Check the cluster address in MONGODB_URI.'
+        : 'In Atlas, check Network Access allows this computer (or 0.0.0.0/0 for Vercel).';
+    throw new Error(`Could not connect to MongoDB. ${hint} (${err.message})`);
+  }
+  if (!memoryServer && !isTest) {
+    const { host } = mongoose.connection;
+    console.log(`[db] Connected to MongoDB at ${host}, database "${DB_NAME}".`);
+  }
   return target;
 }
 
