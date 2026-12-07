@@ -1,0 +1,38 @@
+import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+
+const ToastContext = createContext(() => {});
+
+export function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const nextId = useRef(1);
+
+  const dismiss = useCallback((id) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+
+  const show = useCallback(
+    (message, { duration = 5000 } = {}) => {
+      const id = nextId.current++;
+      setToasts((t) => [...t.slice(-2), { id, message }]);
+      setTimeout(() => dismiss(id), duration);
+    },
+    [dismiss]
+  );
+
+  return (
+    <ToastContext.Provider value={show}>
+      {children}
+      <div className="toast-region" role="status" aria-live="polite">
+        {toasts.map((t) => (
+          <div className="toast" key={t.id}>
+            <span>{t.message}</span>
+            <button type="button" className="btn btn--sm" onClick={() => dismiss(t.id)} aria-label="Dismiss">
+              <X aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export const useToast = () => useContext(ToastContext);

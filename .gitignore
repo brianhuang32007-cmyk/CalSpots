@@ -5,3 +5,6 @@ node_modules/
 dist/
 .next/
 .vercel/
+.playwright-mcp/
+.env
+!.env.example

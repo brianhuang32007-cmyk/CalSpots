@@ -33,4 +33,35 @@ Home (map), Spot details, Post a spot, Search, Feed, Profile, Settings.
 
 ## Status
 
-Early development. Setup instructions will be added once the app is scaffolded.
+Early development. Working now: landing page, sign up (Berkeley email, username, password, name, birthday, graduation year, major), sign in with email or username, forgot and reset password. The map is an early version.
+
+## Run it locally
+
+You need Node.js 20 or newer.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The API runs on port 4000; the client forwards `/api` to it.
+
+With no settings, the server uses a temporary in-memory database (it resets when the server restarts) and prints password-reset emails in the terminal. You can also read them at http://localhost:5173/dev/inbox.
+
+To use real services, copy `server/.env.example` to `server/.env` and fill in:
+
+- `MONGODB_URI`: your MongoDB Atlas connection string
+- `JWT_SECRET`: a long random string
+- `SMTP_*` and `MAIL_FROM`: an SMTP account for reset emails (a Gmail app password or Brevo works)
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs the sign-up, sign-in and password-reset tests against an in-memory database.
+
+## Deploying to Vercel
+
+The repo deploys as one Vercel project: the React app is served as static files and `api/index.js` runs the Express API as a serverless function (see `vercel.json`). In the Vercel project settings, add these environment variables: `MONGODB_URI` and `JWT_SECRET` (required), plus the `SMTP_*` and `MAIL_FROM` settings to send reset emails.

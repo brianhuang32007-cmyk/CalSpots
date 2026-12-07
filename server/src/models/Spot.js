@@ -1,0 +1,42 @@
+import mongoose from 'mongoose';
+
+export const CATEGORIES = ['library', 'cafe', 'outdoor', 'classroom', 'lounge'];
+export const FEATURES = ['quiet', 'outlets', 'wifi', 'group', 'late'];
+
+const spotSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    category: { type: String, enum: CATEGORIES, required: true },
+    features: [{ type: String, enum: FEATURES }],
+    location: {
+      type: { type: String, enum: ['Point'], default: 'Point' },
+      coordinates: { type: [Number], required: true }, // [lng, lat]
+    },
+    hours: { type: String, default: '' },
+    note: { type: String, default: '' },
+    avgRating: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+
+spotSchema.index({ location: '2dsphere' });
+
+spotSchema.methods.toPublic = function toPublic() {
+  const [lng, lat] = this.location.coordinates;
+  return {
+    id: this._id.toString(),
+    name: this.name,
+    category: this.category,
+    features: this.features,
+    lat,
+    lng,
+    hours: this.hours,
+    note: this.note,
+    avgRating: this.avgRating,
+    ratingCount: this.ratingCount,
+    createdAt: this.createdAt,
+  };
+};
+
+export const Spot = mongoose.models.Spot || mongoose.model('Spot', spotSchema);
