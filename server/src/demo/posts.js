@@ -3,6 +3,7 @@ import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
 import { Thread, Comment, Vote, Report, SavedThread, PostMedia, SpotEdit } from '../models/Post.js';
 import { hotScore, normalizeClassTag } from '../lib/posts.js';
+import { childPath, wilsonLowerBound, controversy } from '../discuss/contract.js';
 
 /*
  * Demo discussion: about 30 threads across every topic, some linked to seed spots, some anonymous, some
@@ -370,8 +371,10 @@ export async function seedPosts(world = {}, { seed = 11 } = {}) {
     const add = (node, replyTo, depth) => {
       const author = node.by === 'OP' ? op : person(node.by);
       const at = step();
+      const id = oid();
       const doc = {
-        _id: oid(), parentType: 'thread', parentId: thread._id, replyTo, depth: Math.min(depth, 2), author: author._id,
+        _id: id, parentType: 'thread', parentId: thread._id, post: thread._id, replyTo, parent: replyTo,
+        path: childPath(replyTo ? comments.find((x) => x._id.equals(replyTo)).path : '', id), depth: Math.min(depth, 2), author: author._id,
         isAnonymous: node.by === 'OP' && !!d.anonymous && !!node.anonymous, text: node.text, mentions: [],
         upvotes: 0, downvotes: 0, score: 0, status: 'active', isDemo: true, createdAt: at, updatedAt: at,
       };
@@ -381,6 +384,7 @@ export async function seedPosts(world = {}, { seed = 11 } = {}) {
       voters.forEach((u) => votes.push({ user: u._id, targetType: 'comment', targetId: doc._id, value: 1, isDemo: true, createdAt: at, updatedAt: at }));
       doc.upvotes = voters.length;
       doc.score = voters.length;
+      doc.bestScore = wilsonLowerBound(doc.upvotes, 0);
       comments.push(doc);
       (node.replies || []).forEach((child) => add(child, doc._id, depth + 1));
     };
@@ -396,7 +400,8 @@ export async function seedPosts(world = {}, { seed = 11 } = {}) {
     thread.upvotes = ups;
     thread.downvotes = downs;
     thread.score = ups - downs;
-    thread.hot = hotScore(thread.score, createdAt);
+    thread.hotScore = hotScore(thread.score, createdAt);
+    thread.lastActivityAt = comments.filter((x) => x.parentId.equals(thread._id)).reduce((m, x) => (x.createdAt > m ? x.createdAt : m), createdAt);
     threads.push(thread);
 
     if (r.chance(0.3)) {
@@ -452,7 +457,8 @@ async function repairCounts(threadIds, voteTargets) {
     if (!doc) continue;
     const [up, down] = await Promise.all([1, -1].map((value) => Vote.countDocuments({ targetType, targetId, value })));
     const set = { upvotes: up, downvotes: down, score: up - down };
-    if (targetType === 'thread') set.hot = hotScore(up - down, doc.createdAt);
+    if (targetType === 'thread') set.hotScore = hotScore(up - down, doc.createdAt);
+    else { set.bestScore = wilsonLowerBound(up, down); set.controversy = controversy(up, down); }
     await Model.updateOne({ _id: targetId }, { $set: set });
   }
 }

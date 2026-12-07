@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import { Table, GENERAL_HANDLE } from './Table.js';
+import { childPath, pathSegment, wilsonLowerBound, controversy } from '../discuss/contract.js';
 
 /*
  * Posting: discussion threads, comments (on threads and on spots), votes, reports, saved threads,
@@ -6,6 +8,10 @@ import mongoose from 'mongoose';
  *
  * Every thread and comment stores its real author, even when it is shown as "Anonymous student".
  * The author never leaves the server for anonymous content: see lib/posts.js (threadViews / commentTree).
+ *
+ * Discussion (docs/discussion-plan.md 1.3, 1.4): a thread is a Post. The model keeps its name 'Thread' and
+ * collection `threads` (so every ref stays valid); `Post` is exported as the same model. Comments on posts keep
+ * parentType 'thread' in storage and always carry `post`; `path` orders the tree (see discuss/contract.js).
  */
 const { Schema } = mongoose;
 const { ObjectId } = Schema.Types;
@@ -23,6 +29,10 @@ export const TOPIC_LABELS = {
   general: 'General',
 };
 export const CONTENT_STATUSES = ['active', 'hidden', 'removed']; // hidden: 3+ reports, waiting for an admin
+/** Post status adds 'deleted' (author deleted it; shown as "[deleted]" while it has comments). */
+export const POST_STATUSES = [...CONTENT_STATUSES, 'deleted'];
+export const POST_TYPES = ['thread', 'new_spot', 'crosspost'];
+export const COMMENT_STATUSES = ['active', 'deleted', 'hidden', 'removed'];
 export const REPORT_TARGETS = ['spot', 'thread', 'comment', 'message', 'group'];
 export const REPORT_REASONS = ['spam', 'harassment', 'hate', 'sexual', 'violence', 'self_harm', 'misinformation', 'privacy', 'off_topic', 'other'];
 export const MEDIA_KINDS = ['spot', 'thread', 'comment'];
@@ -36,48 +46,108 @@ export const LIMITS = {
   locationLabel: 80,
   comment: 1000,
   reportNote: 500,
-  maxDepth: 2, // comments: 0 (top level), 1, 2; deeper replies are stored at 2 ("Continue this thread")
+  maxDepth: 2, // posting feature's tree: levels 0–2 shown; its route stores depth capped at 2. Discussion uses
+  // the path (depthOfPath) and shows 8 levels (contract MAX_VISIBLE_DEPTH); depth itself has no maximum now.
+  pinsPerTable: 2,
   autoHideReports: 3,
 };
 
 const photoSchema = new Schema({ url: { type: String, required: true }, width: Number, height: Number }, { _id: false });
+const removedSchema = new Schema(
+  { by: { type: ObjectId, ref: 'User', default: null }, reason: { type: String, default: '', maxlength: 500 }, at: { type: Date, default: Date.now } },
+  { _id: false }
+);
 
 const threadSchema = new Schema(
   {
     title: { type: String, required: true, maxlength: LIMITS.title },
     body: { type: String, default: '', maxlength: LIMITS.body },
-    topic: { type: String, enum: TOPICS, required: true },
+    type: { type: String, enum: POST_TYPES, default: 'thread' },
+    tables: { type: [{ type: ObjectId, ref: 'Table' }], default: [] }, // ≥ 1 (t/general when none); first = home Table
+    label: { type: String, default: '' }, // the Table's label key; replaces topic (mirrored below)
+    topic: { type: String, enum: TOPICS, default: 'general', required: true }, // legacy mirror of label for old clients
+    spot: { type: ObjectId, ref: 'Spot', default: null }, // new_spot posts: the spot (one post per spot)
+    crosspostOf: { type: ObjectId, ref: 'Thread', default: null },
+    pinnedIn: { type: [{ type: ObjectId, ref: 'Table' }], default: [] }, // ≤ 2 pinned posts per Table (enforced by the route)
+    lockedAt: { type: Date, default: null },
+    lockedBy: { type: ObjectId, ref: 'User', default: null },
+    bestAnswer: { type: ObjectId, ref: 'Comment', default: null }, // labels questions / looking only
     classTag: { type: String, default: '', maxlength: LIMITS.classTag }, // as shown: "ECON 101A"
     classTagKey: { type: String, default: '', index: true }, // for matching: "econ101a"
     spots: { type: [{ type: ObjectId, ref: 'Spot' }], default: [] },
     photos: { type: [photoSchema], default: [] },
     location: { type: new Schema({ lat: Number, lng: Number, label: { type: String, default: '' } }, { _id: false }), default: null },
-    author: { type: ObjectId, ref: 'User', required: true, index: true },
+    // null only for new_spot posts of seed spots (posted by CalSpots itself).
+    author: { type: ObjectId, ref: 'User', default: null, required: function authorNeeded() { return this.type !== 'new_spot'; } },
     isAnonymous: { type: Boolean, default: false },
     score: { type: Number, default: 0 },
     upvotes: { type: Number, default: 0 },
     downvotes: { type: Number, default: 0 },
-    hot: { type: Number, default: 0 }, // ranking for sort=hot, recomputed on every vote
+    hotScore: { type: Number, default: 0 }, // contract hotScore(up, down, createdAt), recomputed on every vote (was `hot`)
+    risingScore: { type: Number, default: 0 }, // cache, see contract risingScore
     commentCount: { type: Number, default: 0 },
-    status: { type: String, enum: CONTENT_STATUSES, default: 'active' },
+    shareCount: { type: Number, default: 0 },
+    crosspostCount: { type: Number, default: 0 },
+    lastActivityAt: { type: Date, default: null }, // createdAt, then the latest comment
+    status: { type: String, enum: POST_STATUSES, default: 'active' },
+    removed: { type: removedSchema, default: null }, // moderator removal; the author still sees it marked Removed
     reportCount: { type: Number, default: 0 },
     editedAt: { type: Date, default: null },
+    editHistory: { type: [new Schema({ title: String, body: String, editedAt: Date }, { _id: false })], default: [] }, // never served publicly
     isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
+/** The _id of t/general, or null before the migration has made it. */
+async function generalTableId() {
+  const t = await Table.findOne({ handleLower: GENERAL_HANDLE }, { _id: 1 }).lean();
+  return t?._id || null;
+}
+
+/**
+ * Keeps label and topic in step (old clients send topic, new ones label), fills lastActivityAt, and puts a post
+ * with no Table in t/general (posts made through the posting feature's /api/threads route).
+ */
+threadSchema.pre('validate', async function syncPostFields() {
+  if (this.isNew) {
+    if (!this.label) this.label = this.topic || 'general';
+    else this.topic = TOPICS.includes(this.label) ? this.label : 'general'; // label wins
+  } else if (this.isModified('label')) {
+    this.topic = TOPICS.includes(this.label) ? this.label : 'general';
+  } else if (this.isModified('topic')) {
+    this.label = this.topic;
+  }
+  if (!this.lastActivityAt) this.lastActivityAt = this.createdAt || new Date();
+  if (!this.tables?.length) {
+    const general = await generalTableId();
+    if (general) this.tables = [general];
+  }
+});
+
 threadSchema.index({ status: 1, createdAt: -1 });
-threadSchema.index({ status: 1, hot: -1 });
+threadSchema.index({ status: 1, hotScore: -1 });
 threadSchema.index({ status: 1, score: -1 });
 threadSchema.index({ spots: 1 });
+threadSchema.index({ tables: 1, createdAt: -1 });
+threadSchema.index({ tables: 1, hotScore: -1 });
+threadSchema.index({ tables: 1, score: -1 });
+threadSchema.index({ author: 1, createdAt: -1 });
+threadSchema.index({ spot: 1 }, { unique: true, partialFilterExpression: { type: 'new_spot' } }); // one Discussion post per spot
+threadSchema.index({ crosspostOf: 1 }, { partialFilterExpression: { crosspostOf: { $type: 'objectId' } } });
+threadSchema.index({ title: 'text', body: 'text' }, { name: 'post_text', weights: { title: 5, body: 1 } });
 export const Thread = model('Thread', threadSchema);
+/** Discussion name for the same model (collection `threads`). */
+export const Post = Thread;
 
 const commentSchema = new Schema(
   {
     parentType: { type: String, enum: ['thread', 'spot'], required: true },
     parentId: { type: ObjectId, required: true },
     replyTo: { type: ObjectId, ref: 'Comment', default: null }, // the comment this answers, at any depth
-    depth: { type: Number, min: 0, max: LIMITS.maxDepth, default: 0 },
+    post: { type: ObjectId, ref: 'Thread', default: null }, // always set for comments on posts (= parentId)
+    parent: { type: ObjectId, ref: 'Comment', default: null }, // direct parent (= replyTo)
+    path: { type: String, default: '' }, // "a1.b7.c3": base36 ids root → this comment (contract pathSegment)
+    depth: { type: Number, min: 0, default: 0 }, // posting route stores ≤ 2; use depthOfPath(path) for the real depth
     author: { type: ObjectId, ref: 'User', required: true, index: true },
     isAnonymous: { type: Boolean, default: false }, // only the OP of an anonymous thread
     text: { type: String, default: '', maxlength: LIMITS.comment },
@@ -87,15 +157,45 @@ const commentSchema = new Schema(
     upvotes: { type: Number, default: 0 },
     downvotes: { type: Number, default: 0 },
     score: { type: Number, default: 0 },
-    status: { type: String, enum: ['active', 'deleted', 'hidden', 'removed'], default: 'active' },
+    bestScore: { type: Number, default: 0 }, // contract wilsonLowerBound(up, down), recomputed on vote
+    controversy: { type: Number, default: 0 }, // contract controversy(up, down), cache
+    status: { type: String, enum: COMMENT_STATUSES, default: 'active' },
+    removed: { type: removedSchema, default: null },
     reportCount: { type: Number, default: 0 },
     editedAt: { type: Date, default: null },
+    editHistory: { type: [new Schema({ text: String, editedAt: Date }, { _id: false })], default: [] }, // never served publicly
     isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
+
+/**
+ * Fills post, parent, path and the vote caches for a new comment. Bulk inserts that set `path` themselves
+ * (demo data, migrations) skip the parent lookup. A parent without a path leaves `path` empty for the
+ * migration to backfill.
+ */
+commentSchema.pre('validate', async function syncTreeFields() {
+  if (this.parentType === 'thread' && !this.post) this.post = this.parentId;
+  if (!this.parent && this.replyTo) this.parent = this.replyTo;
+  if (!this.path) {
+    if (!this.parent) this.path = pathSegment(this._id);
+    else {
+      const parent = await this.constructor.findById(this.parent, { path: 1 }).lean();
+      if (parent?.path) this.path = childPath(parent.path, this._id);
+    }
+  }
+  if (this.isNew || this.isModified('upvotes') || this.isModified('downvotes')) {
+    this.bestScore = wilsonLowerBound(this.upvotes, this.downvotes);
+    this.controversy = controversy(this.upvotes, this.downvotes);
+  }
+});
+
 commentSchema.index({ parentType: 1, parentId: 1, createdAt: 1 });
 commentSchema.index({ replyTo: 1 });
+commentSchema.index({ post: 1, path: 1 });
+commentSchema.index({ post: 1, parent: 1, bestScore: -1 });
+commentSchema.index({ author: 1, createdAt: -1 });
+commentSchema.index({ text: 'text' }, { name: 'comment_text' });
 export const Comment = model('Comment', commentSchema);
 
 const voteSchema = new Schema(

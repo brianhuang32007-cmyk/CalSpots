@@ -6,6 +6,7 @@ import { blockedEitherWay, personCard, personCards, displayNameOf } from './frie
 import { resolveSettings } from './settings.js';
 import { notify } from './notify.js';
 import { HttpError } from './groups.js';
+import { hotScore as contractHotScore } from '../discuss/contract.js';
 
 /*
  * Shared helpers for threads and comments: cleaning text, the views sent to clients (ThreadView,
@@ -77,15 +78,13 @@ export const classTagKeyOf = (q) => String(q || '').toLowerCase().replace(/[^\p{
 
 // ------------------------------------------------------------------ ranking and paging
 
-/** Reddit-style hot rank: the log of the score plus time, so a new thread with a few votes beats an old one. */
-export function hotScore(score, createdAt) {
-  const order = Math.log10(Math.max(Math.abs(score), 1));
-  const sign = score > 0 ? 1 : score < 0 ? -1 : 0;
-  const seconds = new Date(createdAt).getTime() / 1000 - 1_700_000_000;
-  return Math.round((sign * order + seconds / 45000) * 1e7) / 1e7;
-}
+/**
+ * Reddit-style hot rank: the log of the score plus time, so a new thread with a few votes beats an old one.
+ * Same formula as Discussion's contract hotScore(up, down, createdAt) (only up − down matters). Stored as hotScore.
+ */
+export const hotScore = (score, createdAt) => contractHotScore(score, 0, createdAt);
 
-export const SORTS = { hot: 'hot', new: 'createdAt', top: 'score' };
+export const SORTS = { hot: 'hotScore', new: 'createdAt', top: 'score' };
 
 export function encodeCursor(doc, field) {
   const v = field === 'createdAt' ? new Date(doc.createdAt).getTime() : doc[field];

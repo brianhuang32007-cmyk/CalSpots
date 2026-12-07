@@ -147,7 +147,7 @@ threadsRouter.post('/', requireAuth, burst, async (req, res) => {
     location: d.location,
     author: req.user._id,
     isAnonymous: d.anonymous,
-    hot: hotScore(0, now),
+    hotScore: hotScore(0, now),
     createdAt: now,
   });
   await notifyThreadMentions(thread, req.user, await resolveMentions(req.user, `${d.title}\n${d.body}`));
@@ -162,7 +162,7 @@ threadsRouter.get('/', async (req, res) => {
   const viewer = req.user;
   const sortKey = SORTS[q.sort] ? q.sort : 'hot';
   const field = SORTS[sortKey];
-  const filter = { status: 'active' };
+  const filter = { status: 'active', type: { $ne: 'new_spot' } }; // new_spot posts belong to Discussion's feeds, not this list
   const and = [];
   if (typeof q.topic === 'string' && q.topic) {
     if (!TOPICS.includes(q.topic)) throw bad('Unknown topic.');

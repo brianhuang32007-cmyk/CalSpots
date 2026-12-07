@@ -8,6 +8,7 @@ import { Event, Friendship, HiddenSpot, pairKey } from '../models/Discover.js';
 import { DEMO_PEOPLE, REVIEW_LINES } from './people.js';
 import { buildDemoGroups, insertDemoGroups, clearDemoGroups } from './groups.js';
 import { seedPosts, clearPosts } from './posts.js';
+import { seedDiscuss, clearDiscuss } from './discuss.js';
 import { LEGACY_STUDY_GROUPS } from '../lib/migrations.js';
 import { DEMO_PHOTOS } from './photos.js';
 
@@ -213,6 +214,7 @@ export function buildDemo(spots, { now = new Date(), seed = 2026, makeId = () =>
 
 /** Removes every demo record (and demo photos on spots). Real students' data is never touched. */
 export async function clearDemo() {
+  const discuss = await clearDiscuss(); // Tables, follows, views; needs the demo users to still exist
   const posts = await clearPosts(); // needs the demo users to still exist (looks up their ids)
   const demoUsers = await User.find({ isDemo: true }, { _id: 1 }).lean();
   const ids = demoUsers.map((u) => u._id);
@@ -232,6 +234,7 @@ export async function clearDemo() {
   const users = await User.deleteMany({ isDemo: true });
   return {
     posts,
+    discuss,
     users: users.deletedCount,
     events: results[0].deletedCount,
     reviews: results[1].deletedCount,
@@ -275,9 +278,11 @@ export async function seedDemo({ now = new Date(), seed = 2026 } = {}) {
   ]);
   await insertDemoGroups(world);
   const posts = await seedPosts(world);
+  const discuss = await seedDiscuss(world, { now });
   for (let i = 0; i < world.events.length; i += 1000) await Event.insertMany(world.events.slice(i, i + 1000), { ordered: false });
   return {
     posts,
+    discuss,
     users: world.users.length, saves: world.saves.length, reviews: world.reviews.length, hidden: world.hidden.length,
     friendships: world.friendships.length, groups: world.groups.length, messages: world.messages.length, events: world.events.length, spotsWithPhotos: photos,
   };

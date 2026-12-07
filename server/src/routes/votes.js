@@ -6,6 +6,7 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { isTest } from '../config.js';
 import { fieldErrors } from '../lib/validation.js';
 import { idStr, bad, notFound, assertUnderCap, blockedSetFor, canSeeThread, hotScore } from '../lib/posts.js';
+import { wilsonLowerBound, controversy } from '../discuss/contract.js';
 
 /*
  * POST /api/votes { targetType: 'thread' | 'comment', targetId, value: 1 | -1 | 0 } → { score, myVote }
@@ -75,8 +76,11 @@ votesRouter.post('/', requireAuth, burst, async (req, res) => {
 
   if (old !== value) {
     const inc = { score: value - old, upvotes: (value === 1) - (old === 1), downvotes: (value === -1) - (old === -1) };
-    const updated = await Model.findOneAndUpdate({ _id: doc._id }, { $inc: inc }, { new: true, projection: { score: 1, createdAt: 1 } }).lean();
-    if (targetType === 'thread' && updated) await Thread.updateOne({ _id: doc._id }, { $set: { hot: hotScore(updated.score, updated.createdAt) } });
+    const updated = await Model.findOneAndUpdate({ _id: doc._id }, { $inc: inc }, { new: true, projection: { score: 1, upvotes: 1, downvotes: 1, createdAt: 1 } }).lean();
+    if (targetType === 'thread' && updated) await Thread.updateOne({ _id: doc._id }, { $set: { hotScore: hotScore(updated.score, updated.createdAt) } });
+    if (targetType === 'comment' && updated) {
+      await Comment.updateOne({ _id: doc._id }, { $set: { bestScore: wilsonLowerBound(updated.upvotes, updated.downvotes), controversy: controversy(updated.upvotes, updated.downvotes) } });
+    }
     return res.json({ score: updated?.score ?? 0, myVote: value });
   }
   res.json({ score: doc.score || 0, myVote: value });
