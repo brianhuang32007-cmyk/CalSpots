@@ -42,28 +42,32 @@ Write down the issues found and how they were fixed.
 Direction: Cal.com's structure and restraint, plus Monzo's warmth and one bold coral accent. Mockups: Figma file "CalSpots mockups" (screenshots in `design/mockups/`). Stylesheet with every token and component below: `client/src/styles/calspots.css`.
 
 ### Color
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| bg | #FFFFFF | #0F0F0F | page background |
-| bg-subtle | #FAFAFA | #141414 | sidebar, subtle sections, tracks |
-| surface | #FFFFFF | #1A1A1A | cards, inputs, popovers |
-| border | #EAEAEA | #2A2A2A | 1px borders and dividers |
-| text | #111111 | #F2F2F2 | primary text |
-| text-secondary | #6B6B6B | #9A9A9A | secondary text (5.3:1 / 6.2:1) |
-| accent | #FF5A4E | #FF5A4E | non-text marks only: pins, stars, logo, focus ring |
-| accent-strong | #D63E33 | #FF5A4E | primary buttons, coral text and links (4.6:1 on white) |
-| on-accent | #FFFFFF | #111111 | text on accent-strong |
-| accent-hover | #BF3329 | #FF7A70 | primary button hover |
-| accent-tint | #FFEFED | #2A1715 | backgrounds behind accent elements |
-| success / warning | #1F7A4C / #A8690F | #4CC38A / #E0A645 | use rarely (success darkened to pass 4.5:1) |
-| danger | #B42318 (text #B42318) | #B42318 fill, #FDA29B text | destructive actions only: delete, clear history, sign out everywhere. Never coral for these |
-| blue (Berkeley Blue) | #002676 | #0B2F7A | brand color: logo tile, the landing call-to-action band |
-| blue-text | #002676 | #9DB8EA | blue used as text: eyebrow labels, step numbers, campanile marks |
-| blue-mid (Founders Rock) | #3B7EA1 | #6AA6C8 | accents only, never body text |
-| blue-tint | #E9EEF7 | #121A2B | light blue backgrounds |
-| gold (California Gold) | #FDB515 | #FDB515 | small highlights: the "C" in the logo, the button on the blue band. Never text on white |
+Two appearances: **Light** and **Berkeley** (Settings › Appearance). Berkeley replaced the old neutral dark mode: Berkeley Blue grounds with California Gold as the one action color. "Match system" uses Berkeley when the device is set to dark.
 
-Roles: Berkeley Blue is the brand (who we are), coral is the action (what to click), gold is a small highlight. Coral covers no more than about 10% of any screen. #FF5A4E is only 3.1:1 on white, so it is never used for text in light mode.
+| Token | Light | Berkeley | Use |
+|---|---|---|---|
+| bg | #FFFFFF | #00153A | page background |
+| bg-subtle | #FAFAFA | #001231 | sidebar, subtle sections, tracks (a shade deeper than the page in Berkeley) |
+| surface | #FFFFFF | #062A63 | cards, inputs, popovers, the sliding highlight |
+| border | #EAEAEA | #1F4282 | 1px borders and dividers |
+| text | #111111 | #F4F6FB | primary text (16.6:1 in Berkeley) |
+| text-secondary | #6B6B6B | #A9B9D9 | secondary text (5.3:1 / 7:1 on surface) |
+| accent | #FF5A4E | #FDB515 | non-text marks only: unread dots, stars, focus ring |
+| accent-strong | #D63E33 | #FDB515 | primary buttons, accent text and links (gold is 7.8:1 on Berkeley surface) |
+| on-accent | #FFFFFF | #002676 | text on accent-strong (Berkeley Blue on gold, 7.7:1) |
+| accent-hover | #BF3329 | #FFC844 | primary button hover |
+| accent-tint | #FFEFED | #1D3159 | backgrounds behind accent elements (selected pills) |
+| success / warning | #1F7A4C / #A8690F | #5FD39B / #FFCF70 | use rarely |
+| danger | #B42318 (text #B42318) | #D92D20 fill, #FFA59E text | destructive actions and errors only. Errors never use the accent color |
+| blue (Berkeley Blue) | #002676 | #0B3274 | brand bands: logo tile, the landing call-to-action band (one step above the page in Berkeley, with an edge line) |
+| blue-text | #002676 | #9CC3FF | blue used as text: eyebrow labels, step numbers |
+| blue-tint | #E9EEF7 | #0B3274 | light blue backgrounds |
+| gold (California Gold) | #FDB515 | #FDB515 | the "C" in the logo, the button on the blue band. Never text on white |
+| control | #002676 | #FDB515 | switches and checkboxes when on (thumb turns navy on gold in Berkeley) |
+| pin | #002676 | #2B5FC2 | map pins and legend icons (brighter in Berkeley so they show on the navy map) |
+| brand-blue | #002676 | #1F4FA8 | the "blue" avatar and banner choice |
+
+Roles in Light: Berkeley Blue is the brand, coral is the action, gold is a small highlight; coral covers no more than about 10% of a screen and #FF5A4E is never text on white (3.1:1). In Berkeley: navy is the ground, gold is the action, so the same 10% rule applies to gold. Anything that would be Berkeley Blue on the navy page uses the lighter Berkeley values above so it doesn't disappear. The map tiles get a navy night filter in Berkeley (`.spot-map--berkeley`).
 
 ### Type
 - Headings: Cal Sans (one weight; it is a bold display face), tight tracking. Display 40 / 28 / 20.
@@ -95,6 +99,14 @@ Lucide, 1.5–2px stroke, 14–18px. Used in nav, map controls and a few actions
 
 ### Motion
 150–200ms ease-out. One celebration moment allowed (posting a spot), with no emoji.
+- Page changes cross-fade with a 6px rise (View Transitions, about 240ms total; set up in `App.jsx`, styles at the end of `app.css`). The sidebar, top bar, settings header and settings list are their own transition layers, so they never fade; only the content does.
+- Don't flash loading states on revisits: GET answers are kept in memory (`cached()` in `lib/api.js`) and shown at once while a fresh copy loads. Tabs keep the current list dimmed until the next one arrives.
+- One redirect per navigation: auth redirects live in `ProtectedRoute` / `PublicOnlyRoute`, not in page handlers too (two navigations cancel each other's transition).
+- Page change timing: old page lifts out (100ms, 4px up), new page settles in from 10px below with a 3px blur clearing (260ms, `--ease-snap`, 70ms delay).
+- Selected states slide: the sidebar, settings list and every segmented control use one highlight that slides to the chosen item (`lib/useSlidingIndicator.js` + `.slide-ind` in `app.css`), 260ms `--ease-snap`. Use it for any new nav or segmented control instead of per-item backgrounds.
+- Press feedback: buttons, pills, icon buttons and segments squeeze to 0.96–0.97 on press. Switches settle with a slight overshoot. Dialogs rise in (220ms); on phones the sheet slides up.
+- Leaflet maps are isolated (`.leaflet-container { isolation: isolate }`) so their z-indexes never cover menus or dialogs.
+- Reduced motion (system or Settings › Accessibility) turns page transitions off entirely.
 
 ### Logo and Berkeley imagery
 - Logo: a gold "C" (for Cal) on a rounded Berkeley Blue tile, next to "CalSpots" in Cal Sans. Component: `client/src/components/Logo.jsx`; favicon matches.

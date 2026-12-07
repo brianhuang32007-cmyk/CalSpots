@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Accessibility, Bell, ChevronLeft, ChevronRight, KeyRound, LifeBuoy, LogOut, MapPinned, Palette, ShieldCheck, User } from 'lucide-react';
 import AppShell from '../../components/AppShell.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { UnsavedChangesProvider } from '../../components/settings/ui.jsx';
+import { useSlidingIndicator } from '../../lib/useSlidingIndicator.js';
 
 export const SETTINGS_SECTIONS = [
   { to: 'profile', label: 'Profile', icon: User },
@@ -32,9 +33,12 @@ function useIsMobile() {
 
 function SettingsNav({ onSignOut }) {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  const listRef = useRef(null);
+  useSlidingIndicator(listRef, '.settings__link.active', [pathname]);
   return (
     <nav className="settings__nav" aria-label="Settings sections">
-      <ul className="settings__nav-list">
+      <ul className="settings__nav-list slide-ind slide-ind--nav" ref={listRef}>
         {SETTINGS_SECTIONS.map(({ to, label, icon: Icon }) => (
           <li key={to}>
             <NavLink to={`/settings/${to}`} className="settings__link">
@@ -67,7 +71,6 @@ function SettingsNav({ onSignOut }) {
 export default function SettingsLayout() {
   const { signOut } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const mobile = useIsMobile();
   const atIndex = /^\/settings\/?$/.test(pathname);
@@ -81,8 +84,7 @@ export default function SettingsLayout() {
 
   const doSignOut = async () => {
     await signOut();
-    toast('You’re signed out.');
-    navigate('/', { replace: true });
+    toast('You’re signed out.'); // the page then goes home on its own
   };
 
   return (

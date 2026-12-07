@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Ban, Flag, PenLine } from 'lucide-react';
-import { api } from '../lib/api.js';
+import { api, cached } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useToast } from '../components/Toast.jsx';
 import AppShell from '../components/AppShell.jsx';
@@ -27,16 +27,17 @@ export default function PublicProfile() {
   const { username } = useParams();
   const { user } = useAuth();
   const toast = useToast();
-  const [state, setState] = useState({ status: 'loading' });
+  const path = `/users/${encodeURIComponent(username)}`;
+  const [state, setState] = useState(() => (cached(path) ? { status: 'ready', profile: cached(path).profile } : { status: 'loading' }));
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [reporting, setReporting] = useState(false);
 
   const load = useCallback(() => {
-    setState({ status: 'loading' });
-    api(`/users/${encodeURIComponent(username)}`)
+    setState(cached(path) ? { status: 'ready', profile: cached(path).profile } : { status: 'loading' });
+    api(path)
       .then((d) => setState({ status: 'ready', profile: d.profile }))
       .catch((err) => setState({ status: err.status === 403 ? 'private' : err.status === 404 ? 'missing' : 'error', error: err.message }));
-  }, [username]);
+  }, [path]);
   useEffect(load, [load]);
   useEffect(() => { document.title = `@${username} · CalSpots`; }, [username]);
 

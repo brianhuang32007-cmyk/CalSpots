@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, ImagePlus, Trash2 } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { useToast } from '../../components/Toast.jsx';
-import { api, apiUpload } from '../../lib/api.js';
+import { api, apiUpload, cached } from '../../lib/api.js';
 import { checkName, checkUsername } from '../../lib/rules.js';
 import { BERKELEY_MAJORS } from '../../lib/majors.js';
 import { CATEGORY_LABELS, CATEGORY_ORDER, FEATURE_LABELS, useSpots } from '../../lib/spots.js';
@@ -37,7 +37,7 @@ export default function ProfileSection() {
   const toast = useToast();
   const { spots } = useSpots();
   const spotsById = useMemo(() => Object.fromEntries(spots.map((s) => [s.id, s])), [spots]);
-  const [stats, setStats] = useState(null);
+  const [stats, setStats] = useState(() => cached('/me')?.stats ?? null);
   const appearance = user.settings.appearance;
 
   useEffect(() => { document.title = 'Profile · Settings · CalSpots'; }, []);

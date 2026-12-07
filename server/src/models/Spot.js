@@ -12,6 +12,7 @@ const spotSchema = new mongoose.Schema(
       type: { type: String, enum: ['Point'], default: 'Point' },
       coordinates: { type: [Number], required: true }, // [lng, lat]
     },
+    address: { type: String, default: '', maxlength: 160 }, // street address looked up from the pin, when found
     hours: { type: String, default: '' },
     note: { type: String, default: '' },
     source: { type: String, enum: ['seed', 'student'], default: 'student' },
@@ -34,6 +35,7 @@ spotSchema.methods.toPublic = function toPublic() {
     features: this.features,
     lat,
     lng,
+    address: this.address,
     hours: this.hours,
     note: this.note,
     source: this.source,

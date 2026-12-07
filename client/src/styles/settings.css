@@ -15,12 +15,12 @@ html[data-high-contrast] {
   --color-accent-strong: #a8241b;
   --color-focus-ring: rgb(17 17 17 / 0.9);
 }
-html[data-high-contrast][data-theme='dark'],
-html[data-high-contrast]:not([data-theme='light']) .dark-hc-probe { /* placeholder so the selector list stays valid */ }
+/* Berkeley (chosen, or Match system on a dark device): its page is light too, so darken secondary text, edges
+   and focus, but keep the gold button (navy on gold is already 7.7:1). The navy frame is high contrast as is. */
+html[data-high-contrast][data-theme='berkeley'] { --color-text-secondary: #2e343e; --color-border: #6b7280; --color-input-border: #4a515e; --color-toggle-off: #4a515e; --color-accent-strong: #fdb515; --color-accent-text: #002676; --color-accent-line: #7a5000; --color-focus-ring: rgb(0 38 118 / 0.9); }
 @media (prefers-color-scheme: dark) {
-  html[data-high-contrast]:not([data-theme='light']) { --color-text-secondary: #d6d6d6; --color-border: #8c8c8c; --color-focus-ring: rgb(255 255 255 / 0.9); }
+  html[data-high-contrast]:not([data-theme='light']) { --color-text-secondary: #2e343e; --color-border: #6b7280; --color-input-border: #4a515e; --color-toggle-off: #4a515e; --color-accent-strong: #fdb515; --color-accent-text: #002676; --color-accent-line: #7a5000; --color-focus-ring: rgb(0 38 118 / 0.9); }
 }
-html[data-high-contrast][data-theme='dark'] { --color-text-secondary: #d6d6d6; --color-border: #8c8c8c; --color-focus-ring: rgb(255 255 255 / 0.9); }
 
 html[data-underline-links] a:not(.btn):not(.nav-item):not(.settings__link):not(.logo):not(.sidebar__account) { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -51,7 +51,7 @@ html[data-reduce-motion] *::after {
 .av--32 { width: 32px; height: 32px; font-size: 12px; }
 .av--40 { width: 40px; height: 40px; font-size: 14px; }
 .av--96 { width: 96px; height: 96px; font-size: 32px; font-family: var(--font-display); font-weight: var(--weight-regular); }
-.av--blue, .swatch.av--blue { background: #002676; }
+.av--blue, .swatch.av--blue { background: var(--color-brand-blue); }
 .av--gold, .swatch.av--gold { background: #fdb515; color: #002676; }
 .av--coral, .swatch.av--coral { background: #c4320a; }
 .av--teal, .swatch.av--teal { background: #0e7c86; }
@@ -60,7 +60,7 @@ html[data-reduce-motion] *::after {
 .av--slate, .swatch.av--slate { background: #475467; }
 .av--rose, .swatch.av--rose { background: #c11574; }
 
-.banner--blue { background: #002676; }
+.banner--blue { background: var(--color-brand-blue); }
 .banner--gold { background: #fdb515; }
 .banner--coral { background: #ff8a7f; }
 .banner--teal { background: #0e7c86; }
@@ -122,7 +122,7 @@ kbd {
   padding: 0;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-border);
+  background: var(--color-toggle-off);
   cursor: pointer;
   transition: background-color var(--duration) var(--ease-out);
 }
@@ -138,12 +138,13 @@ kbd {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
   transition: transform var(--duration) var(--ease-out);
 }
-.toggle[aria-checked='true'] { background: var(--color-blue); }
+.toggle[aria-checked='true'] { background: var(--color-control); }
+.toggle[aria-checked='true'] .toggle__thumb { background: var(--color-control-thumb-on); }
 .toggle[aria-checked='true'] .toggle__thumb { transform: translateX(18px); }
 .toggle:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .check { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-height); font-size: calc(13px * var(--text-scale, 1)); cursor: pointer; }
-.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-blue); }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-control); }
 
 /* ---------------------------------------------------------------- Settings layout */
 .settings { display: grid; gap: var(--space-8); max-width: 1100px; margin-inline: auto; }
@@ -379,11 +380,14 @@ li.pill { padding-right: 4px; }
 .theme-thumb--light .theme-thumb__main { background: #ffffff; }
 .theme-thumb--light .theme-thumb__main span { background: #d9d9d9; }
 .theme-thumb--light .theme-thumb__main span:first-child { background: #111111; }
-.theme-thumb--dark .theme-thumb__side { background: #141414; border-right: 1px solid #2a2a2a; }
-.theme-thumb--dark .theme-thumb__main { background: #0f0f0f; }
-.theme-thumb--dark .theme-thumb__main span { background: #3a3a3a; }
-.theme-thumb--dark .theme-thumb__main span:first-child { background: #f2f2f2; }
-.theme-thumb--system { background: linear-gradient(135deg, #ffffff 50%, #0f0f0f 50%); }
+.theme-thumb--berkeley .theme-thumb__side { position: relative; background: #002676; }
+.theme-thumb--berkeley .theme-thumb__side::before { content: ''; position: absolute; top: 9px; left: 7px; width: 12px; height: 12px; border-radius: 3px; background: #fdb515; }
+.theme-thumb--berkeley .theme-thumb__main { background: #f3f4f6; }
+.theme-thumb--berkeley .theme-thumb__main span { background: #d5d9e0; }
+.theme-thumb--berkeley .theme-thumb__main span:first-child { background: #14171c; }
+.theme-thumb--berkeley .theme-thumb__main span:last-child { width: 34%; height: 8px; border-radius: 4px; background: #fdb515; }
+/* Match system: half light, half Berkeley. */
+.theme-thumb--system { background: linear-gradient(135deg, #ffffff 50%, #002676 50%); }
 .theme-thumb--system .theme-thumb__side { background: transparent; border-right: 1px solid #8c8c8c; }
 .theme-thumb--system .theme-thumb__main span { background: #8c8c8c; }
 
@@ -406,7 +410,7 @@ li.pill { padding-right: 4px; }
 .cropper__frame--circle .cropper__mask { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / 0.5); pointer-events: none; }
 .cropper__frame--banner .cropper__mask { position: absolute; inset: 0; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.7); pointer-events: none; }
 .cropper__zoom { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-3); width: min(320px, 100%); }
-.cropper__zoom input { width: 100%; accent-color: var(--color-blue); min-height: var(--control-height); }
+.cropper__zoom input { width: 100%; accent-color: var(--color-control); min-height: var(--control-height); }
 
 /* ---------------------------------------------------------------- Reading pages */
 .prose { display: grid; gap: var(--space-4); padding-block: var(--space-10) var(--space-16); }

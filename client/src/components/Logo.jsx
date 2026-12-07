@@ -16,10 +16,10 @@ export function LogoMark({ size = 24 }) {
   );
 }
 
-export default function Logo({ to = '/', className = '' }) {
+export default function Logo({ to = '/', className = '', size = 24 }) {
   return (
     <Link to={to} className={`logo ${className}`} aria-label="CalSpots home">
-      <LogoMark />
+      <LogoMark size={size} />
       <span>CalSpots</span>
     </Link>
   );

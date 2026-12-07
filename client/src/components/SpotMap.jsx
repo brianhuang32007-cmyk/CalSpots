@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { LocateFixed, Minus, Plus } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
+import '../styles/live-location.css';
 import { useResolvedTheme } from '../lib/theme.js';
 import { prefersReducedMotion } from '../lib/prefs.js';
 import { CATEGORY_LABELS } from '../lib/spots.js';
 import { categoryIconSvg } from '../lib/categoryIcons.jsx';
 
-// OpenStreetMap's standard map tiles (full color; inverted for dark mode in app.css).
+// OpenStreetMap's standard map tiles (full color; recolored for the Berkeley theme and dark map in app.css).
 // Pins come from our own /api/spots.
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
@@ -22,6 +23,8 @@ const pinIcon = (category, selected) =>
   });
 
 const youIcon = L.divIcon({ className: 'pin-icon', html: '<span class="location-dot"></span>', iconSize: null });
+// Live location: a blue dot with a soft pulse, like a phone's maps app.
+const liveIcon = L.divIcon({ className: 'pin-icon', html: '<span class="live-dot"><span class="live-dot__pulse"></span></span>', iconSize: null });
 
 function FlyTo({ target }) {
   const map = useMap();
@@ -112,10 +115,11 @@ function Controls({ onLocate, locating }) {
  * scrollZoom=false keeps the mouse wheel for page scrolling and zooms only on trackpad pinch.
  * interactive=false renders a still preview.
  */
-export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER, zoom = 17, scrollZoom = true, mapStyle = 'standard', onMoveEnd }) {
+export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, livePos = null, flyTarget = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER, zoom = 17, scrollZoom = true, mapStyle = 'standard', onMoveEnd }) {
   const theme = useResolvedTheme();
   const still = prefersReducedMotion();
-  // Map style: "dark" always dark; "standard" follows the page theme; "minimal" is a quiet gray map.
+  // Map style: "dark" always dark; "standard" follows the page theme (light, or navy for Berkeley);
+  // "minimal" is a quiet gray map. Classes: spot-map--light|berkeley|dark|minimal-light|minimal-berkeley.
   const look = mapStyle === 'dark' ? 'dark' : mapStyle === 'minimal' ? `minimal-${theme}` : theme;
   const markers = useRef({});
   const selectedRef = useRef(selectedId);
@@ -157,8 +161,12 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
       {interactive && !scrollZoom && <PinchZoom />}
       {onMoveEnd && <MoveWatcher onMoveEnd={onMoveEnd} />}
       {interactive && <Controls onLocate={onLocate} locating={locating} />}
-      {userPos && <FlyTo target={userPos} />}
-      {userPos && <Marker position={[userPos.lat, userPos.lng]} icon={youIcon} interactive={false} keyboard={false} />}
+      {(flyTarget || userPos) && <FlyTo target={flyTarget || userPos} />}
+      {userPos && !livePos && <Marker position={[userPos.lat, userPos.lng]} icon={youIcon} interactive={false} keyboard={false} />}
+      {livePos && livePos.accuracy > 8 && (
+        <Circle center={[livePos.lat, livePos.lng]} radius={livePos.accuracy} pathOptions={{ className: 'live-accuracy', interactive: false }} />
+      )}
+      {livePos && <Marker position={[livePos.lat, livePos.lng]} icon={liveIcon} interactive={false} keyboard={false} zIndexOffset={2000} />}
       {spots.map((s) => (
         <Marker
           key={s.id}

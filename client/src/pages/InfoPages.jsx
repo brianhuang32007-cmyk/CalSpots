@@ -135,6 +135,7 @@ export function WhatsNewPage() {
 export const SHORTCUTS = [
   ['?', 'Show keyboard shortcuts'],
   ['/', 'Search spots (on the map)'],
+  ['g then d', 'Go to Discover'],
   ['g then m', 'Go to the map'],
   ['g then s', 'Go to settings'],
   ['g then p', 'Go to your profile'],

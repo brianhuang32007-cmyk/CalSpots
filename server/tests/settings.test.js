@@ -7,7 +7,8 @@ import { User } from '../src/models/User.js';
 import { Spot } from '../src/models/Spot.js';
 import { Session, LoginEvent, Image, Review, SavedSpot, Notification } from '../src/models/Activity.js';
 import { devInbox } from '../src/lib/mailer.js';
-import { deliveryFor, inQuietHours } from '../src/lib/notify.js';
+import { deliveryFor, inQuietHours, notify } from '../src/lib/notify.js';
+import { formatAddress, reverseGeocode } from '../src/lib/geocode.js';
 
 let mongo;
 let app;
@@ -321,6 +322,81 @@ describe('reviews notify spot owners and authors', () => {
   });
 });
 
+describe('posting a spot', () => {
+  const good = { name: 'Moffitt 5th floor', category: 'library', features: ['quiet', 'outlets', 'quiet'], lat: 37.8726, lng: -122.2608, address: 'Moffitt Library, Memorial Way, Berkeley', hours: '8 AM – 2 AM' };
+
+  it('creates a spot at the given location, owned by the poster', async () => {
+    const a = await agentFor(51);
+    const res = await a.post('/api/spots').send(good).expect(201);
+    expect(res.body.spot).toMatchObject({ name: 'Moffitt 5th floor', category: 'library', features: ['quiet', 'outlets'], lat: 37.8726, lng: -122.2608, address: 'Moffitt Library, Memorial Way, Berkeley', source: 'student' });
+    const saved = await Spot.findById(res.body.spot.id);
+    expect(String(saved.createdBy)).toBe(String((await User.findOne({ usernameLower: 'student_51' }))._id));
+    expect((await request(app).get('/api/spots')).body.spots.some((s) => s.id === res.body.spot.id)).toBe(true);
+  });
+
+  it('needs a signed-in student, a name, a kind and a pin in Berkeley', async () => {
+    await request(app).post('/api/spots').send(good).expect(401);
+    const a = await agentFor(52);
+    let res = await a.post('/api/spots').send({ ...good, name: ' ', category: 'castle' }).expect(400);
+    expect(Object.keys(res.body.fields)).toEqual(expect.arrayContaining(['name', 'category']));
+    res = await a.post('/api/spots').send({ ...good, lat: 37.7749, lng: -122.4194 }).expect(400); // San Francisco
+    expect(res.body.fields.location).toMatch(/outside Berkeley/);
+    await a.post('/api/spots').send({ ...good, lat: 'here' }).expect(400);
+    await a.post('/api/spots').send({ ...good, createdBy: 'someone' }).expect(400);
+  });
+
+  it('refuses the same place twice but allows another spot nearby', async () => {
+    const a = await agentFor(53);
+    await a.post('/api/spots').send(good).expect(201);
+    const dupe = await a.post('/api/spots').send({ ...good, name: 'moffitt 5TH floor', lat: 37.8727 }).expect(409);
+    expect(dupe.body.spotId).toBeTruthy();
+    await a.post('/api/spots').send({ ...good, name: 'Moffitt 4th floor' }).expect(201);
+  });
+
+  it('looks up an address only inside Berkeley', async () => {
+    const a = await agentFor(54);
+    expect((await a.get('/api/spots/address?lat=37.7749&lng=-122.4194')).body).toEqual({ address: '', inArea: false });
+    await a.get('/api/spots/address?lat=x&lng=1').expect(400);
+    await request(app).get('/api/spots/address?lat=37.87&lng=-122.26').expect(401);
+  });
+
+  it('formats addresses and survives a failed lookup', async () => {
+    expect(formatAddress({ amenity: 'Caffe Strada', house_number: '2300', road: 'College Avenue', city: 'Berkeley' })).toBe('Caffe Strada, 2300 College Avenue, Berkeley');
+    expect(formatAddress({ road: 'Bancroft Way', city: 'Berkeley' })).toBe('Bancroft Way, Berkeley');
+    const fake = async () => ({ ok: true, json: async () => ({ address: { house_number: '2495', road: 'Bancroft Way', city: 'Berkeley' } }) });
+    expect(await reverseGeocode(37.8689, -122.2595, { fetchImpl: fake })).toBe('2495 Bancroft Way, Berkeley');
+    expect(await reverseGeocode(37.8601, -122.2601, { fetchImpl: async () => { throw new Error('offline'); } })).toBe('');
+  });
+});
+
+describe('notification bell', () => {
+  it('counts unread, marks one or all read, and keeps other students out', async () => {
+    const a = await agentFor(41);
+    const b = await agentFor(42);
+    const me = await User.findOne({ usernameLower: 'student_41' });
+    await notify(me, 'friend_request', { title: 'Sam sent you a friend request', link: '/friends' });
+    await notify(me, 'new_message', { title: 'New message from Sam', body: 'Moffitt 4th floor?', link: '/discussion' });
+    let res = await a.get('/api/me/notifications');
+    expect(res.body.unread).toBe(2);
+    expect(res.body.notifications.map((n) => n.type)).toEqual(['new_message', 'friend_request']);
+    expect((await a.get('/api/me/notifications/unread')).body.unread).toBe(2);
+    const id = res.body.notifications[0].id;
+    // Another student can't mark it read
+    await b.post(`/api/me/notifications/${id}/read`).expect(200);
+    expect((await a.get('/api/me/notifications/unread')).body.unread).toBe(2);
+    expect((await a.post(`/api/me/notifications/${id}/read`)).body.unread).toBe(1);
+    await a.post('/api/me/notifications/not-an-id/read').expect(404);
+    await a.post('/api/me/notifications/read').expect(200);
+    expect((await a.get('/api/me/notifications/unread')).body.unread).toBe(0);
+  });
+
+  it('respects the new friend and message settings', async () => {
+    expect(deliveryFor({}, 'friend_request')).toMatchObject({ email: true, inApp: true });
+    expect(deliveryFor({}, 'new_message')).toMatchObject({ email: false, inApp: true });
+    expect(deliveryFor({ notifications: { types: { new_message: { inApp: false } } } }, 'new_message').inApp).toBe(false);
+  });
+});
+
 describe('feedback', () => {
   it('saves feedback and problem reports', async () => {
     const a = await agentFor(1);
@@ -355,12 +431,42 @@ describe('concurrent settings saves', () => {
   it('keeps both of two changes sent at the same time', async () => {
     const a = await agentFor(1);
     await Promise.all([
-      a.patch('/api/me/settings/appearance').send({ theme: 'dark' }),
+      a.patch('/api/me/settings/appearance').send({ theme: 'berkeley' }),
       a.patch('/api/me/settings/appearance').send({ textSize: 'large' }),
       a.patch('/api/me/settings/accessibility').send({ highContrast: true }),
     ]);
     const s = (await a.get('/api/me')).body.user.settings;
-    expect(s.appearance).toMatchObject({ theme: 'dark', textSize: 'large' });
+    expect(s.appearance).toMatchObject({ theme: 'berkeley', textSize: 'large' });
     expect(s.accessibility.highContrast).toBe(true);
+  });
+});
+
+describe('berkeley theme', () => {
+  it('saves the berkeley theme', async () => {
+    const a = await agentFor(1);
+    const res = await a.patch('/api/me/settings/appearance').send({ theme: 'berkeley' });
+    expect(res.status).toBe(200);
+    expect(res.body.settings.appearance.theme).toBe('berkeley');
+    expect((await User.findOne({ usernameLower: 'student_1' })).settings.appearance.theme).toBe('berkeley');
+  });
+  it('stores the legacy dark theme as berkeley', async () => {
+    const a = await agentFor(1);
+    const res = await a.patch('/api/me/settings/appearance').send({ theme: 'dark' });
+    expect(res.status).toBe(200);
+    expect(res.body.settings.appearance.theme).toBe('berkeley');
+    expect((await User.findOne({ usernameLower: 'student_1' })).settings.appearance.theme).toBe('berkeley');
+    expect((await a.patch('/api/me/settings/appearance').send({ theme: 'sepia' })).status).toBe(400);
+  });
+  it('reads a stored dark theme back as berkeley', async () => {
+    const a = await agentFor(1);
+    await User.updateOne({ usernameLower: 'student_1' }, { $set: { 'settings.appearance.theme': 'dark', 'settings.appearance.mapStyle': 'dark' } });
+    const s = (await a.get('/api/me')).body.user.settings;
+    expect(s.appearance.theme).toBe('berkeley');
+    expect(s.appearance.mapStyle).toBe('dark');
+  });
+  it('keeps dark as a map style', async () => {
+    const a = await agentFor(1);
+    const res = await a.patch('/api/me/settings/appearance').send({ mapStyle: 'dark' });
+    expect(res.body.settings.appearance).toMatchObject({ mapStyle: 'dark', theme: 'system' });
   });
 });

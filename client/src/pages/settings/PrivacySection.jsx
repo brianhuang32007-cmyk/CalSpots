@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Download, Lock, X } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { useToast } from '../../components/Toast.jsx';
-import { api } from '../../lib/api.js';
+import { api, cached } from '../../lib/api.js';
 import Avatar from '../../components/Avatar.jsx';
 import { ConfirmDialog } from '../../components/Modal.jsx';
 import { EmptyState, ErrorState } from '../../components/States.jsx';
@@ -59,7 +59,7 @@ export default function PrivacySection() {
   const permLabel = { granted: 'Allowed', denied: 'Blocked', prompt: 'Not asked yet', unsupported: 'Not available in this browser', unknown: 'Unknown' }[perm];
 
   // Blocked users
-  const [blocked, setBlocked] = useState({ status: 'loading', items: [] });
+  const [blocked, setBlocked] = useState(() => (cached('/me/blocked') ? { status: 'ready', items: cached('/me/blocked').blocked } : { status: 'loading', items: [] }));
   const loadBlocked = useCallback(() => {
     api('/me/blocked').then((d) => setBlocked({ status: 'ready', items: d.blocked })).catch((err) => setBlocked({ status: 'error', items: [], error: err.message }));
   }, []);

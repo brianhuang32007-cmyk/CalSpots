@@ -4,13 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Find, rate and share study spots around UC Berkeley." />
+    <meta name="color-scheme" content="light dark" />
+    <style>@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) { background: #f3f4f6; } }</style>
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#002676" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>CalSpots</title>
     <script>
-      // Apply the saved theme before first paint so dark mode doesn't flash.
+      // Apply the saved theme ('light' or 'berkeley') before first paint so it doesn't flash.
+      // 'dark' is the old name for 'berkeley'; lib/theme.js rewrites it once the app loads.
       try {
         var t = localStorage.getItem('cs-theme');
-        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        if (t === 'dark') t = 'berkeley';
+        if (t === 'light' || t === 'berkeley') {
+          document.documentElement.dataset.theme = t;
+          document.documentElement.style.colorScheme = 'light'; // both themes have a light page
+          // Page color, so nothing flashes before the CSS arrives. The toolbar matches Berkeley's navy top bar.
+          document.documentElement.style.backgroundColor = t === 'berkeley' ? '#f3f4f6' : '#ffffff';
+          var c = t === 'berkeley' ? '#002676' : '#ffffff';
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = c; });
+        }
       } catch (e) {}
     </script>
   </head>

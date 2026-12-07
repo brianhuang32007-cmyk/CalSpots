@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout.jsx';
 import { Field, PasswordInput, TextInput } from '../components/Field.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -9,8 +9,6 @@ import { api } from '../lib/api.js';
 export default function SignIn() {
   const { signIn, verifyTwoFactor } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
-  const location = useLocation();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
@@ -27,7 +25,6 @@ export default function SignIn() {
 
   const done = (d) => {
     toast(d.reactivated ? `Welcome back, ${d.user.firstName}. Your account is active again.` : `Welcome back, ${d.user.firstName}.`);
-    navigate(location.state?.from || '/map', { replace: true });
   };
 
   async function onSubmit(e) {

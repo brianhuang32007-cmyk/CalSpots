@@ -3,6 +3,18 @@
 .stack-0 { display: grid; gap: 0; min-width: 0; }
 .stack-8 { display: grid; gap: var(--space-8); }
 
+::selection { background: var(--color-selection); }
+/* Autofill keeps the theme's input colors (Chrome paints its own otherwise) */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text);
+  caret-color: var(--color-text);
+  box-shadow: inset 0 0 0 1000px var(--color-surface);
+  transition: background-color 9999s;
+}
+input:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 1000px var(--color-surface), 0 0 0 3px var(--color-focus-ring); }
+
 /* Logo ------------------------------------------------------------------- */
 .logo {
   display: inline-flex;
@@ -16,6 +28,9 @@
   text-decoration: none;
 }
 .logo:hover { text-decoration: none; }
+/* The brand reads first: a larger mark and wordmark in the sidebar, a little smaller in the phone top bar. */
+.logo.sidebar__logo { gap: 12px; font-size: calc(28px * var(--text-scale, 1)); letter-spacing: -0.02em; padding-bottom: var(--space-6); }
+.logo.topbar__logo { gap: 10px; font-size: calc(23px * var(--text-scale, 1)); letter-spacing: -0.015em; }
 
 .page-loading {
   min-height: 100dvh;
@@ -53,17 +68,23 @@
 .spot-row--button:focus-visible { border-radius: var(--radius-sm); }
 
 /* Map -------------------------------------------------------------------- */
-.spot-map {
+.spot-map,
+.leaflet-container.spot-map {
   width: 100%;
   height: 100%;
   background: var(--map-land);
   font-family: var(--font-body);
 }
 .spot-map--light .leaflet-tile-pane { filter: saturate(0.9); }
+/* Berkeley: the normal map, a little calmer so the navy pins with gold icons stand out. Not recolored. */
+.spot-map--berkeley .leaflet-tile-pane { filter: saturate(0.8) contrast(0.96); }
+/* Map style "dark" forces a neutral dark map whatever the page theme. */
 .spot-map--dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
 .spot-map--minimal-light .leaflet-tile-pane { filter: grayscale(1) brightness(1.06) contrast(0.85); opacity: 0.65; }
-.spot-map--minimal-dark .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.8) contrast(0.85); opacity: 0.6; }
-.leaflet-container a { color: var(--color-accent-strong); }
+.spot-map--minimal-berkeley .leaflet-tile-pane { filter: grayscale(1) brightness(1.06) contrast(0.85); opacity: 0.65; }
+.leaflet-container a { color: var(--color-accent-text); }
+/* Keep Leaflet's own z-indexes (up to 1000) inside the map, so the phone menu and dialogs sit above it. */
+.leaflet-container { isolation: isolate; z-index: 0; }
 .pin-dot {
   display: block;
   width: 14px;
@@ -79,7 +100,14 @@
   background: color-mix(in srgb, var(--color-surface) 85%, transparent) !important;
   color: var(--color-text-secondary);
 }
+/* leaflet.css loads after ours: these need the extra class to win */
+.spot-map .leaflet-control-attribution { color: var(--color-text-secondary); }
+.leaflet-container.spot-map a { color: var(--color-blue-text); }
+.leaflet-container.spot-map { -webkit-tap-highlight-color: transparent; }
 .pin-icon { background: none; border: 0; }
+/* Logo colors come from tokens so the mark can reverse on the Berkeley Blue frame. */
+.logo-mark-svg rect { fill: var(--logo-tile); }
+.logo-mark-svg path { stroke: var(--logo-c); }
 .pin-icon > .pin,
 .pin-icon > .pin-dot,
 .pin-icon > .location-dot {
@@ -140,9 +168,9 @@
 
 .form-alert {
   padding: var(--space-3) 14px;
-  border: 1px solid var(--color-accent-strong);
+  border: 1px solid var(--color-danger-text);
   border-radius: var(--radius-sm);
-  background: var(--color-accent-tint);
+  background: var(--color-danger-tint);
   color: var(--color-text);
   font-size: calc(14px * var(--text-scale, 1));
 }
@@ -204,7 +232,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-accent-strong);
+  color: var(--color-accent-text);
   font: inherit;
   cursor: pointer;
 }
@@ -233,6 +261,11 @@
   margin: auto;
   display: grid;
   gap: var(--space-6);
+}
+/* Berkeley: the landing and sign-in headers become a full-width Berkeley Blue bar (colors set in calspots.css). */
+:root[data-theme="berkeley"] :is(.landing__header, .auth__header) { box-shadow: 0 0 0 100vmax #002676; clip-path: inset(0 -100vmax); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.landing__header, .auth__header) { box-shadow: 0 0 0 100vmax #002676; clip-path: inset(0 -100vmax); }
 }
 .auth__footer {
   display: flex;
@@ -326,9 +359,9 @@
   min-width: 0;
 }
 
-.landing__cta { background: var(--color-blue); color: var(--color-on-blue); }
+.landing__cta { background: var(--color-blue); color: var(--color-on-blue); box-shadow: inset 0 1px 0 var(--color-band-edge), inset 0 -1px 0 var(--color-band-edge); }
 .landing__cta h2 { color: var(--color-on-blue); }
-.landing__cta p { color: #c8d3ea; }
+.landing__cta p { color: var(--color-on-blue-secondary); }
 .landing__cta-inner {
   display: flex;
   align-items: flex-end;
@@ -373,6 +406,7 @@
 
 /* Map popups: our card is the only frame (leaflet.css loads later, so these need the extra class) */
 .spot-map .leaflet-popup-content-wrapper {
+  color: var(--color-text);
   background: transparent;
   box-shadow: none;
   padding: 0;
@@ -459,9 +493,9 @@
   height: 32px;
   padding: 0;
   justify-content: center;
-  background: var(--color-blue);
+  background: var(--color-pin);
   border: 2px solid #ffffff;
-  color: #ffffff;
+  color: var(--color-pin-icon);
 }
 .pin.pin--icon.is-selected { background: var(--color-accent-strong); border-color: #ffffff; }
 .pin.pin--icon svg {
@@ -482,7 +516,7 @@
   gap: 6px;
   min-height: var(--control-height-sm);
   padding: 0 10px 0 4px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
@@ -498,8 +532,8 @@
   width: 24px;
   height: 24px;
   border-radius: var(--radius-pill);
-  background: var(--color-blue);
-  color: #ffffff;
+  background: var(--color-pin);
+  color: var(--color-pin-icon);
 }
 .legend-chip__icon svg { flex: none; max-width: none; }
 .legend-chip__count { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
@@ -586,4 +620,257 @@
   .settings__link { flex: none; align-items: center; padding: 8px 12px; }
   .settings__link svg { margin-top: 0; }
   .settings__link-blurb { display: none; }
+}
+
+/* ---------------------------------------------------------------- Page transitions
+   Changing pages cross-fades the content with a short rise (View Transitions, started in App.jsx).
+   The sidebar, top bar, settings header and settings list are their own layers, so they hold still
+   while only the content changes. Motion off (system or Settings › Accessibility) means no animation. */
+.sidebar { view-transition-name: app-sidebar; }
+.topbar { view-transition-name: app-topbar; }
+.toast-region { view-transition-name: toasts; }
+.settings__header { view-transition-name: settings-header; }
+.settings__nav { view-transition-name: settings-nav; }
+
+/* The old page lifts away quickly; the new one settles in from just below, coming into focus. */
+::view-transition-old(root) { animation: 100ms cubic-bezier(0.4, 0, 1, 1) both page-out; }
+::view-transition-new(root) { animation: 260ms var(--ease-snap) 70ms both page-in; }
+@keyframes page-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } }
+
+/* Sidebar and settings list swap at once, so their sliding highlight (below) plays live, not as a ghosted cross-fade. */
+::view-transition-old(app-sidebar), ::view-transition-old(settings-nav) { animation: none; opacity: 0; }
+::view-transition-new(app-sidebar), ::view-transition-new(settings-nav) { animation: none; }
+::view-transition-group(app-topbar),
+::view-transition-group(settings-header) { animation-duration: 200ms; animation-timing-function: var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+html[data-reduce-motion]::view-transition-group(*),
+html[data-reduce-motion]::view-transition-old(*),
+html[data-reduce-motion]::view-transition-new(*) { animation: none !important; }
+
+/* Browsers without view transitions still get a soft fade-in on the new page. */
+@supports not (view-transition-name: none) {
+  .main, .settings__content > :not(.settings__back) { animation: fade-in 200ms var(--ease-out) both; }
+}
+
+/* Profile tabs: the current list stays (dimmed) while the next one loads, then the new one fades in. */
+.profile-tabs__panel { transition: opacity var(--duration) var(--ease-out); }
+.profile-tabs__panel.is-switching { opacity: 0.55; }
+.profile-tabs__panel > * { animation: fade-in 180ms var(--ease-out) both; }
+
+/* ---------------------------------------------------------------- Small motion
+   Crisp, short and functional: things move to where your choice went. All of it turns off with
+   reduced motion (the global rules in calspots.css and settings.css zero every transition). */
+:root { --ease-snap: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Sliding highlight: one highlight per group slides to the selected item (lib/useSlidingIndicator.js). */
+.slide-ind { position: relative; isolation: isolate; }
+.slide-ind::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  width: var(--ind-w, 0);
+  height: var(--ind-h, 0);
+  transform: translate(var(--ind-x, 0), var(--ind-y, 0));
+  opacity: var(--ind-o, 0);
+  pointer-events: none;
+  transition:
+    transform 260ms var(--ease-snap),
+    width 260ms var(--ease-snap),
+    height 260ms var(--ease-snap),
+    opacity 120ms linear;
+}
+.slide-ind.ind-instant::before { transition: none; }
+.slide-ind--nav::before { background: var(--color-nav-ind-bg); border: 1px solid var(--color-nav-ind-edge); border-radius: var(--radius-sm); box-shadow: inset 3px 0 0 var(--color-nav-mark); }
+.slide-ind--pill::before { background: var(--color-raised); border-radius: var(--radius-pill); box-shadow: var(--shadow-soft); }
+/* The highlight replaces each item's own selected background. */
+.slide-ind[data-ind-ready] .nav-item[aria-current='page'],
+.slide-ind[data-ind-ready] .settings__link.active { background: transparent; border-color: transparent; }
+.slide-ind[data-ind-ready] input:checked + label,
+.slide-ind[data-ind-ready] .segmented__tab.is-active { background: transparent; box-shadow: none; }
+.slide-ind[data-ind-ready] input:focus-visible + label { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+
+/* Press feedback: a quick squeeze on press, eased back on release. */
+.btn:active:not(:disabled) { transform: scale(0.97); transition-duration: 60ms; }
+.pill, .icon-btn, .segmented label, .segmented__tab { transition-property: background-color, color, border-color, box-shadow, transform; transition-duration: var(--duration); transition-timing-function: var(--ease-out); }
+.pill:active, .icon-btn:active, .segmented label:active, .segmented__tab:active { transform: scale(0.96); transition-duration: 60ms; }
+
+/* Switches land with a small settle. */
+.toggle .toggle__thumb { transition: transform 240ms cubic-bezier(0.3, 1.4, 0.5, 1), background-color var(--duration) var(--ease-out); }
+
+/* Dialogs rise in; on phones the sheet slides up. */
+.modal { animation: modal-in 220ms var(--ease-snap) both; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@media (max-width: 768px) {
+  .modal { animation-name: sheet-in; }
+  @keyframes sheet-in { from { transform: translateY(32px); opacity: 0.6; } }
+}
+
+/* Sidebar groups ---------------------------------------------------------- */
+.nav-item--gap { margin-top: var(--space-3); }
+
+/* Notifications: the bell above the profile row, and its panel -------------- */
+.notif { position: relative; }
+.notif--row { margin-top: auto; padding-bottom: var(--space-2); }
+.notif--row + .sidebar__account { margin-top: 0; }
+.notif--icon { display: none; }
+.notif__button { width: 100%; background: none; font: inherit; cursor: pointer; text-align: left; }
+.notif--row .notif__button { font-size: calc(14px * var(--text-scale, 1)); font-weight: var(--weight-medium); }
+.notif__button.is-open { color: var(--color-text); background: var(--color-surface); border-color: var(--color-border); }
+.notif__icon { position: relative; display: inline-flex; }
+.notif__dot {
+  position: absolute; top: -1px; right: -1px;
+  width: 8px; height: 8px; border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-bg-subtle);
+}
+.notif__badge {
+  margin-left: auto;
+  min-width: 20px; height: 20px; padding: 0 6px;
+  display: inline-grid; place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.notif--icon .notif__button { position: relative; width: var(--control-height); }
+.notif--icon .notif__badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; margin: 0; font-size: 11px; box-shadow: 0 0 0 2px var(--color-bg); }
+
+.notif__panel {
+  position: fixed;
+  left: calc(var(--sidebar-width) + var(--space-3));
+  bottom: var(--space-4);
+  z-index: var(--z-modal);
+  width: 380px;
+  max-height: min(560px, calc(100dvh - var(--space-8)));
+  display: flex; flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+  transform-origin: bottom left;
+  animation: notif-in 180ms var(--ease-snap);
+}
+@keyframes notif-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+.notif__head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.notif__head h2 { margin: 0; outline: none; }
+.notif__body { overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+.notif__list { list-style: none; margin: 0; padding: var(--space-1); }
+.notif__item {
+  position: relative;
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3);
+  border: 0; border-radius: var(--radius-sm);
+  background: none; color: inherit; font: inherit; text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease-out);
+}
+.notif__item:hover { background: var(--color-bg-subtle); }
+.notif__item.is-unread .notif__title { font-weight: var(--weight-semibold); }
+.notif__type {
+  flex: none; display: grid; place-items: center;
+  width: 36px; height: 36px; border-radius: var(--radius-pill);
+  background: var(--color-blue-tint); color: var(--color-blue-text);
+}
+.notif__type svg { width: 18px; height: 18px; }
+.notif__type--friend_request, .notif__type--friend_accepted { background: var(--color-accent-tint); color: var(--color-accent-text); }
+.notif__text { display: grid; gap: 2px; min-width: 0; flex: 1; padding-right: var(--space-4); }
+.notif__title { font-size: calc(14px * var(--text-scale, 1)); color: var(--color-text); overflow-wrap: anywhere; }
+.notif__desc { font-size: calc(13px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.notif__time { font-size: calc(12px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.notif__unread { position: absolute; right: var(--space-3); top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: var(--radius-pill); background: var(--color-accent); }
+.notif__item--skeleton { cursor: default; align-items: center; }
+.notif__skel-icon { width: 36px; height: 36px; border-radius: var(--radius-pill); flex: none; }
+.notif__skel-line { height: 14px; flex: 1; border-radius: var(--radius-sm); }
+.notif__empty { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-10) var(--space-6); text-align: center; }
+.notif__empty p { margin: 0; }
+.notif__empty .btn { margin-top: var(--space-3); }
+.notif__empty-title { font-size: calc(15px * var(--text-scale, 1)); font-weight: var(--weight-medium); color: var(--color-text); }
+.notif__empty-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: var(--space-2); border-radius: var(--radius-pill); background: var(--color-bg-subtle); color: var(--color-text-secondary); }
+.notif__empty-icon svg { width: 20px; height: 20px; }
+.notif__foot { border-top: 1px solid var(--color-border); padding: var(--space-2); }
+.notif__settings {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: 40px; padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary); text-decoration: none;
+}
+.notif__settings:hover { background: var(--color-bg-subtle); color: var(--color-text); text-decoration: none; }
+.notif__settings svg { width: 16px; height: 16px; }
+
+.topbar__actions { display: flex; align-items: center; gap: var(--space-1); }
+
+@media (max-width: 768px) {
+  .notif--row { display: none; }
+  .notif--icon { display: block; }
+  .sidebar.is-open .sidebar__account { margin-top: auto; }
+  .notif__panel {
+    left: var(--space-2); right: var(--space-2); bottom: auto;
+    top: calc(var(--topbar-height) + var(--space-2));
+    width: auto;
+    max-height: calc(100dvh - var(--topbar-height) - var(--space-4));
+    transform-origin: top right;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .notif__panel { animation: none; } }
+html[data-reduce-motion] .notif__panel { animation: none; }
+
+/* Post a spot ------------------------------------------------------------- */
+.post-spot { display: grid; gap: var(--space-8); }
+.post-spot__form { display: grid; gap: var(--space-6); }
+.post-spot__location { display: grid; gap: var(--space-3); }
+.post-spot__location-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.label-14-strong { margin: 0; font-size: calc(14px * var(--text-scale, 1)); font-weight: var(--weight-medium); color: var(--color-text); }
+.location-picker {
+  height: 300px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.location-picker.is-invalid { border-color: var(--color-danger-text); }
+.location-picker__map { cursor: crosshair; }
+.location-picker__map .leaflet-marker-draggable { cursor: grab; }
+.location-picker__map .leaflet-marker-draggable:active { cursor: grabbing; }
+.location-picker__accuracy { fill: var(--color-pin); fill-opacity: 0.12; stroke: var(--color-pin); stroke-opacity: 0.5; stroke-width: 1; }
+.pin.pin--pick { width: 40px; height: 40px; border-width: 3px; box-shadow: var(--shadow-soft); }
+.pin.pin--pick svg { width: 20px; height: 20px; }
+.locate-status { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-size: calc(14px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.locate-status svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.locate-status--ok svg { color: var(--color-success); }
+.locate-status--warn { color: var(--color-text); }
+.locate-status--warn svg { color: var(--color-warning); }
+.locate-status .link-button { flex: none; }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+html[data-reduce-motion] .spin { animation: none; }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+.post-spot__group { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.post-spot__group legend { padding: 0; margin-bottom: var(--space-2); }
+.pill-choice { position: relative; display: inline-flex; }
+.pill-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pill-choice .pill { cursor: pointer; }
+.pill-choice .pill svg { color: var(--color-text-secondary); }
+.pill-choice:hover .pill { background: var(--color-bg-subtle); }
+.pill-choice input:checked + .pill { background: var(--color-accent-tint); border-color: var(--color-accent-line); }
+.pill-choice input:checked + .pill svg { color: var(--color-accent-text); }
+.pill-choice input:focus-visible + .pill { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.post-spot__actions { display: flex; gap: var(--space-3); flex-wrap: wrap; padding-top: var(--space-2); }
+.form-alert a { color: inherit; font-weight: var(--weight-medium); }
+@media (max-width: 768px) {
+  .location-picker { height: 260px; }
+  .post-spot__actions .btn--primary { flex: 1; }
 }

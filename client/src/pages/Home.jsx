@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, Check, Search } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Bookmark, BookmarkCheck, Check, LoaderCircle, Navigation, Search } from 'lucide-react';
+import { metersBetween, startLive, stopLive, useLiveLocation } from '../lib/liveLocation.js';
 import AppShell from '../components/AppShell.jsx';
 import SpotMap from '../components/SpotMap.jsx';
 import SpotRow from '../components/SpotRow.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '../components/States.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { api } from '../lib/api.js';
+import { api, cached } from '../lib/api.js';
+import { useSlidingIndicator } from '../lib/useSlidingIndicator.js';
 import { formatDistance } from '../lib/format.js';
 import { CATEGORY_LABELS, DOE_LIBRARY, FEATURE_LABELS, featureSentence, milesBetween, useSpots } from '../lib/spots.js';
 
@@ -29,11 +31,14 @@ export default function Home() {
 
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('nearby');
+  const sortRef = useRef(null);
+  useSlidingIndicator(sortRef, 'input:checked + label', [sort]);
   const [filters, setFilters] = useState(() => prefs.defaultFilters);
-  const [selectedId, setSelectedId] = useState(null);
+  const [params] = useSearchParams();
+  const [selectedId, setSelectedId] = useState(() => params.get('spot')); // /map?spot=… opens that spot (from Saved)
   const [userPos, setUserPos] = useState(null);
   const [locating, setLocating] = useState(false);
-  const [saved, setSaved] = useState(() => new Set());
+  const [saved, setSaved] = useState(() => new Set(cached('/me/saved')?.spots.map((s) => s.id)));
 
   // Where the map opens (Settings › Map and Study Preferences).
   const [start] = useState(() => {
@@ -55,6 +60,30 @@ export default function Home() {
   }, [privacy.preciseLocation, toast]);
 
   useEffect(() => { if (prefs.center === 'location') locate(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Share live location: the dot follows you. The map moves to you once when it starts (and when
+  // you press the locate button), not on every step, so you can still look around.
+  const live = useLiveLocation();
+  const liveOn = live.status === 'starting' || live.status === 'on' || live.status === 'unavailable';
+  const [flyTarget, setFlyTarget] = useState(null);
+  const flownThisTime = useRef(false);
+  useEffect(() => {
+    if (!live.fix) return;
+    const here = { lat: live.fix.lat, lng: live.fix.lng };
+    if (!flownThisTime.current) { flownThisTime.current = true; setFlyTarget(here); }
+    // Re-sort distances only after you've actually moved, so the list doesn't jitter.
+    setUserPos((p) => (!p || metersBetween(p, here) > 40 ? here : p));
+  }, [live.fix]);
+  useEffect(() => {
+    if (live.status === 'denied') { toast('Location is blocked for CalSpots. Click the icon at the left of the address bar, allow Location, then try again.'); stopLive(); }
+    if (live.status === 'unsupported') { toast('This browser can’t share your location.'); stopLive(); }
+    if (live.status === 'off' || live.status === 'denied') { flownThisTime.current = false; setFlyTarget(null); }
+  }, [live.status, toast]);
+  const toggleLive = () => (liveOn ? stopLive() : startLive());
+  const onLocateButton = () => {
+    if (liveOn && live.fix) setFlyTarget({ lat: live.fix.lat, lng: live.fix.lng });
+    else locate(false);
+  };
 
   // Distances come from you only if you allow it; otherwise from Doe Library.
   const origin = userPos && privacy.sortByDistance ? userPos : DOE_LIBRARY;
@@ -149,7 +178,7 @@ export default function Home() {
             <input id="spot-search" className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or try “quiet”" autoComplete="off" />
           </div>
 
-          <div className="segmented" role="radiogroup" aria-label="Show">
+          <div className="segmented slide-ind slide-ind--pill" role="radiogroup" aria-label="Show" ref={sortRef}>
             {SORTS.map((s) => (
               <span key={s.id}>
                 <input type="radio" id={`sort-${s.id}`} name="sort" value={s.id} checked={sort === s.id} onChange={() => setSort(s.id)} />
@@ -203,7 +232,9 @@ export default function Home() {
             selectedId={selectedId}
             onSelect={select}
             userPos={userPos}
-            onLocate={() => locate(false)}
+            livePos={liveOn ? live.fix : null}
+            flyTarget={liveOn ? flyTarget : null}
+            onLocate={onLocateButton}
             locating={locating}
             renderPreview={preview}
             center={start.center}
@@ -211,6 +242,14 @@ export default function Home() {
             mapStyle={appearance.mapStyle}
             onMoveEnd={onMoveEnd}
           />
+          <div className="live-share">
+            <button type="button" className={`live-share__button ${liveOn ? 'is-on' : ''}`} aria-pressed={liveOn} onClick={toggleLive}>
+              {live.status === 'starting' ? <LoaderCircle className="spin" aria-hidden="true" /> : liveOn ? <span className="live-share__dot" aria-hidden="true" /> : <Navigation aria-hidden="true" />}
+              <span>{live.status === 'starting' ? 'Finding you…' : liveOn ? 'Sharing live location' : 'Share live location'}</span>
+              {liveOn && <span className="live-share__stop">Stop</span>}
+            </button>
+            {liveOn && live.fix && <p className="live-share__note" role="status">Only you can see your dot{live.fix.accuracy > 50 ? ` · accurate to about ${live.fix.accuracy} m` : ''}</p>}
+          </div>
         </section>
       </div>
     </AppShell>

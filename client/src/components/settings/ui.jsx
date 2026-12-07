@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+import { useSlidingIndicator } from '../../lib/useSlidingIndicator.js';
 import { useBlocker } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { api } from '../../lib/api.js';
@@ -68,8 +69,10 @@ export function Toggle({ checked, onChange, disabled, labelledBy, label }) {
 
 /** Segmented control for 2–4 choices. */
 export function Segmented({ name, value, options, onChange, labelledBy }) {
+  const ref = useRef(null);
+  useSlidingIndicator(ref, 'input:checked + label', [value]);
   return (
-    <div className="segmented" role="radiogroup" aria-labelledby={labelledBy}>
+    <div className="segmented slide-ind slide-ind--pill" role="radiogroup" aria-labelledby={labelledBy} ref={ref}>
       {options.map((o) => (
         <span key={o.value}>
           <input type="radio" id={`${name}-${o.value}`} name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />

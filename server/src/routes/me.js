@@ -407,9 +407,25 @@ meRouter.delete('/saved/:spotId', async (req, res) => {
   res.json({ ok: true, saved: false });
 });
 
+const unreadCount = (userId) => Notification.countDocuments({ user: userId, readAt: null });
+
 meRouter.get('/notifications', async (req, res) => {
-  const list = await Notification.find({ user: req.user._id }).sort({ createdAt: -1 }).limit(30);
-  res.json({ notifications: list.map((n) => ({ id: n._id.toString(), type: n.type, title: n.title, body: n.body, link: n.link, readAt: n.readAt, createdAt: n.createdAt })) });
+  const [list, unread] = await Promise.all([
+    Notification.find({ user: req.user._id }).sort({ createdAt: -1, _id: -1 }).limit(30),
+    unreadCount(req.user._id),
+  ]);
+  res.json({ unread, notifications: list.map((n) => ({ id: n._id.toString(), type: n.type, title: n.title, body: n.body, link: n.link, readAt: n.readAt, createdAt: n.createdAt })) });
+});
+
+/** Just the number for the bell badge: cheap enough to ask for every minute. */
+meRouter.get('/notifications/unread', async (req, res) => {
+  res.json({ unread: await unreadCount(req.user._id) });
+});
+
+meRouter.post('/notifications/:id/read', async (req, res) => {
+  if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: 'That notification doesn’t exist.' });
+  await Notification.updateOne({ _id: req.params.id, user: req.user._id, readAt: null }, { readAt: new Date() });
+  res.json({ ok: true, unread: await unreadCount(req.user._id) });
 });
 
 meRouter.post('/notifications/read', async (req, res) => {

@@ -79,6 +79,7 @@ const notificationSchema = new Schema(
   },
   { timestamps: true }
 );
+notificationSchema.index({ user: 1, readAt: 1 });
 export const Notification = model('Notification', notificationSchema);
 
 const feedbackSchema = new Schema(

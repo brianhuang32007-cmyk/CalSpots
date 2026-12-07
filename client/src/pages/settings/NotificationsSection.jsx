@@ -10,6 +10,11 @@ const GROUPS = [
     ['review_helpful', 'My review got marked helpful'],
     ['mentioned', 'Someone mentioned me in the feed', 'Mentions arrive once the feed launches.'],
   ]],
+  ['Friends and messages', [
+    ['friend_request', 'Someone sent me a friend request', 'Friend requests arrive once Friends launches.'],
+    ['friend_accepted', 'Someone accepted my friend request'],
+    ['new_message', 'Someone sent me a message', 'Messages arrive once messaging launches.'],
+  ]],
   ['Spots', [
     ['new_spots_near', 'New spots added near me'],
     ['saved_spot_changed', 'A saved spot changed its hours or info'],

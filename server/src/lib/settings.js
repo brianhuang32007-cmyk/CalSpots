@@ -5,6 +5,7 @@ export const NOTIFICATION_TYPES = [
   'review_reply', 'spot_reviewed', 'review_helpful', 'mentioned',
   'new_spots_near', 'saved_spot_changed', 'crowd_alerts', 'finals_reminders',
   'weekly_digest', 'product_updates', 'getting_started',
+  'friend_request', 'friend_accepted', 'new_message',
 ];
 
 const channel = (email, inApp) => ({ email, inApp });
@@ -43,13 +44,16 @@ export const DEFAULT_SETTINGS = {
       weekly_digest: channel(true, false),
       product_updates: channel(false, false),
       getting_started: channel(true, true),
+      friend_request: channel(true, true),
+      friend_accepted: channel(false, true),
+      new_message: channel(false, true),
     },
     pausedUntil: null, // ISO date string, 'forever' or null
     quietHours: { enabled: false, start: '22:00', end: '08:00' },
     timeZone: 'America/Los_Angeles', // set from the browser so quiet hours use local time
   },
   appearance: {
-    theme: 'system', // 'system' | 'light' | 'dark'
+    theme: 'system', // 'system' | 'light' | 'berkeley' (navy + gold; replaced 'dark', which is still read as 'berkeley')
     textSize: 'default', // 'small' | 'default' | 'large'
     compact: false,
     mapStyle: 'standard', // 'standard' | 'minimal' | 'dark'
@@ -81,6 +85,10 @@ const bool = z.boolean();
 const FEATURES = ['quiet', 'outlets', 'wifi', 'group', 'late'];
 
 const channelSchema = z.object({ email: bool, inApp: bool }).strict();
+
+/** 'berkeley' replaced the old 'dark' theme. Older clients may still send 'dark'; store it as 'berkeley'. */
+const legacyTheme = (t) => (t === 'dark' ? 'berkeley' : t);
+const themeSchema = z.preprocess(legacyTheme, z.enum(['system', 'light', 'berkeley']));
 
 /** Partial update schemas, one per section. Unknown keys are rejected so typos never get stored. */
 export const SETTINGS_SCHEMAS = {
@@ -118,7 +126,7 @@ export const SETTINGS_SCHEMAS = {
     .strict(),
   appearance: z
     .object({
-      theme: z.enum(['system', 'light', 'dark']),
+      theme: themeSchema,
       textSize: z.enum(['small', 'default', 'large']),
       compact: bool,
       mapStyle: z.enum(['standard', 'minimal', 'dark']),
@@ -163,5 +171,9 @@ export function deepMerge(base, patch) {
   return out;
 }
 
-/** A user's stored settings filled in with defaults for anything new or missing. */
-export const resolveSettings = (stored = {}) => deepMerge(DEFAULT_SETTINGS, stored || {});
+/** A user's stored settings filled in with defaults for anything new or missing. A stored 'dark' theme reads back as 'berkeley'. */
+export function resolveSettings(stored = {}) {
+  const out = deepMerge(DEFAULT_SETTINGS, stored || {});
+  if (out.appearance?.theme === 'dark') out.appearance = { ...out.appearance, theme: 'berkeley' };
+  return out;
+}

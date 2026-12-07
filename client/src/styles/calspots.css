@@ -5,7 +5,7 @@
 
    Contents
    1. Fonts
-   2. Tokens (light, dark)
+   2. Tokens (light, Berkeley)
    3. Base
    4. Type
    5. Layout (app shell, sidebar, mobile top bar, content)
@@ -55,6 +55,30 @@
   --color-overlay: rgb(17 17 17 / 0.4);
   --color-toast-bg: #111111;
   --color-toast-text: #ffffff;
+  /* Theme-aware brand pieces: these swap in Berkeley so blue things don't vanish on a navy page */
+  --color-raised: #ffffff;           /* the selected segment and nav highlight */
+  --color-control: #002676;          /* switches and checkboxes when on */
+  --color-control-thumb-on: #ffffff;
+  --color-pin: #002676;              /* map pins and the legend */
+  --color-brand-blue: #002676;       /* the blue avatar and banner choice */
+  --color-on-blue-secondary: #c8d3ea;
+  --color-band-edge: transparent;
+  --color-location-halo: rgb(17 17 17 / 0.12);
+  --color-selection: rgb(0 38 118 / 0.16);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6b6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  /* Split roles of the accent. In Light they are all coral; Berkeley fills buttons gold but can't use gold
+     as text or a thin line on a light page, so it sets these separately. */
+  --color-accent-text: var(--color-accent-strong);  /* links, link buttons, accent icons and text */
+  --color-accent-line: var(--color-accent-strong);  /* selected pill border, focused input border */
+  --color-input-border: var(--color-border);        /* edge of inputs, selects, textareas */
+  --color-toggle-off: var(--color-border);          /* switch track when off */
+  --color-control-border: var(--color-border);      /* edge of secondary buttons, icon buttons, pills, segmented */
+  --color-pin-icon: #ffffff;                        /* icon inside a map pin */
+  --color-nav-mark: transparent;                    /* thin bar on the selected sidebar item */
+  --color-nav-ind-bg: var(--color-surface);         /* the sliding highlight behind the selected nav item */
+  --color-nav-ind-edge: var(--color-border);
+  --logo-tile: var(--color-blue);
+  --logo-c: var(--color-gold);
 
   /* Map illustration colors (used for map chrome and the static fallback) */
   --map-land: #f2f2ef;
@@ -112,71 +136,232 @@
   --z-toast: 400;
 }
 
-/* Dark: follows the OS unless the user picks a theme in Settings */
+/* Berkeley: the second appearance. Used when picked in Settings, or by "Match system" when the
+   device is set to dark. A Berkeley Blue frame (sidebar / top bar) with gold for the one primary action,
+   around a light neutral page so text, inputs and the map stay easy to read. The two copies below
+   (media query and data-theme) must stay identical. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --color-bg: #0f0f0f;
-    --color-bg-subtle: #141414;
-    --color-surface: #1a1a1a;
-    --color-border: #2a2a2a;
-    --color-text: #f2f2f2;
-    --color-text-secondary: #9a9a9a;
-    --color-accent-strong: #ff5a4e;
-    --color-accent-hover: #ff7a70;
-    --color-on-accent: #111111;
-    --color-accent-tint: #2a1715;
-    --color-success: #4cc38a;
-    --color-warning: #e0a645;
-    --color-danger-text: #fda29b;
-    --color-danger-tint: #2b1210;
-    --color-blue: #0b2f7a;
-    --color-blue-mid: #6aa6c8;
-    --color-blue-tint: #121a2b;
-    --color-blue-text: #9db8ea;
-    --color-overlay: rgb(0 0 0 / 0.6);
-    --color-toast-bg: #f2f2f2;
-    --color-toast-text: #111111;
-    --map-land: #161616;
-    --map-green: #1b231b;
-    --map-water: #16212a;
-    --map-road: #262626;
-    --map-block: #1f1f1f;
-    --map-label: #6e6e6e;
-    --shadow-soft: 0 4px 16px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+    color-scheme: light;
+    /* Page: light neutral grays with white panels. Blue and gold are kept for the frame and a few marks. */
+    --color-bg: #f3f4f6;             /* page: cool light gray, so white inputs and panels separate from it */
+    --color-bg-subtle: #e7e9ed;      /* tracks, hovers, quiet sections */
+    --color-surface: #ffffff;        /* inputs, panels, popovers, the sliding highlight */
+    --color-border: #d5d9e0;         /* dividers */
+    --color-input-border: #7d8491;   /* input edges: 3.8:1 on white */
+    --color-toggle-off: #7d8491;     /* switch track when off */
+    --color-control-border: #a3a9b4; /* secondary buttons, pills, icon buttons: clearly outlined */
+    --color-text: #14171c;           /* 16.3:1 on the page */
+    --color-text-secondary: #3f4652; /* 8.6:1 on the page, 9.5:1 on white */
+    --color-accent: #fdb515;         /* California Gold marks: stars, unread dot on the navy frame */
+    --color-accent-strong: #fdb515;  /* primary buttons are gold */
+    --color-accent-hover: #f2a900;
+    --color-on-accent: #002676;      /* Berkeley Blue on gold: 7.7:1 */
+    --color-accent-tint: #fff3d3;    /* selected pills */
+    --color-accent-text: #1f4aa8;    /* links and accent text: 8.1:1 on white (gold can't be text here) */
+    --color-accent-line: #b07508;    /* selected pill border, focused input border (dark gold) */
+    --color-success: #1f7a4c;
+    --color-warning: #a8690f;
+    --color-danger: #b42318;
+    --color-on-danger: #ffffff;
+    --color-danger-text: #b42318;
+    --color-danger-tint: #fef3f2;
+    --color-blue: #002676;
+    --color-blue-mid: #3b7ea1;
+    --color-blue-tint: #e6ecf7;
+    --color-on-blue: #ffffff;
+    --color-blue-text: #002676;
+    --color-gold: #fdb515;
+    --color-on-gold: #002676;
+    --color-focus-ring: rgb(31 74 168 / 0.45);
+    --color-overlay: rgb(10 18 36 / 0.45);
+    --color-toast-bg: #002676;
+    --color-toast-text: #ffffff;
+    --color-raised: #ffffff;
+    --color-control: #002676;          /* switches on: navy track with a gold thumb */
+    --color-control-thumb-on: #fdb515;
+    --color-pin: #002676;              /* navy pins with gold icons; selected pin turns gold */
+    --color-pin-icon: #fdb515;
+    --color-brand-blue: #002676;
+    --color-on-blue-secondary: #c8d3ea;
+    --color-band-edge: transparent;
+    --color-location-halo: rgb(20 23 28 / 0.12);
+    --color-selection: rgb(253 181 21 / 0.4);
+    --btn-disabled-bg: #e2e4e9;
+    --btn-disabled-text: #5f6672;
+    --btn-disabled-opacity: 1;
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233f4652' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --map-land: #f2f2ef;
+    --map-green: #e2ecdb;
+    --map-water: #d5e5f1;
+    --map-road: #ffffff;
+    --map-block: #e6e6e2;
+    --map-label: #8c8c86;
+    --shadow-soft: 0 4px 16px rgb(10 18 36 / 0.08), 0 1px 2px rgb(10 18 36 / 0.06);
+  }
+  :root:not([data-theme="light"]) :is(.sidebar, .topbar, .landing__header, .auth__header) {
+    /* The frame (sidebar, phone top bar and menu, landing and sign-in headers) is Berkeley Blue.
+    Components inside read these instead of the page values. */
+    --color-bg: #002676;
+    --color-bg-subtle: #002676;
+    --color-surface: #163f8f;        /* hover: white text 9.8:1 */
+    --color-border: #7f9bd4;         /* lines and outlines on the frame: 4.9:1 */
+    --color-control-border: #7f9bd4;
+    --color-nav-ind-bg: #ffffff;     /* the selected item is a white tab with navy text: 13.7:1 */
+    --color-nav-ind-edge: #ffffff;
+    --color-text: #ffffff;           /* 13.7:1 */
+    --color-text-secondary: #dbe3f3; /* 10.6:1 */
+    --color-accent-text: #fdb515;
+    --color-accent-hover: #ffc844;
+    --color-focus-ring: rgb(253 181 21 / 0.85);
+    --color-brand-blue: #3d6bc9;     /* the blue avatar, lifted so it shows on the frame */
+    --color-nav-mark: #fdb515;
+    --logo-tile: #fdb515;            /* the logo reverses on blue: navy C on a gold tile */
+    --logo-c: #002676;
+    color: var(--color-text);
+    background-color: #002676;
+  }
+  :root:not([data-theme="light"]) :is(.sidebar, .topbar) .nav-item {
+    /* Text color flips as the white highlight arrives, not before it */
+    transition: background-color var(--duration) var(--ease-out), color 120ms var(--ease-out) 90ms;
+  }
+  :root:not([data-theme="light"]) :is(.sidebar, .topbar) :is(.nav-item[aria-current="page"], .sidebar__account.active, .notif__button.is-open) {
+    /* Inside the white selected tab: navy text, dark secondary text */
+    --color-text: #002676;
+    --color-text-secondary: #3d4a66;
+    --color-surface: #ffffff;
+    --color-border: #ffffff;
+    --color-brand-blue: #002676;
+  }
+  :root:not([data-theme="light"]) :is(.sidebar, .topbar, .landing__header, .auth__header) .notif__panel {
+    /* Popovers opened from the frame (the notification panel) go back to page colors. */
+    --color-bg: #f3f4f6;
+    --color-bg-subtle: #e7e9ed;
+    --color-surface: #ffffff;
+    --color-border: #d5d9e0;
+    --color-control-border: #a3a9b4;
+    --color-text: #14171c;
+    --color-text-secondary: #3f4652;
+    --color-accent-text: #1f4aa8;
+    --color-accent-hover: #f2a900;
+    --color-focus-ring: rgb(31 74 168 / 0.45);
+    --color-brand-blue: #002676;
+    --color-nav-mark: transparent;
+    --logo-tile: #002676;
+    --logo-c: #fdb515;
+    color: var(--color-text);
   }
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --color-bg: #0f0f0f;
-  --color-bg-subtle: #141414;
-  --color-surface: #1a1a1a;
-  --color-border: #2a2a2a;
-  --color-text: #f2f2f2;
-  --color-text-secondary: #9a9a9a;
-  --color-accent-strong: #ff5a4e;
-  --color-accent-hover: #ff7a70;
-  --color-on-accent: #111111;
-  --color-accent-tint: #2a1715;
-  --color-success: #4cc38a;
-  --color-warning: #e0a645;
-  --color-danger-text: #fda29b;
-  --color-danger-tint: #2b1210;
-  --color-blue: #0b2f7a;
-  --color-blue-mid: #6aa6c8;
-  --color-blue-tint: #121a2b;
-  --color-blue-text: #9db8ea;
-  --color-overlay: rgb(0 0 0 / 0.6);
-  --color-toast-bg: #f2f2f2;
-  --color-toast-text: #111111;
-  --map-land: #161616;
-  --map-green: #1b231b;
-  --map-water: #16212a;
-  --map-road: #262626;
-  --map-block: #1f1f1f;
-  --map-label: #6e6e6e;
-  --shadow-soft: 0 4px 16px rgb(0 0 0 / 0.4), 0 1px 2px rgb(0 0 0 / 0.3);
+:root[data-theme="berkeley"] {
+  color-scheme: light;
+  /* Page: light neutral grays with white panels. Blue and gold are kept for the frame and a few marks. */
+  --color-bg: #f3f4f6;             /* page: cool light gray, so white inputs and panels separate from it */
+  --color-bg-subtle: #e7e9ed;      /* tracks, hovers, quiet sections */
+  --color-surface: #ffffff;        /* inputs, panels, popovers, the sliding highlight */
+  --color-border: #d5d9e0;         /* dividers */
+  --color-input-border: #7d8491;   /* input edges: 3.8:1 on white */
+  --color-toggle-off: #7d8491;     /* switch track when off */
+  --color-control-border: #a3a9b4; /* secondary buttons, pills, icon buttons: clearly outlined */
+  --color-text: #14171c;           /* 16.3:1 on the page */
+  --color-text-secondary: #3f4652; /* 8.6:1 on the page, 9.5:1 on white */
+  --color-accent: #fdb515;         /* California Gold marks: stars, unread dot on the navy frame */
+  --color-accent-strong: #fdb515;  /* primary buttons are gold */
+  --color-accent-hover: #f2a900;
+  --color-on-accent: #002676;      /* Berkeley Blue on gold: 7.7:1 */
+  --color-accent-tint: #fff3d3;    /* selected pills */
+  --color-accent-text: #1f4aa8;    /* links and accent text: 8.1:1 on white (gold can't be text here) */
+  --color-accent-line: #b07508;    /* selected pill border, focused input border (dark gold) */
+  --color-success: #1f7a4c;
+  --color-warning: #a8690f;
+  --color-danger: #b42318;
+  --color-on-danger: #ffffff;
+  --color-danger-text: #b42318;
+  --color-danger-tint: #fef3f2;
+  --color-blue: #002676;
+  --color-blue-mid: #3b7ea1;
+  --color-blue-tint: #e6ecf7;
+  --color-on-blue: #ffffff;
+  --color-blue-text: #002676;
+  --color-gold: #fdb515;
+  --color-on-gold: #002676;
+  --color-focus-ring: rgb(31 74 168 / 0.45);
+  --color-overlay: rgb(10 18 36 / 0.45);
+  --color-toast-bg: #002676;
+  --color-toast-text: #ffffff;
+  --color-raised: #ffffff;
+  --color-control: #002676;          /* switches on: navy track with a gold thumb */
+  --color-control-thumb-on: #fdb515;
+  --color-pin: #002676;              /* navy pins with gold icons; selected pin turns gold */
+  --color-pin-icon: #fdb515;
+  --color-brand-blue: #002676;
+  --color-on-blue-secondary: #c8d3ea;
+  --color-band-edge: transparent;
+  --color-location-halo: rgb(20 23 28 / 0.12);
+  --color-selection: rgb(253 181 21 / 0.4);
+  --btn-disabled-bg: #e2e4e9;
+  --btn-disabled-text: #5f6672;
+  --btn-disabled-opacity: 1;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233f4652' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --map-land: #f2f2ef;
+  --map-green: #e2ecdb;
+  --map-water: #d5e5f1;
+  --map-road: #ffffff;
+  --map-block: #e6e6e2;
+  --map-label: #8c8c86;
+  --shadow-soft: 0 4px 16px rgb(10 18 36 / 0.08), 0 1px 2px rgb(10 18 36 / 0.06);
+}
+:root[data-theme="berkeley"] :is(.sidebar, .topbar, .landing__header, .auth__header) {
+  /* The frame (sidebar, phone top bar and menu, landing and sign-in headers) is Berkeley Blue.
+  Components inside read these instead of the page values. */
+  --color-bg: #002676;
+  --color-bg-subtle: #002676;
+  --color-surface: #163f8f;        /* hover: white text 9.8:1 */
+  --color-border: #7f9bd4;         /* lines and outlines on the frame: 4.9:1 */
+  --color-control-border: #7f9bd4;
+  --color-nav-ind-bg: #ffffff;     /* the selected item is a white tab with navy text: 13.7:1 */
+  --color-nav-ind-edge: #ffffff;
+  --color-text: #ffffff;           /* 13.7:1 */
+  --color-text-secondary: #dbe3f3; /* 10.6:1 */
+  --color-accent-text: #fdb515;
+  --color-accent-hover: #ffc844;
+  --color-focus-ring: rgb(253 181 21 / 0.85);
+  --color-brand-blue: #3d6bc9;     /* the blue avatar, lifted so it shows on the frame */
+  --color-nav-mark: #fdb515;
+  --logo-tile: #fdb515;            /* the logo reverses on blue: navy C on a gold tile */
+  --logo-c: #002676;
+  color: var(--color-text);
+  background-color: #002676;
+}
+:root[data-theme="berkeley"] :is(.sidebar, .topbar) .nav-item {
+  /* Text color flips as the white highlight arrives, not before it */
+  transition: background-color var(--duration) var(--ease-out), color 120ms var(--ease-out) 90ms;
+}
+:root[data-theme="berkeley"] :is(.sidebar, .topbar) :is(.nav-item[aria-current="page"], .sidebar__account.active, .notif__button.is-open) {
+  /* Inside the white selected tab: navy text, dark secondary text */
+  --color-text: #002676;
+  --color-text-secondary: #3d4a66;
+  --color-surface: #ffffff;
+  --color-border: #ffffff;
+  --color-brand-blue: #002676;
+}
+:root[data-theme="berkeley"] :is(.sidebar, .topbar, .landing__header, .auth__header) .notif__panel {
+  /* Popovers opened from the frame (the notification panel) go back to page colors. */
+  --color-bg: #f3f4f6;
+  --color-bg-subtle: #e7e9ed;
+  --color-surface: #ffffff;
+  --color-border: #d5d9e0;
+  --color-control-border: #a3a9b4;
+  --color-text: #14171c;
+  --color-text-secondary: #3f4652;
+  --color-accent-text: #1f4aa8;
+  --color-accent-hover: #f2a900;
+  --color-focus-ring: rgb(31 74 168 / 0.45);
+  --color-brand-blue: #002676;
+  --color-nav-mark: transparent;
+  --logo-tile: #002676;
+  --logo-c: #fdb515;
+  color: var(--color-text);
 }
 
 /* 3. Base ------------------------------------------------------------------ */
@@ -225,7 +410,7 @@ textarea {
 }
 
 a {
-  color: var(--color-accent-strong);
+  color: var(--color-accent-text);
   text-decoration: none;
   text-underline-offset: 3px;
 }
@@ -384,6 +569,7 @@ p {
   color: var(--color-text);
   background: var(--color-surface);
   border-color: var(--color-border);
+  box-shadow: inset 3px 0 0 var(--color-nav-mark);
 }
 
 .sidebar__account {
@@ -539,7 +725,7 @@ p {
 
 .btn--secondary {
   background: var(--color-surface);
-  border-color: var(--color-border);
+  border-color: var(--color-control-border);
   color: var(--color-text);
 }
 
@@ -571,6 +757,13 @@ p {
   opacity: 0.4;
   cursor: not-allowed;
 }
+/* Berkeley sets these: half-faded gold over navy turns olive, so disabled buttons go quiet blue instead */
+.btn--primary:disabled,
+.btn--primary[aria-disabled="true"] {
+  background: var(--btn-disabled-bg, var(--color-accent-strong));
+  color: var(--btn-disabled-text, var(--color-on-accent));
+  opacity: var(--btn-disabled-opacity, 0.4);
+}
 
 .btn[aria-busy="true"] {
   cursor: progress;
@@ -583,7 +776,7 @@ p {
   width: var(--control-height);
   height: var(--control-height);
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
@@ -614,7 +807,7 @@ p {
   gap: 6px;
   min-height: var(--control-height-sm);
   padding: 0 14px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-text);
@@ -634,7 +827,7 @@ button.pill:hover {
 
 .pill[aria-pressed="true"] {
   background: var(--color-accent-tint);
-  border-color: var(--color-accent-strong);
+  border-color: var(--color-accent-line);
   color: var(--color-text); /* coral text on tint is only 4.1:1 */
 }
 
@@ -642,7 +835,7 @@ button.pill:hover {
   display: none;
   width: 14px;
   height: 14px;
-  color: var(--color-accent-strong);
+  color: var(--color-accent-text);
 }
 
 .pill[aria-pressed="true"] .pill__check {
@@ -677,7 +870,7 @@ button.pill:hover {
   width: 100%;
   min-height: var(--control-height);
   padding: 0 14px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
@@ -707,24 +900,24 @@ button.pill:hover {
 .input:hover,
 .select:hover,
 .textarea:hover {
-  border-color: color-mix(in srgb, var(--color-border), var(--color-text) 15%);
+  border-color: color-mix(in srgb, var(--color-input-border), var(--color-text) 15%);
 }
 
 .input:focus-visible,
 .select:focus-visible,
 .textarea:focus-visible {
-  border-color: var(--color-accent-strong);
+  border-color: var(--color-accent-text);
   box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .input[aria-invalid="true"],
 .select[aria-invalid="true"],
 .textarea[aria-invalid="true"] {
-  border-color: var(--color-accent-strong);
+  border-color: var(--color-danger-text);
 }
 
 .field__hint--error {
-  color: var(--color-accent-strong);
+  color: var(--color-danger-text);
 }
 
 .input:disabled,
@@ -737,7 +930,7 @@ button.pill:hover {
 .select {
   appearance: none;
   padding-right: 40px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6b6b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: var(--select-chevron);
   background-repeat: no-repeat;
   background-position: right 14px center;
 }
@@ -769,7 +962,7 @@ button.pill:hover {
   padding: var(--space-1);
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-pill);
   background: var(--color-bg-subtle);
   scrollbar-width: none;
@@ -840,7 +1033,7 @@ a.spot-row:hover .spot-row__name {
 }
 
 .spot-row[aria-current="true"] .spot-row__name {
-  color: var(--color-accent-strong);
+  color: var(--color-accent-text);
 }
 
 .spot-row__text {
@@ -1025,11 +1218,11 @@ a.spot-row:hover .spot-row__name {
 
 .vote-btn[aria-pressed="true"].vote-btn--up {
   background: var(--color-accent-tint);
-  color: var(--color-accent-strong);
+  color: var(--color-accent-text);
 }
 
 .post__votes.is-upvoted .post__score {
-  color: var(--color-accent-strong);
+  color: var(--color-accent-text);
 }
 
 @media (pointer: coarse) {
@@ -1114,7 +1307,7 @@ a.spot-row:hover .spot-row__name {
   height: 14px;
   border-radius: var(--radius-pill);
   background: var(--color-text);
-  box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 14px rgb(17 17 17 / 0.12);
+  box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 14px var(--color-location-halo);
 }
 
 /* Map controls (top right of the map) */
@@ -1195,7 +1388,7 @@ a.spot-row:hover .spot-row__name {
 }
 
 .composer:focus-within {
-  border-color: var(--color-accent-strong);
+  border-color: var(--color-accent-text);
   box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 

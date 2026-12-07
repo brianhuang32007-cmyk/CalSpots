@@ -9,6 +9,8 @@ import Home from './pages/Home.jsx';
 import PublicProfile from './pages/PublicProfile.jsx';
 import { GuidelinesPage, HelpPage, PrivacyPage, ShortcutsPage, TermsPage, WhatsNewPage } from './pages/InfoPages.jsx';
 import { ComingNext, DevInbox, NotFound } from './pages/Account.jsx';
+import Saved from './pages/Saved.jsx';
+import PostSpot from './pages/PostSpot.jsx';
 import SettingsLayout from './pages/settings/SettingsLayout.jsx';
 import ProfileSection from './pages/settings/ProfileSection.jsx';
 import AccountSection from './pages/settings/AccountSection.jsx';
@@ -63,11 +65,26 @@ export const router = createBrowserRouter(
       <Route path="/whats-new" element={<WhatsNewPage />} />
       <Route path="/shortcuts" element={<ShortcutsPage />} />
       <Route path="/search" element={signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>)} />
-      <Route path="/feed" element={signedIn(<ComingNext title="Feed">A place to ask where to study and share the spots you find.</ComingNext>)} />
-      <Route path="/post" element={signedIn(<ComingNext title="Post a spot">Add a study spot with its location, category and features.</ComingNext>)} />
+      <Route path="/discover" element={signedIn(<ComingNext title="Discover">New and popular study spots around campus, picked for you.</ComingNext>)} />
+      <Route path="/discussion" element={signedIn(<ComingNext title="Discussion">Ask where to study, trade tips on quiet spots, and answer other students’ questions.</ComingNext>)} />
+      <Route path="/friends" element={signedIn(<ComingNext title="Friends">Add friends, see where they like to study, and message them.</ComingNext>)} />
+      <Route path="/groups" element={signedIn(<ComingNext title="Groups">Study groups for your classes and clubs, with a shared list of spots.</ComingNext>)} />
+      <Route path="/saved" element={signedIn(<Saved />)} />
+      <Route path="/feed" element={<Navigate to="/discussion" replace />} />
+      <Route path="/post" element={signedIn(<PostSpot />)} />
       <Route path="/spots/:id" element={signedIn(<ComingNext title="Spot details">Each spot will get its own page with photos, notes and hours.</ComingNext>)} />
       {import.meta.env.DEV && <Route path="/dev/inbox" element={<DevInbox />} />}
       <Route path="*" element={<NotFound />} />
     </Route>
   )
 );
+
+// Every in-app page change cross-fades (View Transitions API) instead of swapping in one frame.
+// Links, redirects, navigate() and the keyboard shortcuts all go through router.navigate, so this
+// covers them all. Browsers without view transitions, and students who turn motion off, switch instantly.
+const plainNavigate = router.navigate.bind(router);
+const motionOff = () =>
+  document.documentElement.hasAttribute('data-reduce-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+router.navigate = (to, opts) =>
+  plainNavigate(to, typeof to === 'number' || motionOff() ? opts : { ...opts, viewTransition: opts?.viewTransition ?? true }); // links send viewTransition: undefined
+

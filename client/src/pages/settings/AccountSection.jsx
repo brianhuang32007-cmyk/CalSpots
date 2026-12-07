@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { BadgeCheck, Laptop, Monitor, Smartphone, Tablet } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { useToast } from '../../components/Toast.jsx';
-import { api } from '../../lib/api.js';
+import { api, cached } from '../../lib/api.js';
 import { checkPassword, passwordChecks } from '../../lib/rules.js';
 import { formatDate, formatDateTime, timeAgo } from '../../lib/format.js';
 import { PasswordChecklist, PasswordInput } from '../../components/Field.jsx';
@@ -85,7 +85,6 @@ function PasswordConfirmDialog({ title, children, confirmLabel, danger, onConfir
 export default function AccountSection() {
   const { user, updateUser, signOut } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
   const appearance = user.settings.appearance;
   useEffect(() => { document.title = 'Account · Settings · CalSpots'; }, []);
 
@@ -161,8 +160,9 @@ export default function AccountSection() {
   const [disable2fa, setDisable2fa] = useState(false);
 
   // ---- Sessions and sign-ins
-  const [sessions, setSessions] = useState({ status: 'loading', items: [] });
-  const [logins, setLogins] = useState({ status: 'loading', items: [] });
+  // Shows the last copy straight away when you come back, then refreshes.
+  const [sessions, setSessions] = useState(() => (cached('/me/sessions') ? { status: 'ready', items: cached('/me/sessions').sessions } : { status: 'loading', items: [] }));
+  const [logins, setLogins] = useState(() => (cached('/me/logins') ? { status: 'ready', items: cached('/me/logins').logins } : { status: 'loading', items: [] }));
   const loadSessions = useCallback(() => {
     api('/me/sessions').then((d) => setSessions({ status: 'ready', items: d.sessions })).catch((err) => setSessions({ status: 'error', items: [], error: err.message }));
   }, []);
@@ -175,7 +175,7 @@ export default function AccountSection() {
   const signOutSession = async (s) => {
     try {
       const d = await api(`/me/sessions/${s.id}`, { method: 'DELETE' });
-      if (d.current) { await signOut(); navigate('/', { replace: true }); return toast('You’re signed out.'); }
+      if (d.current) { await signOut(); return toast('You’re signed out.'); }
       toast(`Signed out ${s.device}`);
       loadSessions();
     } catch (err) {
@@ -199,7 +199,7 @@ export default function AccountSection() {
   // ---- Deactivate / delete
   const [deactivating, setDeactivating] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const leave = async (message) => { await signOut(); navigate('/', { replace: true }); toast(message); };
+  const leave = async (message) => { await signOut(); toast(message); }; // signing out sends the page home
   const others = sessions.items.filter((s) => !s.current).length;
 
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout.jsx';
 import { Field, PasswordChecklist, PasswordInput, TextInput } from '../components/Field.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -24,7 +24,6 @@ const STEP2 = ['firstName', 'lastName', 'birthday', 'acceptTerms'];
 export default function SignUp() {
   const { signUp } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [v, setV] = useState({
     email: '', username: '', password: '', confirm: '',
@@ -120,7 +119,6 @@ export default function SignUp() {
         acceptTerms: v.acceptTerms,
       });
       toast(`Welcome to CalSpots, ${user.firstName}. Here’s what’s near you.`);
-      navigate('/map', { replace: true });
     } catch (err) {
       const f = err.fields || {};
       setErrors(f);

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../lib/api.js';
+import { api, cached } from '../lib/api.js';
+import { useSlidingIndicator } from '../lib/useSlidingIndicator.js';
 import { CATEGORY_LABELS, featureSentence } from '../lib/spots.js';
 import { formatDate } from '../lib/format.js';
 import { EmptyState, ErrorState, SkeletonRows } from './States.jsx';
@@ -26,25 +27,38 @@ export default function ProfileTabs({ username, isSelf, tabs = { spots: true, re
     { id: 'saved', label: isSelf ? 'Saved Spots' : 'Saved' },
   ].filter((t) => tabs[t.id]);
   const [tab, setTab] = useState(list[0]?.id);
-  const [state, setState] = useState({ status: 'loading', items: [] });
+  const pathFor = (t) => `/users/${encodeURIComponent(username)}/${t}`;
+  // `shown` is the tab whose list is on screen. While another tab loads, the current list stays
+  // (dimmed) instead of flashing to a skeleton; a tab seen before shows its last copy at once.
+  const [state, setState] = useState(() => {
+    const hit = tab && cached(pathFor(tab));
+    return hit ? { status: 'ready', items: hit.items, shown: tab } : { status: 'loading', items: [], shown: null };
+  });
   const [attempt, setAttempt] = useState(0);
+  const tabsRef = useRef(null);
+  useSlidingIndicator(tabsRef, '.segmented__tab.is-active', [tab, list.length]);
 
   useEffect(() => {
     if (!tab) return undefined;
     const ctrl = new AbortController();
-    setState({ status: 'loading', items: [] });
-    api(`/users/${encodeURIComponent(username)}/${tab}`, { signal: ctrl.signal })
-      .then((d) => setState({ status: 'ready', items: d.items }))
-      .catch((err) => { if (err.name !== 'AbortError') setState({ status: 'error', items: [], error: err.message }); });
+    const path = `/users/${encodeURIComponent(username)}/${tab}`;
+    const hit = cached(path);
+    setState((s) => (hit ? { status: 'ready', items: hit.items, shown: tab } : { ...s, status: 'loading' }));
+    api(path, { signal: ctrl.signal })
+      .then((d) => setState({ status: 'ready', items: d.items, shown: tab }))
+      .catch((err) => { if (err.name !== 'AbortError') setState({ status: 'error', items: [], shown: tab, error: err.message }); });
     return () => ctrl.abort();
   }, [username, tab, attempt]);
 
   if (!list.length) return null;
-  const [title, body, action] = EMPTY[isSelf ? 'self' : 'other'][tab];
+  const shown = state.shown;
+  const switching = state.status === 'loading' && !!shown;
+  const ready = state.status === 'ready' || switching;
+  const [title, body, action] = shown ? EMPTY[isSelf ? 'self' : 'other'][shown] : [];
 
   return (
     <div className="profile-tabs">
-      <div className="segmented" role="tablist" aria-label="Profile lists">
+      <div className="segmented slide-ind slide-ind--pill" role="tablist" aria-label="Profile lists" ref={tabsRef}>
         {list.map((t) => (
           <span key={t.id}>
             <button type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="profile-tabpanel" className={`segmented__tab ${tab === t.id ? 'is-active' : ''}`} onClick={() => setTab(t.id)}>
@@ -53,24 +67,24 @@ export default function ProfileTabs({ username, isSelf, tabs = { spots: true, re
           </span>
         ))}
       </div>
-      <div id="profile-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {state.status === 'loading' && <SkeletonRows count={2} />}
+      <div id="profile-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} aria-busy={state.status === 'loading'} className={`profile-tabs__panel ${switching ? 'is-switching' : ''}`}>
+        {state.status === 'loading' && !shown && <SkeletonRows count={2} />}
         {state.status === 'error' && <ErrorState title="That list didn’t load" onRetry={() => setAttempt((n) => n + 1)}>{state.error}</ErrorState>}
-        {state.status === 'ready' && !state.items.length && (
-          <EmptyState title={title} action={action && <Link to={action.to} className="btn btn--secondary">{action.label}</Link>}>{body}</EmptyState>
+        {ready && !state.items.length && (
+          <EmptyState key={`empty-${shown}`} title={title} action={action && <Link to={action.to} className="btn btn--secondary">{action.label}</Link>}>{body}</EmptyState>
         )}
-        {state.status === 'ready' && state.items.length > 0 && (
-          <ul className="spot-list profile-tabs__list">
+        {ready && state.items.length > 0 && (
+          <ul className="spot-list profile-tabs__list" key={shown}>
             {state.items.map((it) => (
               <li key={it.id} className="spot-row">
                 <span className="spot-row__text">
-                  <span className="spot-row__name truncate">{tab === 'reviews' ? it.spot.name : it.name}</span>
+                  <span className="spot-row__name truncate">{shown === 'reviews' ? it.spot.name : it.name}</span>
                   <span className="spot-row__meta truncate">
-                    {tab === 'reviews'
+                    {shown === 'reviews'
                       ? [`${it.rating} of 5`, it.anonymous ? 'Posted anonymously' : null, formatDate(it.createdAt, appearance)].filter(Boolean).join(' · ')
                       : [CATEGORY_LABELS[it.category], featureSentence(it.features)].filter(Boolean).join(' · ')}
                   </span>
-                  {tab === 'reviews' && it.text && <span className="spot-row__features clamp-2">{it.text}</span>}
+                  {shown === 'reviews' && it.text && <span className="spot-row__features clamp-2">{it.text}</span>}
                 </span>
               </li>
             ))}

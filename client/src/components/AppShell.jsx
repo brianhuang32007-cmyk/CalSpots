@@ -1,14 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ChevronRight, Map as MapIcon, Menu, MessageSquare, Plus, Search, X } from 'lucide-react';
+import { Bookmark, ChevronRight, Compass, Map as MapIcon, Menu, MessagesSquare, Plus, Search, Users, UsersRound, X } from 'lucide-react';
+import NotificationBell from './NotificationBell.jsx';
 import Logo from './Logo.jsx';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { settingsHome } from '../lib/nav.js';
+import { useSlidingIndicator } from '../lib/useSlidingIndicator.js';
 
+// Three groups, split by a small gap: find spots, people, your own.
 const NAV = [
+  { to: '/discover', label: 'Discover', icon: Compass },
   { to: '/map', label: 'Map', icon: MapIcon },
   { to: '/search', label: 'Search', icon: Search },
-  { to: '/feed', label: 'Feed', icon: MessageSquare },
+  { to: '/discussion', label: 'Discussion', icon: MessagesSquare, gap: true },
+  { to: '/friends', label: 'Friends', icon: Users },
+  { to: '/groups', label: 'Groups', icon: UsersRound },
+  { to: '/saved', label: 'Saved', icon: Bookmark, gap: true },
 ];
 
 export const initials = (u) => `${u.firstName[0] ?? ''}${u.lastName[0] ?? ''}`;
@@ -19,39 +27,45 @@ export default function AppShell({ children, flush = false }) {
   const location = useLocation();
 
   useEffect(() => setOpen(false), [location.pathname]);
+  const navRef = useRef(null);
+  useSlidingIndicator(navRef, '.nav-item[aria-current="page"]', [location.pathname, open], 'sidebar');
 
   return (
     <div className="app">
       <header className="topbar">
-        <Logo to="/map" />
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          aria-expanded={open}
-          aria-controls="sidebar"
-          onClick={() => setOpen((o) => !o)}
-        >
-          {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-        </button>
+        <Logo to="/map" size={30} className="topbar__logo" />
+        <div className="topbar__actions">
+          {user && <NotificationBell variant="icon" onOpen={() => setOpen(false)} />}
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            aria-controls="sidebar"
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
+        </div>
       </header>
 
       <aside id="sidebar" className={`sidebar ${open ? 'is-open' : ''}`} aria-label="Main">
-        <Logo to="/map" className="sidebar__logo" />
+        <Logo to="/map" size={36} className="sidebar__logo" />
         <Link to="/post" className="btn btn--primary btn--block sidebar__action">
           <Plus aria-hidden="true" />
           Post a spot
         </Link>
-        <nav className="stack-1">
-          {NAV.map(({ to, label, icon: Icon }) => (
-            <NavLink key={to} to={to} className="nav-item">
+        <nav className="stack-1 slide-ind slide-ind--nav" ref={navRef}>
+          {NAV.map(({ to, label, icon: Icon, gap }) => (
+            <NavLink key={to} to={to} className={`nav-item ${gap ? 'nav-item--gap' : ''}`}>
               <Icon aria-hidden="true" />
               {label}
             </NavLink>
           ))}
         </nav>
+        {user && <NotificationBell />}
         {user && (
-          <NavLink to="/settings" className="sidebar__account" aria-label={`Profile and settings for ${user.firstName} ${user.lastName}`}>
+          <NavLink to={settingsHome()} className={({ isActive }) => `sidebar__account ${isActive || location.pathname.startsWith('/settings') ? 'active' : ''}`} aria-label={`Profile and settings for ${user.firstName} ${user.lastName}`}>
             <Avatar person={user} size={32} />
             <span className="stack-0" aria-hidden="true">
               <span className="label-13 truncate">{user.displayName || `${user.firstName} ${user.lastName}`}</span>

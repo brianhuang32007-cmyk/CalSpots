@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from './api.js';
+import { api, cached } from './api.js';
 
 export const DOE_LIBRARY = { lat: 37.87228, lng: -122.25925 };
 
@@ -53,15 +53,18 @@ export function relativeDay(iso) {
 
 /** Loads all spots once. status: 'loading' | 'ready' | 'error'. */
 export function useSpots() {
-  const [state, setState] = useState({ status: 'loading', spots: [], error: '' });
+  // Coming back to a page shows the last list right away while a fresh copy loads.
+  const [state, setState] = useState(() =>
+    cached('/spots') ? { status: 'ready', spots: cached('/spots').spots, error: '' } : { status: 'loading', spots: [], error: '' }
+  );
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
-    setState((s) => ({ ...s, status: 'loading' }));
+    if (!cached('/spots')) setState((s) => ({ ...s, status: 'loading' }));
     api('/spots', { signal: ctrl.signal })
       .then((d) => setState({ status: 'ready', spots: d.spots, error: '' }))
       .catch((err) => {
-        if (err.name !== 'AbortError') setState({ status: 'error', spots: [], error: err.message });
+        if (err.name !== 'AbortError' && !cached('/spots')) setState({ status: 'error', spots: [], error: err.message });
       });
     return () => ctrl.abort();
   }, [attempt]);

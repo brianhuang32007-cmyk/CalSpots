@@ -7,7 +7,7 @@ const SAMPLE = '2026-12-06T21:30:00';
 function ThemePicker({ value, onChange }) {
   const options = [
     { value: 'light', label: 'Light' },
-    { value: 'dark', label: 'Dark' },
+    { value: 'berkeley', label: 'Berkeley' },
     { value: 'system', label: 'Match system' },
   ];
   return (
@@ -35,7 +35,7 @@ export default function AppearanceSection() {
       <SectionHeader title="Appearance">How CalSpots looks on this account, on every device.</SectionHeader>
 
       <SettingGroup title="Display">
-        <SettingRow label="Theme" labelId="lbl-theme" stack>
+        <SettingRow label="Theme" labelId="lbl-theme" description="Match system uses Berkeley when your device is set to dark." stack>
           <ThemePicker value={a.theme} onChange={(v) => save({ theme: v })} />
         </SettingRow>
         <SettingRow label="Text size" labelId="lbl-text">
