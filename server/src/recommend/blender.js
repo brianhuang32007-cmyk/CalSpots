@@ -49,7 +49,7 @@ export function buildCollection(def, ranked, params = BLEND) {
       title: def.title,
       description: def.description,
       filters: def.filters,
-      spots: chosen.map((c) => ({ id: c.id, name: c.spot.name, photo: c.hyd?.photo ?? null })),
+      spots: chosen.map((c) => ({ id: c.id, name: c.spot.name, category: c.spot.category, photo: c.hyd?.photo ?? null })),
     },
   };
 }
@@ -84,7 +84,7 @@ export function buildFriendActivity(query, params = BLEND) {
       activity: {
         kind: a.kind,
         user: publicUser(u.user, u.settings),
-        spot: { id: a.spotId, name: spot.name, photo: spot.photos?.[0] ? publicPhoto(spot.photos[0]) : null },
+        spot: { id: a.spotId, name: spot.name, category: spot.category, photo: spot.photos?.[0] ? publicPhoto(spot.photos[0]) : null },
         rating: a.rating,
         text: a.text,
         at: a.at.toISOString(),
@@ -132,8 +132,9 @@ export function nextSession(meets, now) {
  * nearest to them (or the soonest one) is shown with isMember: false so the card can say so.
  */
 export async function buildGroupSession(query, params = BLEND) {
-  const groups = (query.groups?.all || []).filter((g) => eligibleSpot(query, idOf(g.spot)));
   const mineIds = new Set((query.groups?.mine || []).map(idOf));
+  // Private groups are only ever shown to their own members.
+  const groups = (query.groups?.all || []).filter((g) => eligibleSpot(query, idOf(g.spot)) && (mineIds.has(idOf(g)) || g.visibility !== 'private'));
   const withNext = groups.map((g) => ({ g, next: nextSession(g.meets, query.now) })).filter((x) => x.next);
   const mine = withNext.filter((x) => mineIds.has(idOf(x.g))).sort((a, b) => a.next.startsAt - b.next.startsAt);
   let pick = mine[0];

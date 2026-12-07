@@ -11,6 +11,8 @@ import { GuidelinesPage, HelpPage, PrivacyPage, ShortcutsPage, TermsPage, WhatsN
 import { ComingNext, DevInbox, NotFound } from './pages/Account.jsx';
 import Saved from './pages/Saved.jsx';
 import PostSpot from './pages/PostSpot.jsx';
+import Discover from './pages/Discover.jsx';
+import SpotDetails from './pages/SpotDetails.jsx';
 import SettingsLayout from './pages/settings/SettingsLayout.jsx';
 import ProfileSection from './pages/settings/ProfileSection.jsx';
 import AccountSection from './pages/settings/AccountSection.jsx';
@@ -65,14 +67,14 @@ export const router = createBrowserRouter(
       <Route path="/whats-new" element={<WhatsNewPage />} />
       <Route path="/shortcuts" element={<ShortcutsPage />} />
       <Route path="/search" element={signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>)} />
-      <Route path="/discover" element={signedIn(<ComingNext title="Discover">New and popular study spots around campus, picked for you.</ComingNext>)} />
+      <Route path="/discover" element={signedIn(<Discover />)} />
       <Route path="/discussion" element={signedIn(<ComingNext title="Discussion">Ask where to study, trade tips on quiet spots, and answer other students’ questions.</ComingNext>)} />
       <Route path="/friends" element={signedIn(<ComingNext title="Friends">Add friends, see where they like to study, and message them.</ComingNext>)} />
       <Route path="/groups" element={signedIn(<ComingNext title="Groups">Study groups for your classes and clubs, with a shared list of spots.</ComingNext>)} />
       <Route path="/saved" element={signedIn(<Saved />)} />
       <Route path="/feed" element={<Navigate to="/discussion" replace />} />
       <Route path="/post" element={signedIn(<PostSpot />)} />
-      <Route path="/spots/:id" element={signedIn(<ComingNext title="Spot details">Each spot will get its own page with photos, notes and hours.</ComingNext>)} />
+      <Route path="/spots/:id" element={signedIn(<SpotDetails />)} />
       {import.meta.env.DEV && <Route path="/dev/inbox" element={<DevInbox />} />}
       <Route path="*" element={<NotFound />} />
     </Route>

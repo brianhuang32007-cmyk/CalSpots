@@ -1,0 +1,537 @@
+/* Discover (masonry feed) and Spot details. Tokens and shared components live in calspots.css. */
+
+/* ---------------------------------------------------------------- Page */
+.discover__head {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
+}
+
+.discover__controls {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  min-width: 0;
+}
+
+.discover__search { max-width: 560px; }
+
+.dchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dchips .pill:disabled { cursor: progress; }
+.dchip-extra .dchip-extra__x { width: 14px; height: 14px; color: var(--color-text-secondary); }
+.pill .pill__spin { width: 14px; height: 14px; color: var(--color-text-secondary); }
+
+.dnote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  max-width: 640px;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--color-text-secondary);
+}
+.dnote__x {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font-size: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.dnote__x:hover { text-decoration: underline; }
+
+.discover__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  min-width: 0;
+}
+.discover__summary .label-13 { min-width: 0; overflow-wrap: anywhere; }
+
+.discover__grid { transition: opacity var(--duration) var(--ease-out); }
+.discover__grid.is-stale { opacity: 0.5; }
+
+.discover__foot {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+.discover__end {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  font-size: calc(14px * var(--text-scale, 1));
+  color: var(--color-text-secondary);
+}
+.discover__sentinel { height: 1px; }
+
+/* New-student prompt: one quiet panel above the feed */
+.tprompt {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.tprompt__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.tprompt__title {
+  font-size: calc(20px * var(--text-scale, 1));
+  line-height: 1.3;
+}
+.tprompt__close { flex: none; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 0; border-color: transparent; background: transparent; }
+
+/* ---------------------------------------------------------------- Masonry */
+.masonry { position: relative; }
+.masonry__item { position: absolute; top: 0; left: 0; }
+
+.masonry-skeleton { display: flex; align-items: flex-start; min-height: 200px; }
+.masonry-skeleton__col { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.masonry-skeleton__card { display: grid; gap: var(--space-2); }
+.skeleton.masonry-skeleton__photo { width: 100%; height: auto; border-radius: var(--radius-md); }
+
+/* ---------------------------------------------------------------- Photo */
+.sphoto {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-bg-subtle);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.sphoto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 260ms var(--ease-out), filter var(--duration) var(--ease-out);
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.sphoto.is-loaded img { opacity: 1; }
+.sphoto__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-secondary);
+  opacity: 0.55;
+}
+.sphoto__credit {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  z-index: 2;
+  max-width: calc(100% - 12px);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: rgb(0 0 0 / 0.62); /* white text stays readable on any photo (5.7:1 over white) */
+  color: #ffffff;
+  font-size: calc(10.5px * var(--text-scale, 1));
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+a.sphoto__credit:hover { text-decoration: underline; color: #ffffff; }
+.sphoto__credit:focus-visible { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgb(0 0 0 / 0.62); }
+
+/* ---------------------------------------------------------------- Spot card (no frame: photo + text) */
+.dcard { position: relative; display: flex; flex-direction: column; }
+.dcard__media {
+  order: -1; /* shown first, though the name comes first for Tab and screen readers */
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: box-shadow var(--duration) var(--ease-out);
+}
+.dcard__link {
+  color: var(--color-text);
+  text-decoration: none;
+  -webkit-touch-callout: none;
+}
+.dcard__link::after { /* the whole card opens the spot */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius-md);
+}
+.dcard__link:focus-visible { box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+.dcard:has(.dcard__link:focus-visible) .dcard__media { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.dcard:hover .dcard__link { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) {
+  .dcard:hover .sphoto.is-loaded img { filter: brightness(0.93); }
+}
+
+.dcard__actions {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  left: var(--space-2);
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.dbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-soft);
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none; /* hidden buttons never catch a tap meant for the card */
+  transition: opacity var(--duration) var(--ease-out), background-color var(--duration) var(--ease-out), transform var(--duration) var(--ease-out);
+}
+.dbtn svg { width: 16px; height: 16px; flex: none; }
+.dbtn--icon { width: var(--control-height-sm); padding: 0; }
+.dbtn:hover { background: var(--color-bg-subtle); }
+/* A solid ring: the soft one would vanish over a busy photo */
+.dbtn:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; box-shadow: var(--shadow-soft); }
+.dbtn:active { transform: scale(0.96); transition-duration: 60ms; }
+.is-saved .dbtn--save svg { color: var(--color-accent-text); }
+
+/* Shown on hover (mouse), on keyboard focus anywhere in the card, after a long press, or when saved */
+@media (hover: hover) {
+  .dcard:hover .dbtn { opacity: 1; pointer-events: auto; }
+}
+.dcard:focus-within .dbtn,
+.dcard.is-revealed .dbtn,
+.dcard.is-saved .dbtn--save { opacity: 1; pointer-events: auto; }
+
+.dcard__body {
+  display: grid;
+  gap: 3px;
+  padding: 10px 2px 2px;
+  min-width: 0;
+}
+.dcard__name {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dcard__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--color-text-secondary);
+  min-width: 0;
+}
+.drating { color: var(--color-text); font-size: inherit; }
+/* "4.7 · 83 · Café · 0.4 mi": a quiet dot between the rating and the place */
+:is(.dcard__meta, .sd__meta) > * + *::before {
+  content: "·";
+  margin-right: var(--space-2);
+  color: var(--color-text-secondary);
+}
+.drating svg { width: 13px; height: 13px; }
+.dmeta-quiet { color: var(--color-text-secondary); }
+.dcard__place { min-width: 0; overflow-wrap: anywhere; }
+.dstatus { font-size: calc(13px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.dstatus.is-open { color: var(--color-success); }
+.dtags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 3px 0 1px;
+  padding: 0;
+  list-style: none;
+}
+.dtag {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: calc(12px * var(--text-scale, 1));
+  line-height: 20px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.dcard__reason {
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* A card the student hid: collapsed, with Undo */
+.dcard-hidden {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- Mixed-in cards: framed, quiet */
+.fcard {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  min-width: 0;
+  transition: border-color var(--duration) var(--ease-out), background-color var(--duration) var(--ease-out);
+}
+.fcard:hover { border-color: var(--color-control-border); }
+.fcard:has(.fcard__link:focus-visible) { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+
+button.fcard { font: inherit; cursor: pointer; }
+.fcard--collection { background: var(--color-bg-subtle); }
+.fcard--collection:active { transform: scale(0.98); transition-duration: 60ms; }
+
+.fcard__body { display: grid; gap: var(--space-1); min-width: 0; }
+.fcard__kicker {
+  font-size: calc(11px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-blue-text);
+}
+.fcard__title {
+  font-family: var(--font-display);
+  font-size: calc(18px * var(--text-scale, 1));
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.fcard__text { font-size: calc(14px * var(--text-scale, 1)); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.fcard__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: var(--weight-semibold);
+  color: var(--color-accent-text);
+}
+.fcard__cta svg { width: 14px; height: 14px; transition: transform var(--duration) var(--ease-out); }
+.fcard--collection:hover .fcard__cta svg { transform: translateX(2px); }
+
+.fmosaic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.fmosaic--1 { grid-template-columns: minmax(0, 1fr); }
+.fmosaic--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fmosaic .sphoto { box-shadow: none; }
+
+.fcard__link { color: var(--color-text); font-weight: var(--weight-medium); }
+.fcard__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--radius-md); }
+.fcard__link:focus-visible { box-shadow: none; }
+.fcard:hover .fcard__link { text-decoration: underline; text-underline-offset: 3px; }
+.fcard__title .fcard__link { font-weight: inherit; }
+
+.fcard__head { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.fcard__line { font-size: calc(14px * var(--text-scale, 1)); line-height: 1.4; overflow-wrap: anywhere; min-width: 0; }
+.fcard__quote {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--color-border);
+  font-size: calc(14px * var(--text-scale, 1));
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.fcard__thumb { border-radius: var(--radius-sm); }
+.fcard__foot { font-size: calc(12px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.fcard__members { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.avstack { display: inline-flex; }
+.avstack .av { box-shadow: 0 0 0 2px var(--color-surface); }
+.avstack .av + .av { margin-left: -4px; }
+
+/* ---------------------------------------------------------------- Spot details */
+.sd { display: grid; gap: var(--space-6); }
+.sd__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: var(--control-height);
+  margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-3));
+  color: var(--color-text-secondary);
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+}
+.sd__back svg { width: 16px; height: 16px; }
+.sd__back:hover { color: var(--color-text); }
+
+.sd__figure { display: grid; gap: var(--space-2); margin: 0; min-width: 0; }
+.sd__photo {
+  width: min(100%, calc(62vh / var(--r, 0.66)));
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.skeleton.sd__photo-skel { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: var(--radius-md); }
+.sd__credit {
+  display: grid;
+  gap: 2px;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.sd__similar { color: var(--color-text); }
+.sd__strip {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1);
+  margin-inline: calc(-1 * var(--space-1));
+  list-style: none;
+  overflow-x: auto;
+}
+.sd__thumb {
+  display: block;
+  width: 76px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+}
+.sd__thumb[aria-current="true"] { border-color: var(--color-text); }
+
+.sd__head { display: grid; gap: var(--space-2); }
+.sd__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: calc(14px * var(--text-scale, 1));
+  color: var(--color-text-secondary);
+}
+.sd__meta .drating svg { width: 14px; height: 14px; }
+.sd__hours { font-size: calc(14px * var(--text-scale, 1)); overflow-wrap: anywhere; }
+.sd__hours .dstatus { font-size: inherit; font-weight: var(--weight-medium); }
+.sd__actions { gap: var(--space-2); }
+
+.sd__facts { display: grid; margin: 0; }
+.sd__facts > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+.sd__facts > div:last-child { border-bottom: 1px solid var(--color-border); }
+.sd__facts dt { font-size: calc(13px * var(--text-scale, 1)); font-weight: var(--weight-medium); color: var(--color-text-secondary); padding-top: 2px; }
+.sd__facts dd { margin: 0; font-size: calc(14px * var(--text-scale, 1)); }
+
+.sd__reviews { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.sd__count { font-family: var(--font-body); font-size: calc(16px * var(--text-scale, 1)); margin-left: var(--space-1); }
+.sd__review-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-border); }
+.sd__review-body { min-width: 0; }
+.sd__review-head { gap: var(--space-1) var(--space-3); font-size: calc(14px * var(--text-scale, 1)); }
+.sd__reviewer { color: var(--color-text); }
+
+/* ---------------------------------------------------------------- Small screens */
+@media (pointer: coarse) {
+  .dbtn { min-height: var(--control-height); }
+  .dbtn--icon { width: var(--control-height); }
+}
+
+@media (max-width: 768px) {
+  /* Chips scroll sideways in one line instead of wrapping into a tall block */
+  .dchips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--space-4));
+    padding: var(--space-1) var(--space-4);
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .dchips::-webkit-scrollbar { display: none; }
+  .dchips .pill { flex: none; }
+  .discover__search { max-width: none; }
+  .tprompt { gap: var(--space-3); padding: var(--space-4); margin-bottom: var(--space-6); }
+  .tprompt__title { font-size: calc(18px * var(--text-scale, 1)); }
+  /* Spot types scroll sideways too, so the prompt doesn't fill the first screen */
+  .tprompt .pill-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--space-4));
+    padding: var(--space-1) var(--space-4);
+    scrollbar-width: none;
+  }
+  .tprompt .pill-group::-webkit-scrollbar { display: none; }
+  .tprompt .pill { flex: none; }
+  .sd__facts > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+}
+
+@media (max-width: 560px) {
+  .dcard__body { padding-top: var(--space-2); }
+  .dcard__name { font-size: calc(14px * var(--text-scale, 1)); }
+  .dcard__meta, .dstatus, .dcard__reason { font-size: calc(12px * var(--text-scale, 1)); }
+  .dtag { font-size: calc(11px * var(--text-scale, 1)); padding: 0 6px; }
+  .fcard { padding: var(--space-3); }
+  .fcard__title { font-size: calc(16px * var(--text-scale, 1)); }
+  .dbtn--save { padding: 0 10px; }
+}
+
+@media (max-width: 375px) {
+  .dchips { margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sphoto img { transition: none; }
+}
+html[data-reduce-motion] .sphoto img { transition: none; }
+
+@media (forced-colors: active) {
+  .dcard:has(.dcard__link:focus-visible) .dcard__media,
+  .fcard:has(.fcard__link:focus-visible) { outline: 2px solid CanvasText; }
+  .dbtn { border-color: ButtonText; }
+}

@@ -650,3 +650,20 @@ describe('forYou end to end', () => {
     expect((await forYou({ viewerId: world.libby._id })).debug).toBeUndefined();
   });
 });
+
+describe('group session card privacy', () => {
+  it('never shows a private group to someone outside it', async () => {
+    const { buildGroupSession } = await import('../src/recommend/blender.js');
+    const spot = { _id: new mongoose.Types.ObjectId(), name: 'Soda Hall', location: { coordinates: [-122.2587, 37.8756] } };
+    const viewer = { id: String(new mongoose.Types.ObjectId()) };
+    const meets = [{ day: 2, time: '19:00', minutes: 120 }];
+    const group = (visibility) => ({ _id: new mongoose.Types.ObjectId(), name: `${visibility} group`, spot: spot._id, members: [], meets, visibility });
+    const base = { viewer, now: new Date('2026-12-07T12:00:00-08:00'), blockedIds: new Set(), spotsById: new Map([[String(spot._id), spot]]), history: { hidden: new Set(), hiddenLater: new Set() }, location: null };
+    const priv = group('private');
+    expect(await buildGroupSession({ ...base, groups: { all: [priv], mine: [] } })).toBeNull();
+    const card = await buildGroupSession({ ...base, groups: { all: [priv], mine: [priv] } });
+    expect(card.session).toMatchObject({ name: 'private group', isMember: true });
+    const pub = group('public');
+    expect((await buildGroupSession({ ...base, groups: { all: [priv, pub], mine: [] } })).session).toMatchObject({ name: 'public group', isMember: false });
+  });
+});
