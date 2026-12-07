@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const CATEGORIES = ['library', 'cafe', 'outdoor', 'classroom', 'lounge'];
+export const CATEGORIES = ['library', 'cafe', 'tea', 'lounge', 'outdoor', 'student_center', 'coworking', 'classroom'];
 export const FEATURES = ['quiet', 'outlets', 'wifi', 'group', 'late'];
 
 const spotSchema = new mongoose.Schema(
@@ -14,6 +14,7 @@ const spotSchema = new mongoose.Schema(
     },
     hours: { type: String, default: '' },
     note: { type: String, default: '' },
+    source: { type: String, enum: ['seed', 'student'], default: 'student' },
     avgRating: { type: Number, default: 0 },
     ratingCount: { type: Number, default: 0 },
   },

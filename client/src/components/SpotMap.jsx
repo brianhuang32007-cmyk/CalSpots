@@ -5,6 +5,7 @@ import { LocateFixed, Minus, Plus } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import { useResolvedTheme } from '../lib/theme.js';
 import { CATEGORY_LABELS } from '../lib/spots.js';
+import { categoryIconSvg } from '../lib/categoryIcons.jsx';
 
 // OpenStreetMap's standard map tiles (full color; inverted for dark mode in app.css).
 // Pins come from our own /api/spots.
@@ -12,19 +13,10 @@ const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 export const CAMPUS_CENTER = { lat: 37.8722, lng: -122.2578 };
 
-// Lucide icons (same set as the rest of the UI), one per kind of spot.
-const ICON_PATHS = {
-  library: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
-  cafe: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
-  outdoor: '<path d="M8 19a4 4 0 0 1-2.24-7.32A3.5 3.5 0 0 1 9 6.03V6a3 3 0 1 1 6 0v.04a3.5 3.5 0 0 1 3.24 5.65A4 4 0 0 1 16 19Z"/><path d="M12 19v3"/>',
-  lounge: '<path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M5 18v2"/><path d="M19 18v2"/>',
-};
-ICON_PATHS.classroom = ICON_PATHS.lounge;
-
 const pinIcon = (category, selected) =>
   L.divIcon({
     className: 'pin-icon',
-    html: `<span class="pin pin--icon${selected ? ' is-selected' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[category] || ICON_PATHS.library}</svg></span>`,
+    html: `<span class="pin pin--icon${selected ? ' is-selected' : ''}">${categoryIconSvg(category)}</span>`,
     iconSize: null,
   });
 

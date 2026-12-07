@@ -14,10 +14,16 @@ export const FEATURE_LABELS = {
 export const CATEGORY_LABELS = {
   library: 'Library',
   cafe: 'Café',
+  tea: 'Tea & boba',
+  lounge: 'Study lounge',
   outdoor: 'Outdoor',
-  classroom: 'Classroom',
-  lounge: 'Lounge',
+  student_center: 'Student center',
+  coworking: 'Coworking',
+  classroom: 'Study lounge',
 };
+
+/** Display order for category filters and the map legend. */
+export const CATEGORY_ORDER = ['library', 'cafe', 'tea', 'lounge', 'outdoor', 'student_center', 'coworking'];
 
 export function milesBetween(a, b) {
   const R = 3958.8;

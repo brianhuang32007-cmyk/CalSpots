@@ -78,6 +78,9 @@ Roles: Berkeley Blue is the brand (who we are), coral is the action (what to cli
 ### Components
 Button (primary coral pill, secondary white with border; default, hover, focus ring, disabled at 40%), filter pill (selected = tint fill, coral border, check icon, text stays near-black), input (default, focus, error), segmented control, spot row (plain row with divider, name truncates), map pin (round Berkeley Blue marker with an icon for the kind of spot: book, cup, tree or armchair; selected = coral; no ratings shown), avatar (initials on tint), toast (near-black), empty state (left-aligned title, one line, one action).
 
+### Spot categories
+Seven kinds of spot, each with one Lucide icon (shared by map pins and the landing legend, `client/src/lib/categoryIcons.jsx`): Library (book-open), Café (coffee), Tea & boba (cup-soda), Study lounge (armchair), Outdoor (tree-deciduous), Student center (building-complex), Coworking (laptop).
+
 ### Icons
 Lucide, 1.5–2px stroke, 14–18px. Used in nav, map controls and a few actions, never next to every label.
 

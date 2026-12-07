@@ -471,3 +471,36 @@
 }
 .pin.pin--icon.is-selected { color: var(--color-on-accent); }
 .pin.pin--icon.is-selected svg { color: inherit; }
+
+/* Landing map legend: one chip per kind of spot; pressing hides or shows it on the map */
+.map-legend { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-height-sm);
+  padding: 0 10px 0 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease-out), opacity var(--duration) var(--ease-out);
+}
+.legend-chip:hover { background: var(--color-bg-subtle); }
+.legend-chip__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-blue);
+  color: #ffffff;
+}
+.legend-chip__icon svg { flex: none; max-width: none; }
+.legend-chip__count { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.legend-chip[aria-pressed='false'] { color: var(--color-text-secondary); }
+.legend-chip[aria-pressed='false'] .legend-chip__icon { background: var(--color-border); color: var(--color-text-secondary); }
+@media (pointer: coarse) { .legend-chip { min-height: var(--control-height); } }

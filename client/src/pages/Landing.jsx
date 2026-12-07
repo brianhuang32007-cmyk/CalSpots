@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Campanile from '../components/Campanile.jsx';
 import SpotMap from '../components/SpotMap.jsx';
-import { CATEGORY_LABELS, featureSentence, relativeDay, useSpots } from '../lib/spots.js';
+import { CATEGORY_LABELS, CATEGORY_ORDER, featureSentence, relativeDay, useSpots } from '../lib/spots.js';
+import { CategoryIcon } from '../lib/categoryIcons.jsx';
 
 const STEPS = [
   ['Check the map before you walk over', 'Every spot shows what kind of place it is, what it has and where it is.'],
@@ -62,6 +63,13 @@ function Photo({ photo, className = '' }) {
 export default function Landing() {
   const { status, spots } = useSpots();
   const [selectedId, setSelectedId] = useState(null);
+  const [hidden, setHidden] = useState(() => new Set());
+  const counts = useMemo(() => spots.reduce((acc, s) => ({ ...acc, [s.category]: (acc[s.category] || 0) + 1 }), {}), [spots]);
+  const visibleSpots = useMemo(() => spots.filter((s) => !hidden.has(s.category)), [spots, hidden]);
+  const toggleCategory = (c) => {
+    setSelectedId(null);
+    setHidden((h) => { const next = new Set(h); next.has(c) ? next.delete(c) : next.add(c); return next; });
+  };
   useEffect(() => { document.title = 'CalSpots · Study spots at UC Berkeley'; }, []);
 
   const recent = spots.slice(0, 4);
@@ -103,7 +111,7 @@ export default function Landing() {
           <div className="landing__map">
             <div className="landing__preview card">
               <SpotMap
-                spots={status === 'ready' ? spots : []}
+                spots={status === 'ready' ? visibleSpots : []}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
                 renderPreview={preview}
@@ -111,7 +119,18 @@ export default function Landing() {
                 center={{ lat: 37.8727, lng: -122.2597 }}
               />
             </div>
-            <p className="label-12 secondary">Drag to move around campus, pinch or use + and − to zoom, and tap a pin to see the spot.</p>
+            {status === 'ready' && (
+              <div className="map-legend" role="group" aria-label="Kinds of spots shown on the map">
+                {CATEGORY_ORDER.filter((c) => counts[c]).map((c) => (
+                  <button key={c} type="button" className="legend-chip" aria-pressed={!hidden.has(c)} onClick={() => toggleCategory(c)}>
+                    <span className="legend-chip__icon"><CategoryIcon category={c} size={13} /></span>
+                    {CATEGORY_LABELS[c]}
+                    <span className="legend-chip__count">{counts[c]}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="label-12 secondary">{spots.length ? `${spots.length} spots so far. ` : ''}Drag to move around campus, pinch or use + and − to zoom, and tap a pin to see the spot. Tap a category to hide or show it.</p>
           </div>
         </section>
 
