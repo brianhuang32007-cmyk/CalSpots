@@ -179,7 +179,7 @@ export const TableMember = model('TableMember', tableMemberSchema);
 export const MOD_ACTIONS = [
   'remove', 'restore', 'pin', 'unpin', 'lock', 'unlock', 'approve', 'ban', 'unban', 'approve_poster', 'revoke_poster',
   'approve_member', 'decline_member', 'invite', 'add_moderator', 'remove_moderator', 'edit_table', 'edit_rules',
-  'edit_labels', 'reveal_author',
+  'edit_labels', 'reveal_author', 'delete_table',
 ];
 export const MOD_TARGETS = ['post', 'comment', 'user', 'table'];
 const modActionSchema = new Schema(

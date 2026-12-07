@@ -10,7 +10,7 @@ import { useSlidingIndicator } from '../lib/useSlidingIndicator.js';
 import { useRequestCount } from './friends/requestsStore.js';
 import { useUnreadTotal } from './groups/groupsStore.js';
 import { useRealtime } from '../lib/realtime.js';
-import { PostButton, PostFab } from './posts/PostButton.jsx';
+import { PostButton, PostFab, showsPostFab } from './posts/PostButton.jsx';
 
 // Three groups, split by a small gap: find spots, people, your own.
 const NAV = [
@@ -39,7 +39,7 @@ export default function AppShell({ children, flush = false }) {
   useSlidingIndicator(navRef, '.nav-item.active', [location.pathname, open], 'sidebar');
 
   return (
-    <div className="app">
+    <div className={user && showsPostFab(location.pathname) ? 'app app--fab' : 'app'}>
       <header className="topbar">
         <Logo to="/map" size={30} className="topbar__logo" />
         <div className="topbar__actions">

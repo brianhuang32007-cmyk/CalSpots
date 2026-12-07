@@ -1,4 +1,5 @@
 import { api } from '../../../lib/api.js';
+import { myTablesChanged } from './myTables.js';
 
 const h = (handle) => encodeURIComponent(String(handle || '').replace(/^t\//i, ''));
 const qs = (params) => {
@@ -7,6 +8,9 @@ const qs = (params) => {
   const out = s.toString();
   return out ? `?${out}` : '';
 };
+
+/** Runs a call that changes the viewer's Tables, then tells the left nav ("Your Tables") to refresh. */
+const changesMine = (call) => call.then((d) => { myTablesChanged(); return d; });
 
 /** Every /api/tables call in one place (docs/discussion-plan.md 2.2, 2.3, 2.6). */
 export const tablesApi = {
@@ -19,18 +23,20 @@ export const tablesApi = {
   mine: (opts) => api('/tables/mine', opts),
   invites: (opts) => api('/tables/invites', opts),
   check: (handle, opts) => api(`/tables/check?handle=${encodeURIComponent(handle)}`, opts),
-  create: (body) => api('/tables', { method: 'POST', body }),
+  create: (body) => changesMine(api('/tables', { method: 'POST', body })),
   update: (handle, body) => api(`/tables/${h(handle)}`, { method: 'PATCH', body }),
+  /** Owner or site admin; confirmHandle = the handle as typed (DELETE /api/tables/:handle). */
+  remove: (handle, confirmHandle) => changesMine(api(`/tables/${h(handle)}`, { method: 'DELETE', body: { confirmHandle } })),
   setImage: (handle, kind, body) => api(`/tables/${h(handle)}/${kind}`, { method: 'POST', body }),
   clearImage: (handle, kind) => api(`/tables/${h(handle)}/${kind}`, { method: 'DELETE' }),
   postsPath: (handle, { sort = 'hot', time, label, cursor } = {}) => `/tables/${h(handle)}/posts${qs({ sort, time: sort === 'top' ? time : undefined, label, cursor })}`,
   posts: (handle, params, opts) => api(tablesApi.postsPath(handle, params), opts),
 
-  join: (handle) => api(`/tables/${h(handle)}/membership`, { method: 'POST' }),
-  leave: (handle) => api(`/tables/${h(handle)}/membership`, { method: 'DELETE' }),
+  join: (handle) => changesMine(api(`/tables/${h(handle)}/membership`, { method: 'POST' })),
+  leave: (handle) => changesMine(api(`/tables/${h(handle)}/membership`, { method: 'DELETE' })),
   notify: (handle, notifyLevel) => api(`/tables/${h(handle)}/membership`, { method: 'PATCH', body: { notifyLevel } }),
   invite: (handle, usernames) => api(`/tables/${h(handle)}/invites`, { method: 'POST', body: { usernames } }),
-  acceptInvite: (id) => api(`/tables/invites/${id}/accept`, { method: 'POST' }),
+  acceptInvite: (id) => changesMine(api(`/tables/invites/${id}/accept`, { method: 'POST' })),
   declineInvite: (id) => api(`/tables/invites/${id}/decline`, { method: 'POST' }),
   requests: (handle, opts) => api(`/tables/${h(handle)}/requests`, opts),
   approveRequest: (handle, userId) => api(`/tables/${h(handle)}/requests/${userId}/approve`, { method: 'POST' }),

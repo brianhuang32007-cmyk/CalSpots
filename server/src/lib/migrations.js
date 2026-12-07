@@ -7,6 +7,8 @@ import { Spot } from '../models/Spot.js';
 import { hotScore, pathSegment, childPath, wilsonLowerBound, controversy } from '../discuss/contract.js';
 import { buildingKey } from '../recommend/util.js';
 import { migrateTaxonomy } from '../migrations/2026-12-taxonomy.js';
+import { migrateSaves } from '../migrations/2026-12-saves.js';
+import { hashOf, bootJobDone, markBootJob } from './bootState.js';
 
 /*
  * One-off data migrations. Each is idempotent (safe to run on every start) and runs at most once per process.
@@ -262,33 +264,64 @@ export async function runDiscussMigrations() {
 }
 
 let once = null;
-/** Runs every migration once per process. A failure is logged and retried on the next call. */
+/**
+ * Bump when a migration changes in a way its source hash wouldn't show (e.g. only a helper it calls changed).
+ * The marker hash also covers the migration functions' source, so editing one re-runs them everywhere.
+ */
+const MIGRATIONS_VERSION = '2026-12-07.1';
+const migrationsHash = () => hashOf([MIGRATIONS_VERSION, ...[migrateTaxonomy, migrateStudyGroups, runDiscussMigrations, ensureGeneralTable, migrateThreadsToPosts, migrateSpotPosts, backfillCommentPaths, migrateSaves].map(String)]);
+
+/**
+ * Runs every migration once per process, and (lib/bootState.js) only once per migration code across processes:
+ * a cold start whose migrations already ran against this database waits for one read, not seconds of checks.
+ * A failure is logged and retried on the next call (and not marked done).
+ */
 export function runMigrationsOnce() {
   if (mongoose.connection.readyState !== 1) return Promise.resolve(null); // not connected yet: try on a later request
   if (!once) {
-    once = migrateTaxonomy()
-      .then((t) => {
-        const changed = t && (t.spots.categories + t.spots.features + t.spots.hours + t.spots.descriptions + t.users.users);
-        if (changed) console.log(`[migrations] taxonomy: ${t.spots.categories} categories, ${t.spots.features} feature lists, ${t.spots.hours} hours, ${t.spots.descriptions} notes, ${t.users.users} users`);
-        return migrateStudyGroups();
-      })
-      .then((r) => {
-        if (r.migrated) console.log(`[migrations] study groups → groups: ${r.migrated} migrated`);
-        return r;
-      })
-      .then(async (r) => {
-        const d = await runDiscussMigrations();
-        if (d.posts.updated || d.spots.created || d.spots.movedComments || d.comments.updated) {
-          console.log(`[migrations] discussion: ${d.posts.updated} posts updated, ${d.spots.created} spot posts, ${d.spots.movedComments} spot comments moved, ${d.comments.updated} comment paths`);
-        }
-        return { ...r, discussion: d };
-      })
-      .catch((err) => {
-        console.error('[migrations] failed:', err.message);
-        once = null;
-      });
+    const hash = migrationsHash();
+    once = bootJobDone('migrations', hash).then((done) => (done ? { alreadyRan: true } : runAllMigrations().then(async (r) => {
+      if (r) await markBootJob('migrations', hash);
+      return r;
+    }))).catch((err) => {
+      console.error('[migrations] failed:', err.message);
+      once = null;
+    });
   }
   return once;
+}
+
+/** Every migration in order. Returns the summary, or null when one failed (logged). */
+function runAllMigrations() {
+  return migrateTaxonomy()
+    .then((t) => {
+      const changed = t && (t.spots.categories + t.spots.features + t.spots.hours + t.spots.descriptions + t.users.users);
+      if (changed) console.log(`[migrations] taxonomy: ${t.spots.categories} categories, ${t.spots.features} feature lists, ${t.spots.hours} hours, ${t.spots.descriptions} notes, ${t.users.users} users`);
+      return migrateStudyGroups();
+    })
+    .then((r) => {
+      if (r.migrated) console.log(`[migrations] study groups → groups: ${r.migrated} migrated`);
+      return r;
+    })
+    .then(async (r) => {
+      const d = await runDiscussMigrations();
+      if (d.posts.updated || d.spots.created || d.spots.movedComments || d.comments.updated) {
+        console.log(`[migrations] discussion: ${d.posts.updated} posts updated, ${d.spots.created} spot posts, ${d.spots.movedComments} spot comments moved, ${d.comments.updated} comment paths`);
+      }
+      return { ...r, discussion: d };
+    })
+    .then(async (r) => {
+      const s = await migrateSaves(); // Saved: SavedSpot / SavedThread → saves, Spot.saveCount
+      if (s && (s.spots || s.posts || s.saveCounts)) {
+        console.log(`[migrations] saves: ${s.spots} spot saves and ${s.posts} post saves copied, ${s.saveCounts} spot save counts set`);
+      }
+      return { ...r, saves: s };
+    })
+    .catch((err) => {
+      console.error('[migrations] failed:', err.message);
+      once = null;
+      return null;
+    });
 }
 /** Tests: forget that migrations ran. */
 export const resetMigrations = () => { once = null; };

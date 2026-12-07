@@ -13,7 +13,8 @@ import {
  *   GET    /api/discuss/search?q=&type=tables|posts|comments|people&table=&sort=relevance|new|top&time=&cursor=
  *          → { q, type, table: TableRef|null, items, nextCursor }   ("t/…" forces tables, "@…" people)
  *          The first page of a search is added to the student's recent searches.
- *   GET    /api/discuss/search/suggest?q=  → { q, tables[≤3], posts[≤3], people[≤3], recent[] } (recent when q is empty)
+ *   GET    /api/discuss/search/suggest?q=&table=  → { q, table, tables[≤3], posts[≤3], people[≤3], recent[] } (recent when q
+ *          is empty; table = handle of the Table the bar is in: posts only from it)
  *   GET    /api/discuss/search/recent      → { recent: { q, at }[] }
  *   DELETE /api/discuss/search/recent[?q=] → 204 (all, or the one search)
  */
@@ -37,7 +38,7 @@ discussSearchRouter.get('/search', requireAuth, searchLimit, async (req, res) =>
 });
 
 discussSearchRouter.get('/search/suggest', requireAuth, suggestLimit, async (req, res) => {
-  res.json(await suggestDiscuss({ viewer: req.user, q: String(req.query.q ?? '') }));
+  res.json(await suggestDiscuss({ viewer: req.user, q: String(req.query.q ?? ''), table: req.query.table ? String(req.query.table) : null }));
 });
 
 discussSearchRouter.get('/search/recent', requireAuth, async (req, res) => {

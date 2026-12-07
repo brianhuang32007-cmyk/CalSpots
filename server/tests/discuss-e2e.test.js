@@ -9,7 +9,7 @@
  *   4 anonymous post → on no profile, no API response reveals the author, only the author's own anonymous filter
  *   5 private Table post → invisible to non-members in feeds, search, profiles, crossposts and direct links
  *   6 follow someone → their new post in your Home
- *   7 block someone → hidden both ways everywhere
+ *   7 block someone → named content hidden both ways everywhere; anonymous content still shows everywhere
  *   8 delete a spot → its Discussion post updates, nothing breaks; a spot others reviewed is hidden instead
  *   9 search a person by name and @username, open the profile, each activity tab with its privacy rules
  *
@@ -511,12 +511,20 @@ describe('7 · block someone', () => {
     const myComment = (await blocker.agent.post(`/api/posts/${shared.econThread}/comments`).send({ text: 'Quokkaberry comment by blocker' })).body.comment.id;
     // A reply from the blocked student under the blocker's comment, and the other way round
     await blocked.agent.post(`/api/posts/${shared.econThread}/comments`).send({ parent: myComment, text: 'Quokkaberry reply by blocked' }).expect(201);
+    // Anonymous posts (each with an anonymous comment by its OP): blocks never apply to them
+    const mkAnon = async (who, title) => {
+      const id = (await who.agent.post('/api/posts').send({ tables: ['t/econ101a'], label: 'general', title, body: `${title} body Quokkaberry`, anonymous: true })).body.post.id;
+      await who.agent.post(`/api/posts/${id}/comments`).send({ text: `${title} anon reply` }).expect(201);
+      return id;
+    };
+    const theirAnon = await mkAnon(blocked, 'Quokkaberry anonymous one');
+    const myAnon = await mkAnon(blocker, 'Quokkaberry anonymous two');
     // Before: they see each other
     expect(postIds(await homeNew(blocker))).toContain(theirPost);
 
     expect((await blocker.agent.post(`/api/users/${blocked.username}/block`)).status).toBe(200);
 
-    for (const [me, them, theirPostId, theirCommentId] of [[blocker, blocked, theirPost, theirComment], [blocked, blocker, myPost, myComment]]) {
+    for (const [me, them, theirPostId, theirCommentId, theirAnonId] of [[blocker, blocked, theirPost, theirComment, theirAnon], [blocked, blocker, myPost, myComment, myAnon]]) {
       // Feeds
       for (const feed of FEEDS) {
         for (const sort of [...SORTS, ...(feed === 'home' ? ['for_you'] : [])]) {
@@ -562,6 +570,27 @@ describe('7 · block someone', () => {
       expect((await me.agent.post('/api/votes').send({ targetType: 'thread', targetId: theirPostId, value: 1 })).status).toBe(404);
       // Following each other again isn't possible
       expect((await me.agent.post(`/api/users/${them.username}/follow`)).status).toBeGreaterThanOrEqual(403);
+
+      // Their ANONYMOUS post and comment still show everywhere (leaving them out would tell who wrote them)
+      for (const feed of FEEDS) expect(postIds(await allItems(me, `/api/discuss/feed?feed=${feed}&sort=new`))).toContain(theirAnonId);
+      expect(postIds(await forYou(me))).toContain(theirAnonId);
+      expect(postIds(await allItems(me, '/api/tables/econ101a/posts?sort=new'))).toContain(theirAnonId);
+      expect(postIds((await search(me, 'Quokkaberry', 'posts')).body.items)).toContain(theirAnonId);
+      expect((await get(me, '/api/discuss/search/suggest?q=Quokkaberry%20anonymous')).body.posts.length).toBeGreaterThan(0);
+      const anonPage = await get(me, `/api/posts/${theirAnonId}`);
+      expect(JSON.stringify(anonPage.body)).not.toContain(them.username);
+      const anonTree = JSON.stringify((await get(me, `/api/posts/${theirAnonId}/comments`)).body);
+      expect(anonTree).toContain('anon reply');
+      expect(anonTree).not.toContain(them.username);
+      expect((await me.agent.post('/api/votes').send({ targetType: 'thread', targetId: theirAnonId, value: 1 })).status).toBe(200);
+      expect((await me.agent.post('/api/reports').send({ targetType: 'post', targetId: theirAnonId, reason: 'spam' })).status).toBe(201);
+    }
+    // An anonymous mention still reaches the other person; a named one doesn't (both ways)
+    for (const [me, them] of [[blocker, blocked], [blocked, blocker]]) {
+      await them.agent.post('/api/posts').send({ tables: ['t/econ101a'], label: 'general', title: `Mention ask @${me.username}`, body: 'x', anonymous: true }).expect(201);
+      await them.agent.post('/api/posts').send({ tables: ['t/econ101a'], label: 'general', title: `Mention named @${me.username}`, body: 'x' }).expect(201);
+      const mentions = (await get(me, '/api/me/notifications')).body.notifications.filter((n) => n.type === 'mentioned');
+      expect(mentions.map((n) => n.title)).toEqual(['Anonymous student mentioned you in a post']);
     }
     // The blocked student gets a 404 for the blocker's profile; the blocker sees only the basics (to unblock).
     expect((await blocked.agent.get(`/api/users/${blocker.username}`)).status).toBe(404);

@@ -15,7 +15,7 @@ import { hotScore } from '../src/discuss/contract.js';
 import { formulaFeed, risingScores, newPostCount } from '../src/lib/discussFeed.js';
 import {
   forYouPosts, explainPosts, postParams, applyDiversity, decayFactor, predictActions, weightedScore, adjustmentsFor,
-  seenFilter, crosspostFilter, tableAccessFilter, servedHash, encodeForYouCursor, decodeForYouCursor, suggestTables, pickTrending,
+  seenFilter, crosspostFilter, tableAccessFilter, blockedAuthorFilter, baseMatch, freshInNetworkFactor, servedHash, encodeForYouCursor, decodeForYouCursor, suggestTables, pickTrending,
 } from '../src/recommend/posts/index.js';
 
 const HOUR = 3600 * 1000;
@@ -158,7 +158,7 @@ describe('Popular and All visibility', () => {
     expect((await request(app).get('/api/discuss/feed?feed=home&sort=new')).status).toBe(401);
   });
 
-  it('Home (by formula) is joined Tables + friends + follows; hidden posts and blocked authors never show', async () => {
+  it('Home (by formula) is joined Tables + friends + follows; hidden posts and named posts by blocked authors never show', async () => {
     const { agent, user } = await signUp(6);
     expect((await agent.get('/api/discuss/feed?feed=home&sort=new')).body.items).toEqual([]);
     await TableMember.create({ table: t.cs61b._id, user: user._id });
@@ -169,11 +169,16 @@ describe('Popular and All visibility', () => {
     expect(posts.every((p) => p.tables.some((x) => String(x) === String(t.cs61b._id)) || (String(p.author) === String(people.Chloe._id) && !p.isAnonymous))).toBe(true);
     const hide = posts[0];
     await PostHide.create({ user: user._id, post: hide._id });
+    const anon = await Post.create({ title: 'Anonymous: is the 61B midterm curved?', body: 'x', author: people.Chloe._id, isAnonymous: true, tables: [t.cs61b._id], hotScore: hotScore(0, 0, new Date()) });
     await User.updateOne({ _id: user._id }, { $set: { blocked: [people.Chloe._id] } });
     const after = await allPages(agent, 'feed=home&sort=new');
     expect(ids(after)).not.toContain(String(hide._id));
-    const authors = (await Post.find({ _id: { $in: ids(after) } }, { author: 1 }).lean()).map((p) => String(p.author));
-    expect(authors).not.toContain(String(people.Chloe._id));
+    const named = (await Post.find({ _id: { $in: ids(after) }, isAnonymous: { $ne: true } }, { author: 1 }).lean()).map((p) => String(p.author));
+    expect(named).not.toContain(String(people.Chloe._id));
+    // Anonymous posts are never filtered by blocks (leaving them out would tell who wrote them)
+    expect(ids(after)).toContain(String(anon._id));
+    expect(ids(await allPages(agent, 'feed=all&sort=new'))).toContain(String(anon._id));
+    await Post.deleteOne({ _id: anon._id });
   });
 });
 
@@ -208,7 +213,7 @@ describe('For You (Home)', () => {
     const list = ids(before.items);
     expect(list.length).toBeGreaterThan(10);
     const [hide, seen, opened] = list;
-    const blockedAuthor = (await Post.findById(list[3]).lean()).author;
+    const blockedAuthor = (await Post.findOne({ _id: { $in: list.slice(3) }, isAnonymous: { $ne: true }, author: { $ne: null } }).lean()).author;
     await PostHide.create({ user: user._id, post: hide });
     await User.updateOne({ _id: user._id }, { $set: { blocked: [blockedAuthor] } });
     // Seen through the events endpoint: an impression and an open.
@@ -223,8 +228,8 @@ describe('For You (Home)', () => {
     expect(shown).not.toContain(hide);
     expect(shown).not.toContain(opened);
     expect(shown).not.toContain(String(mine._id));
-    const authors = (await Post.find({ _id: { $in: shown } }, { author: 1 }).lean()).map((p) => String(p.author));
-    expect(authors).not.toContain(String(blockedAuthor));
+    const authors = (await Post.find({ _id: { $in: shown }, isAnonymous: { $ne: true } }, { author: 1 }).lean()).map((p) => String(p.author));
+    expect(authors).not.toContain(String(blockedAuthor)); // named posts only: anonymous ones are never filtered by blocks
     const removedBy = new Map(out.debug.removed.map((r) => [r.id, r.filter]));
     expect(removedBy.get(hide)).toBe('hidden');
     expect(removedBy.get(opened)).toBe('previously_seen');
@@ -320,6 +325,49 @@ describe('events', () => {
   });
 });
 
+describe('For You: fresh in-network posts', () => {
+  it('a brand-new post from a joined Table or a followed person lands on page 1 for every demo student', async () => {
+    const students = await User.find({ isDemo: true }).sort({ createdAt: 1 }).limit(12).lean();
+    const ranks = [];
+    for (const viewer of students) {
+      const joined = await TableMember.find({ user: viewer._id, status: 'active' }).lean();
+      const banned = new Set((await TableMember.find({ user: viewer._id, status: 'banned' }).lean()).map((m) => String(m.table)));
+      const joinedSet = new Set(joined.map((m) => String(m.table)));
+      // The followed person's post goes in a public Table the viewer hasn't joined (so only the follow brings it in)
+      const elsewhere = Object.values(t).find((x) => x.type === 'public' && !x.isSystem && !joinedSet.has(String(x._id)) && !banned.has(String(x._id)));
+      const table = joined.map((m) => Object.values(t).find((x) => String(x._id) === String(m.table))).find((x) => x && x.type !== 'private' && !x.isSystem);
+      const follow = await Follow.findOne({ follower: viewer._id }).lean();
+      const author = students.find((u) => String(u._id) !== String(viewer._id) && (!follow || String(u._id) !== String(follow.following)));
+      const fresh = [];
+      if (table) fresh.push(await Post.create({ title: `Fresh in t/${table.handle}`, body: 'Just posted', author: author._id, tables: [table._id], hotScore: hotScore(0, 0, new Date()), createdAt: new Date(Date.now() - 20 * 60 * 1000) }));
+      if (follow && elsewhere) fresh.push(await Post.create({ title: 'Fresh from someone I follow', body: 'Just posted', author: follow.following, tables: [elsewhere._id], hotScore: hotScore(0, 0, new Date()), createdAt: new Date(Date.now() - 2 * 3600 * 1000) }));
+      if (!fresh.length) continue;
+      const page = await forYouPosts({ viewer: await User.findById(viewer._id), now: new Date() });
+      const order = ids(page.items);
+      for (const p of fresh) ranks.push({ who: viewer.firstName, title: p.title, rank: order.indexOf(String(p._id)) });
+      await Post.deleteMany({ _id: { $in: fresh.map((p) => p._id) } });
+    }
+    expect(ranks.length).toBeGreaterThan(5);
+    // Page 1 = the first 25 posts (with the boost they rank about 2nd to 16th here)
+    const missed = ranks.filter((r) => r.rank < 0 || r.rank >= 25);
+    expect(missed).toEqual([]);
+  });
+
+  it('the boost is full for 12 hours, eases to nothing at 24, and only counts the viewer’s own sources', () => {
+    const { boost } = postParams.MULTIPLIERS.freshInNetwork;
+    expect(freshInNetworkFactor(1)).toBe(boost);
+    expect(freshInNetworkFactor(12)).toBe(boost);
+    expect(freshInNetworkFactor(18)).toBeCloseTo(1 + (boost - 1) / 2);
+    expect(freshInNetworkFactor(24)).toBe(1);
+    expect(freshInNetworkFactor(100)).toBe(1);
+    const q = { now: new Date(), seed: 's' };
+    const post = { _id: 'p', createdAt: new Date(Date.now() - 3600 * 1000) };
+    expect(adjustmentsFor(q, { id: 'p', post, sources: [{ name: 'tables' }] }).freshInNetwork).toBe(boost);
+    expect(adjustmentsFor(q, { id: 'p', post, sources: [{ name: 'popular' }] }).freshInNetwork).toBeUndefined();
+    expect(adjustmentsFor(q, { id: 'p', post, sources: [{ name: 'friend_activity' }] }).freshInNetwork).toBeUndefined();
+  });
+});
+
 describe('pipeline stages (pure)', () => {
   const q = (extra = {}) => ({
     now: new Date(), seed: 's', joined: new Set(), banned: new Set(), hiddenTables: new Set(), tables: new Map(), friends: new Set(), follows: new Set(),
@@ -327,6 +375,18 @@ describe('pipeline stages (pure)', () => {
     ...extra,
   });
   const cand = (id, author, table, score = 1, sources = [{ name: 'tables', strength: 1 }]) => ({ id, score, sources, post: { _id: id, author, tables: [table], createdAt: new Date() }, hyd: { homeTable: table } });
+
+  it('blocks drop named posts only: anonymous posts by a blocked author stay', () => {
+    const named = cand('n', 'bad', 'T');
+    const anon = { ...cand('a', 'bad', 'T'), post: { ...cand('a', 'bad', 'T').post, isAnonymous: true } };
+    const other = cand('o', 'ok', 'T');
+    const res = blockedAuthorFilter.filter(q({ blockedIds: new Set(['bad']) }), [named, anon, other]);
+    expect(res.kept.map((c) => c.id)).toEqual(['a', 'o']);
+    expect(res.removed.map((c) => c.id)).toEqual(['n']);
+    const m = baseMatch(q({ blockedIds: new Set([String(oid())]), snapshotAt: new Date() }));
+    expect(m.$or).toEqual([{ isAnonymous: true }, { author: { $nin: [expect.anything()] } }]);
+    expect(m).not.toHaveProperty('author');
+  });
 
   it('diversity decays repeated authors and Tables', () => {
     const list = [cand('a1', 'u1', 'T1', 10), cand('a2', 'u1', 'T1', 9.9), cand('a3', 'u1', 'T1', 9.8), cand('b1', 'u2', 'T2', 6), cand('c1', 'u3', 'T3', 5)];

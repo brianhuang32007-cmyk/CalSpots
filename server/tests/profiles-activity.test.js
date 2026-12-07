@@ -169,9 +169,18 @@ describe('followers / following lists', () => {
     const following = await viewer.agent.get('/api/users/ana_r/following');
     expect(following.body.people.map((p) => p.username)).toEqual(['p_two']);
 
-    // A follower who blocked the viewer is left out of the viewer's list.
+    // A follower who blocked the viewer is left out of the viewer's list, and out of its count (the list's title)
     await others[2].agent.post('/api/users/viewer_v/block');
-    expect((await viewer.agent.get('/api/users/ana_r/followers')).body.people.map((p) => p.username)).toEqual(['p_two', 'p_one']);
+    const blockedView = (await viewer.agent.get('/api/users/ana_r/followers')).body;
+    expect(blockedView.people.map((p) => p.username)).toEqual(['p_two', 'p_one']);
+    expect(blockedView.count).toBe(2);
+    expect((await fresh(ana)).followerCount).toBe(3); // the stored public count is unchanged
+    expect((await ana.agent.get('/api/users/ana_r/followers')).body.count).toBe(3);
+    // Deactivated accounts aren't counted either
+    await User.updateOne({ _id: others[0].user._id }, { $set: { deactivatedAt: new Date() } });
+    const afterDeactivate = (await ana.agent.get('/api/users/ana_r/followers')).body;
+    expect(afterDeactivate.people).toHaveLength(2);
+    expect(afterDeactivate.count).toBe(2);
   });
 
   it('pages with a cursor', async () => {
@@ -423,12 +432,48 @@ describe('activity', () => {
     expect((await activity(request(app), 'ana_r', 'comments', { cursor: first.body.nextCursor })).body.items).toEqual([]);
   });
 
+  it('a page costs a fixed number of queries, however many posts its comments are spread over', async () => {
+    const ana = await student('ana_r');
+    const ben = await student('ben_k', { firstName: 'Ben', lastName: 'Kato' });
+    const tables = [await table('campus', 'public'), await table('moffitt', 'public', [ben])];
+    const now = Date.now();
+    /** Mongo commands sent while loading ana's comments as ben. */
+    const queriesFor = async () => {
+      let n = 0;
+      const count = () => { n += 1; };
+      mongoose.set('debug', count);
+      try {
+        const res = await activity(ben.agent, 'ana_r', 'comments');
+        expect(res.status).toBe(200);
+        return { n, items: res.body.items.length };
+      } finally {
+        mongoose.set('debug', false);
+      }
+    };
+    const addComments = async (from, to) => {
+      for (let i = from; i < to; i += 1) {
+        const p = await post(ben, tables[i % 2], { title: `Ben post ${i}`, createdAt: new Date(now - 60000 - i * 1000) });
+        await comment(ana, p, { text: `Comment ${i}`, createdAt: new Date(now - i * 1000) });
+      }
+    };
+    await addComments(0, 2);
+    const few = await queriesFor();
+    await addComments(2, 18);
+    const many = await queriesFor();
+    expect(few.items).toBe(2);
+    expect(many.items).toBe(18);
+    expect(many.n).toBe(few.n); // no query per post (it was ~5 more per post before batching)
+  });
+
   it('profile stats count only what the viewer may see', async () => {
     const w = await world();
     const stats = (await w.ben.agent.get('/api/users/ana_r')).body.profile.stats;
-    // posts: Public post (threads only; New spot counts under spots). comments: Public comment. score: 3 + 2.
-    expect(stats).toMatchObject({ posts: 1, comments: 1, spots: 1, score: 5 });
+    // posts: Public post + the New spot post, the same set the Posts tab lists. comments: Public comment. score: 3 + 2.
+    expect(stats).toMatchObject({ posts: 2, comments: 1, spots: 1, score: 5 });
+    expect((await activity(w.ben.agent, 'ana_r', 'posts')).body.items).toHaveLength(stats.posts);
     await TableMember.create({ table: w.secret._id, user: w.ben.user._id });
-    expect((await w.ben.agent.get('/api/users/ana_r')).body.profile.stats).toMatchObject({ posts: 2, comments: 2, score: 10 });
+    const member = (await w.ben.agent.get('/api/users/ana_r')).body.profile.stats;
+    expect(member).toMatchObject({ posts: 3, comments: 2, score: 10 });
+    expect((await activity(w.ben.agent, 'ana_r', 'posts')).body.items).toHaveLength(member.posts);
   });
 });

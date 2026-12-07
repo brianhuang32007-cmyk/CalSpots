@@ -17,7 +17,7 @@ import TableChooser from '../components/discuss/TableChooser.jsx';
 import { discussApi } from '../components/discuss/discussApi.js';
 import { tablesApi } from '../components/discuss/tables/tablesApi.js';
 import { TableIcon } from '../components/discuss/tables/ui.jsx';
-import { cached, clearApiCache } from '../lib/api.js';
+import { api, cached, clearApiCache } from '../lib/api.js';
 import '../styles/posts.css';
 
 // Same box the server checks (routes/spots.js AREA): campus and the neighborhoods around it.
@@ -155,6 +155,7 @@ export default function PostThread() {
   const formRef = useRef(null);
   const ids = { title: useId(), body: useId(), tag: useId(), label: useId(), table: useId(), anon: useId(), photos: useId() };
   const prefill = (params.get('table') || '').replace(/^t\//i, '').trim();
+  const prefillSpot = /^[a-f0-9]{24}$/i.test(params.get('spot') || '') ? params.get('spot') : null;
   const [labels, setLabels] = useState(DEFAULT_LABELS);
   const [postUrl, setPostUrl] = useState(null);
 
@@ -191,11 +192,33 @@ export default function PostThread() {
     tablesApi.get(prefill, { signal: ctrl.signal }).then((d) => {
       const t = d.table || d;
       if (t?.permissions?.canPost === false) return;
-      setForm((f) => (f.table ? f : { ...f, table: t }));
-      initial.current = JSON.stringify({ form: { ...EMPTY, table: t }, photos: [] });
+      setForm((f) => {
+        if (f.table) return f;
+        const next = { ...f, table: t };
+        if (JSON.stringify({ form: f, photos: [] }) === initial.current) initial.current = JSON.stringify({ form: next, photos: [] }); // a prefill isn't an edit
+        return next;
+      });
     }).catch(() => {});
     return () => ctrl.abort();
   }, [editId, prefill]);
+
+  // "Start a thread about it" from a spot opens the form with that spot linked (?spot=<id>).
+  useEffect(() => {
+    if (editId || !prefillSpot) return undefined;
+    const ctrl = new AbortController();
+    api(`/spots/${prefillSpot}`, { signal: ctrl.signal }).then((d) => {
+      const s = d.spot || d;
+      if (!s?.id) return;
+      const linked = { id: s.id, name: s.name, category: s.category, photo: s.photo || null };
+      setForm((f) => {
+        if (f.spots.some((x) => x.id === linked.id) || f.spots.length >= LIMITS.spots) return f;
+        const next = { ...f, spots: [...f.spots, linked] };
+        if (JSON.stringify({ form: f, photos: [] }) === initial.current) initial.current = JSON.stringify({ form: next, photos: [] });
+        return next;
+      });
+    }).catch(() => {}); // a spot that's gone just isn't linked; the student can pick one
+    return () => ctrl.abort();
+  }, [editId, prefillSpot]);
 
   // The labels come from the chosen Table (its own list, or the standard topics).
   const tableHandle = form.table?.handle;
@@ -409,7 +432,7 @@ export default function PostThread() {
                 <span className="body-14 secondary">
                   {editId
                     ? 'This can’t be changed after posting.'
-                    : 'Shows “Anonymous student” instead of your name and photo. Moderators can still see who posted it.'}
+                    : 'Shows “Anonymous student” instead of your name and photo, to everyone including moderators. Site admins can look up the author only for safety reports.'}
                 </span>
               </div>
               <Toggle checked={form.anonymous} onChange={(v) => set({ anonymous: v })} labelledBy={ids.anon} disabled={!!editId} />

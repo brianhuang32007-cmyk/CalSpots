@@ -145,7 +145,7 @@ async function notifyPostMentions(post, author, users) {
   const open = users.length ? await visibleToEveryone(post) : true;
   for (const u of users) {
     if (!open && !(await userCanSeePost(u, post))) continue; // never tell anyone about a post they can't open (private Tables)
-    await notifyPerson(u, author, 'mentioned', { title: `${who} mentioned you in a post`, body: `“${snippet(post.title, 80)}”`, link: postUrl(handle, post._id) });
+    await notifyPerson(u, author, 'mentioned', { title: `${who} mentioned you in a post`, body: `“${snippet(post.title, 80)}”`, link: postUrl(handle, post._id) }, { anonymous: !!post.isAnonymous });
   }
 }
 
@@ -181,7 +181,7 @@ export async function createPost(user, d) {
     PostFollow.updateOne({ user: user._id, post: post._id }, { $setOnInsert: { user: user._id, post: post._id } }, { upsert: true }),
   ]);
   const lean = post.toObject();
-  await notifyPostMentions(lean, user, await resolveMentions(user, `${d.title}\n${d.body || ''}`));
+  await notifyPostMentions(lean, user, await resolveMentions(user, `${d.title}\n${d.body || ''}`, { anonymous: lean.isAnonymous }));
   return lean;
 }
 
@@ -219,8 +219,9 @@ export async function editPost(user, postId, d) {
   await post.save();
   const lean = post.toObject();
   if (changedText) {
-    const already = new Set((await resolveMentions(user, before.text)).map(idStr));
-    await notifyPostMentions(lean, user, (await resolveMentions(user, `${post.title}\n${post.body}`)).filter((u) => !already.has(idStr(u))));
+    const anonymous = { anonymous: !!lean.isAnonymous };
+    const already = new Set((await resolveMentions(user, before.text, anonymous)).map(idStr));
+    await notifyPostMentions(lean, user, (await resolveMentions(user, `${post.title}\n${post.body}`, anonymous)).filter((u) => !already.has(idStr(u))));
   }
   return lean;
 }
@@ -358,7 +359,7 @@ export async function createComment(user, post, d, { ctx: given } = {}) {
   const text = typeof d.text === 'string' ? d.text : '';
   if (!text.trim() && !photo) throw bad('Write a comment or add a photo.', { fields: { text: 'Write a comment' } });
 
-  const mentioned = await resolveMentions(user, text);
+  const mentioned = await resolveMentions(user, text, { anonymous: !!anonymous });
   const comment = await Comment.create({
     parentType: 'thread',
     parentId: post._id,
@@ -392,7 +393,7 @@ async function notifyComment({ user, post, ctx, comment, parent, mentioned, anon
     if (!rid || told.has(rid)) return;
     told.add(rid);
     if (!open && !(await userCanSeePost(recipient, post))) return; // private Tables: members only
-    await notifyPerson(recipient, user, type, payload);
+    await notifyPerson(recipient, user, type, payload, { anonymous }); // anonymous comments: blocks don't apply
   };
   if (parent) await tell(parent.author, 'comment_reply', { title: `${who} replied to your comment`, body, link });
   if (post.author) {
@@ -438,7 +439,7 @@ export async function editComment(user, comment, d) {
   }
   if (d.spot !== undefined) comment.spot = await checkCommentSpot(d.spot);
   if (!String(comment.text || '').trim() && !comment.photo) throw bad('Write a comment or add a photo.', { fields: { text: 'Write a comment' } });
-  const mentioned = await resolveMentions(user, comment.text);
+  const mentioned = await resolveMentions(user, comment.text, { anonymous: !!comment.isAnonymous });
   comment.mentions = mentioned.map((u) => u._id);
   if (comment.text !== before.text) comment.editHistory.push({ text: before.text, editedAt: new Date() });
   if (Object.values(d).some((v) => v !== undefined)) comment.editedAt = new Date();
@@ -447,7 +448,7 @@ export async function editComment(user, comment, d) {
   const who = actorName(user, comment.isAnonymous);
   for (const u of mentioned.filter((m) => !before.mentions.has(idStr(m)))) {
     if (!(await userCanSeePost(u, post))) continue;
-    await notifyPerson(u, user, 'mentioned', { title: `${who} mentioned you in a comment`, body: snippet(comment.text), link: commentUrl(handle, post._id, comment._id) });
+    await notifyPerson(u, user, 'mentioned', { title: `${who} mentioned you in a comment`, body: snippet(comment.text), link: commentUrl(handle, post._id, comment._id) }, { anonymous: !!comment.isAnonymous });
   }
   return { comment: comment.toObject(), post };
 }

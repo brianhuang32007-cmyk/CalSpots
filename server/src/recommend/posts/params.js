@@ -11,7 +11,8 @@
  *   2. weighted = sum over actions of ACTION_WEIGHTS[action] * p(action). Negative actions have negative
  *      weights, so the score is "expected good engagement minus expected bad engagement". As in
  *      x-algorithm, weights scale the predicted probability of each action, not raw counts.
- *   3. Multipliers: out-of-network discount, new-author boost, a small per-viewer-per-day jitter.
+ *   3. Multipliers: out-of-network discount, in-network freshness boost (new posts from the viewer's Tables,
+ *      friends and follows), new-author boost, a small per-viewer-per-day jitter.
  *   4. Diversity decay: the n-th post of the same author / the same home Table is multiplied by
  *      (1 - floor) * decay^n + floor, then the list is re-sorted.
  *
@@ -80,6 +81,7 @@ export const SOURCES = {
  *  openQuestion    a Questions / Looking post without a best answer yet
  *  negative        the viewer hid / downvoted / reported posts from this Table or author before
  *  seen            the viewer already scrolled past it (only kept when the feed would run dry)
+ *  freshInNetwork  from the viewer's Tables, friends or follows and under 12 h old (easing to 0 at 24 h)
  */
 export const FRESHNESS_HOURS = 36;
 export const AFFINITY = {
@@ -95,15 +97,15 @@ export const AFFINITY = {
 export const MODEL = {
   open: {
     bias: -2.0,
-    coef: { member: 0.8, tableAffinity: 1.0, authorAffinity: 0.8, friendAuthor: 0.6, followAuthor: 0.8, friendActivity: 1.2, interest: 0.9, velocity: 0.8, popularity: 0.6, discussion: 0.6, freshness: 0.5, media: 0.3, openQuestion: 0.2, negative: -1.5, seen: -1.2 },
+    coef: { member: 0.8, tableAffinity: 1.0, authorAffinity: 0.8, friendAuthor: 0.6, followAuthor: 0.8, friendActivity: 1.2, interest: 0.9, velocity: 0.8, popularity: 0.6, discussion: 0.6, freshness: 0.5, freshInNetwork: 1.5, media: 0.3, openQuestion: 0.2, negative: -1.5, seen: -1.2 },
   },
   upvote: {
     bias: -3.0,
-    coef: { member: 0.5, tableAffinity: 0.8, authorAffinity: 1.0, friendAuthor: 0.8, followAuthor: 0.6, friendActivity: 0.8, interest: 0.5, quality: 1.2, popularity: 0.6, velocity: 0.4, downvoted: -1.5, negative: -1.2 },
+    coef: { member: 0.5, tableAffinity: 0.8, authorAffinity: 1.0, friendAuthor: 0.8, followAuthor: 0.6, friendActivity: 0.8, interest: 0.5, quality: 1.2, popularity: 0.6, velocity: 0.4, freshInNetwork: 0.8, downvoted: -1.5, negative: -1.2 },
   },
   comment: {
     bias: -3.8,
-    coef: { member: 0.7, tableAffinity: 0.9, authorAffinity: 0.6, friendAuthor: 0.8, friendActivity: 1.0, discussion: 0.6, openQuestion: 1.2, freshness: 0.6, interest: 0.5, negative: -1.0 },
+    coef: { member: 0.7, tableAffinity: 0.9, authorAffinity: 0.6, friendAuthor: 0.8, friendActivity: 1.0, discussion: 0.6, openQuestion: 1.2, freshness: 0.6, freshInNetwork: 1.0, interest: 0.5, negative: -1.0 },
   },
   save: {
     bias: -4.2,
@@ -145,6 +147,11 @@ export const MULTIPLIERS = {
   newAuthorMaxPosts: 3, // at most this many posts in total (this one included)
   newAuthorMaxImpressions: 50, // the boost stops once this many students have seen the post
   jitter: 0.03, // +-3% deterministic per viewer + post + Berkeley day, for day-to-day freshness
+  // In-network freshness: a brand-new post from a joined Table, a friend or someone the viewer follows has had no
+  // time to collect votes or comments, so the value model alone ranks it under days-old popular posts. Two parts:
+  // the freshInNetwork signal (1 under `fullHours`, easing to 0 at `goneHours`) raises p(open / comment / upvote)
+  // in MODEL, and the score is multiplied by up to `boost` on the same curve. Together they put it on page 1.
+  freshInNetwork: { boost: 2, fullHours: 12, goneHours: 24 },
 };
 
 /** Diversity decay (like x-algorithm's author diversity scorer), by author and by home Table. */

@@ -10,11 +10,13 @@ import FollowButton from './FollowButton.jsx';
  * Followers or following of one profile in a dialog (GET /api/users/:username/followers|following), with a Follow
  * button on each person. kind: 'followers' | 'following'.
  */
-export default function FollowList({ username, kind, isSelf, count, onClose, onMyFollowing }) {
+export default function FollowList({ username, kind, isSelf, onClose, onMyFollowing }) {
   const { user } = useAuth();
   const paged = usePaged(`/users/${encodeURIComponent(username)}/${kind}`, { pick: (d) => (d?.people || []).map((p) => ({ ...p, id: p.id || p.username })) });
   const title = kind === 'followers' ? (isSelf ? 'Your followers' : 'Followers') : (isSelf ? 'People you follow' : 'Following');
-  const total = paged.data?.count ?? count;
+  // The list's own count (people this viewer can see), never the profile's stored total: the two differ when
+  // someone in the list is blocked or deactivated, and the title must match the list.
+  const total = paged.data?.count ?? null;
 
   const setPerson = (id, fields) => paged.setItems((list) => list.map((p) => (p.id === id ? { ...p, ...fields } : p)));
 

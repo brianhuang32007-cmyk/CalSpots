@@ -40,7 +40,7 @@ const followLimit = rateLimit({
 /**
  * What a viewer may see of a profile's Discussion side. Blocked either way, deactivated or missing → 404.
  * limited: profileVisibility only_me and the viewer isn't a friend (or self) → only the basics.
- * Returns { owner, privacy, isSelf, isFriend, limited } or { status, error }.
+ * Returns { owner, privacy, isSelf, limited } or { status, error }.
  */
 export async function profileAccess(viewer, owner) {
   if (!owner || owner.deactivatedAt) return { status: 404, error: NOT_FOUND };
@@ -50,10 +50,12 @@ export async function profileAccess(viewer, owner) {
     if (blocked) return { status: 404, error: NOT_FOUND };
   }
   const privacy = owner.resolvedSettings().privacy;
+  // Friendship only matters for a private profile: skip that query (a round trip on every activity page) otherwise.
+  const privateProfile = privacy.profileVisibility === 'only_me';
   let isFriend = false;
-  if (!isSelf && viewer?._id) isFriend = (await relationshipsFor(viewer._id, [owner._id])).get(owner._id.toString())?.status === 'friends';
-  const limited = !isSelf && privacy.profileVisibility === 'only_me' && !isFriend;
-  return { owner, privacy, isSelf, isFriend, limited };
+  if (!isSelf && viewer?._id && privateProfile) isFriend = (await relationshipsFor(viewer._id, [owner._id])).get(owner._id.toString())?.status === 'friends';
+  const limited = !isSelf && privateProfile && !isFriend;
+  return { owner, privacy, isSelf, limited };
 }
 
 // ---------------------------------------------------------------- follow / unfollow
@@ -122,15 +124,23 @@ async function followList(req, res, direction) {
   }
 
   const users = people.map((x) => x.user);
-  const [cards, iFollow] = await Promise.all([
+  const listFilter = { [mine]: owner._id, ...(hidden.size ? { [theirs]: { $nin: [...hidden].map((id) => new ObjectId(id)) } } : {}) };
+  const [cards, iFollow, visible] = await Promise.all([
     personCards(req.user._id, users),
     followingSet(req.user._id, users.map((u) => u._id)),
+    // count = what this viewer's list holds: people blocked either way and deactivated accounts are left out, so
+    // the number in the list's title always matches the list (the profile header keeps the stored public count).
+    Follow.aggregate([
+      { $match: listFilter },
+      { $lookup: { from: User.collection.name, localField: theirs, foreignField: '_id', as: 'u', pipeline: [{ $match: { deactivatedAt: null } }, { $project: { _id: 1 } }] } },
+      { $match: { 'u.0': { $exists: true } } },
+      { $count: 'n' },
+    ]),
   ]);
-  const count = direction === 'followers' ? owner.followerCount || 0 : owner.followingCount || 0;
   res.json({
     people: cards.map((card) => ({ ...card, isFollowing: iFollow.has(card.id) })),
     nextCursor: more && last ? encodeCursor({ at: last.createdAt.toISOString(), id: last._id.toString() }) : null,
-    count: Math.max(0, count),
+    count: visible[0]?.n || 0,
   });
 }
 

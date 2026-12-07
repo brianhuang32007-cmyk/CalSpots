@@ -37,19 +37,21 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
           <SpotPhoto photo={main} category={spot.category} ratio={main ? ratio : 0.5} credit={false} eager />
           {editSlot('photos')}
         </div>
-        {main && !preview && (
+        {/* Credit line only when there's something to say: no bare "Photo" for a student's own upload. */}
+        {main && !preview && (main.isPlaceholder || main.credit || main.license || main.sourceUrl) && (
           <figcaption className="sd__credit">
             {main.isPlaceholder && <span className="sd__similar">Photo of a similar place, not this exact spot.</span>}
-            <span>
-              {main.credit ? `Photo: ${creditName(main.credit)}` : 'Photo'}
-              {main.license ? ` · ${main.license}` : ''}
-              {main.sourceUrl && (
-                <>
-                  {' · '}
-                  <a href={main.sourceUrl} target="_blank" rel="noreferrer noopener">Source</a>
-                </>
-              )}
-            </span>
+            {(main.credit || main.license || main.sourceUrl) && (
+              <span>
+                {[main.credit ? `Photo: ${creditName(main.credit)}` : null, main.license || null].filter(Boolean).join(' · ')}
+                {main.sourceUrl && (
+                  <>
+                    {main.credit || main.license ? ' · ' : ''}
+                    <a href={main.sourceUrl} target="_blank" rel="noreferrer noopener">Source</a>
+                  </>
+                )}
+              </span>
+            )}
           </figcaption>
         )}
         {photos.length > 1 && (

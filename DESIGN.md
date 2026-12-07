@@ -62,7 +62,8 @@ Two appearances: **Light** and **Berkeley** (Settings › Appearance). Berkeley 
 | accent-text | = accent-strong | #1F4AA8 | links, link buttons, accent icons (8.1:1 on white; gold is never text on the light page) |
 | accent-line | = accent-strong | #B07508 | selected pill border (dark gold, 3.5:1) |
 | accent-tint | #FFEFED | #FFF3D3 | selected pill fill |
-| focus-ring | coral 35% | #1F4AA8 at 45% (gold on the frame) | focus ring |
+| focus-ring | #1F4AA8 at 40% | #1F4AA8 at 45% (gold on the frame) | focus ring |
+| focus-border | #1F4AA8 | #1F4AA8 (gold on the frame) | edge of a focused input, select, textarea or editor (never coral: it would read as an error) |
 | success / warning | #1F7A4C / #A8690F | same | use rarely |
 | danger | #B42318 | #B42318 | destructive actions and errors only |
 | blue (Berkeley Blue) | #002676 | #002676 | logo tile, the landing call-to-action band, the frame |

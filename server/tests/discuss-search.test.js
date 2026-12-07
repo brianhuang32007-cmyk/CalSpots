@@ -154,13 +154,18 @@ describe('Posts and comments', () => {
     const outlets = await search('q=outlets&type=comments');
     expect(outlets.body.items.some((x) => crewPosts.has(x.post.id))).toBe(false);
   });
-  it('blocked people and their posts disappear', async () => {
+  it('blocked people and their named posts disappear; their anonymous posts still show', async () => {
     const before = await search('q=scantrons&type=posts');
-    const post = await Post.findById(before.body.items[0].id).lean();
+    const post = await Post.findById(before.body.items.find((p) => !p.isAnonymous).id).lean();
+    const anon = await Post.create({ title: 'Anonymous scantrons question', body: 'Do the scantrons need a pencil?', author: post.author, isAnonymous: true, tables: [t.general._id] });
     await User.updateOne({ _id: me._id }, { $set: { blocked: [post.author] } });
     const after = await search('q=scantrons&type=posts');
     expect(after.body.items.map((p) => p.id)).not.toContain(String(post._id));
+    expect(after.body.items.map((p) => p.id)).toContain(String(anon._id));
+    const suggest = await agent.get('/api/discuss/search/suggest?q=anonymous%20scantrons');
+    expect(suggest.body.posts.map((p) => p.id)).toContain(String(anon._id));
     await User.updateOne({ _id: me._id }, { $set: { blocked: [] } });
+    await Post.deleteOne({ _id: anon._id });
   });
 });
 
@@ -168,7 +173,8 @@ describe('suggest and recent searches', () => {
   it('suggest returns up to 3 Tables, posts and people', async () => {
     const res = await agent.get('/api/discuss/search/suggest?q=moffitt');
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body).sort()).toEqual(['people', 'posts', 'q', 'recent', 'tables']);
+    expect(Object.keys(res.body).sort()).toEqual(['people', 'posts', 'q', 'recent', 'table', 'tables']);
+    expect(res.body.table).toBeNull();
     for (const k of ['tables', 'posts', 'people']) expect(res.body[k].length).toBeLessThanOrEqual(3);
     expect(res.body.tables[0].handle).toBe('moffitt');
     expect(res.body.posts.length).toBeGreaterThan(0);
@@ -181,7 +187,26 @@ describe('suggest and recent searches', () => {
     expect(atOnly.body.posts).toEqual([]);
     expect(atOnly.body.people[0].username).toBe(people.Maya.username);
     const viaLib = await suggestDiscuss({ viewer: me, q: 'x' });
-    expect(viaLib).toEqual({ q: 'x', tables: [], posts: [], people: [], recent: [] });
+    expect(viaLib).toEqual({ q: 'x', table: null, tables: [], posts: [], people: [], recent: [] });
+  });
+
+  it('suggest with table= keeps posts to that Table ("Search in t/x"); a Table you can’t see is ignored', async () => {
+    const all = (await agent.get('/api/discuss/search/suggest?q=moffitt')).body.posts;
+    const handle = all[all.length - 1].table.handle;
+    const scoped = await agent.get(`/api/discuss/search/suggest?q=moffitt&table=${encodeURIComponent(handle)}`);
+    expect(scoped.status).toBe(200);
+    expect(scoped.body.table.handle).toBe(handle);
+    expect(scoped.body.posts.length).toBeGreaterThan(0);
+    expect(scoped.body.posts.every((p) => p.tables.some((x) => x.handle === handle))).toBe(true);
+    expect(scoped.body.tables[0].handle).toBe('moffitt'); // Tables and people aren't scoped
+    const other = Object.values(t).find((x) => x.type === 'public' && x.handle !== handle && !x.isSystem);
+    const scopedOther = (await agent.get(`/api/discuss/search/suggest?q=moffitt&table=${other.handle}`)).body.posts;
+    expect(scopedOther.every((p) => p.tables.some((x) => x.handle === other.handle))).toBe(true);
+    const priv = Object.values(t).find((x) => x.type === 'private');
+    const hidden = await agent.get(`/api/discuss/search/suggest?q=moffitt&table=${priv.handle}`);
+    expect(hidden.status).toBe(200);
+    expect(hidden.body.table).toBeNull();
+    expect((await agent.get('/api/discuss/search/suggest?q=moffitt&table=no_such_table')).body.table).toBeNull();
   });
 
   it('recent searches: newest first, no duplicates, last 10, clear one or all', async () => {

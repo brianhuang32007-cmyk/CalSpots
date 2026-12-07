@@ -139,6 +139,9 @@ export function PostSheet({ onClose }) {
 // list), chats, forms, settings and moderation.
 const FAB_PAGES = [/^\/discover\/?$/, /^\/discuss\/?$/, /^\/t\/[^/]+(\/about)?\/?$/, /^\/t\/[^/]+\/posts\/[^/]+(\/comment\/[^/]+)?\/?$/, /^\/saved\/?$/, /^\/friends\/?$/, /^\/groups\/?$/, /^\/search\/?$/, /^\/spots\/[^/]+\/?$/, /^\/u\/[^/]+\/?$/];
 
+/** Does this page show the floating Post button (for a signed-in student)? AppShell pads the page for it. */
+export const showsPostFab = (pathname) => FAB_PAGES.some((re) => re.test(pathname));
+
 /**
  * Floating "Post" button for phones (CSS shows it at 768 px and below), bottom right above the
  * safe area. Hides while the student types, so it never sits on top of the keyboard or a text box.
@@ -158,7 +161,7 @@ export function PostFab() {
     return () => { document.removeEventListener('focusin', onIn); document.removeEventListener('focusout', onOut); };
   }, []);
 
-  if (!FAB_PAGES.some((re) => re.test(pathname))) return null;
+  if (!showsPostFab(pathname)) return null;
   return (
     <>
       <button

@@ -10,7 +10,7 @@ import { Event } from '../src/models/Discover.js';
 import { Table, TableMember, ModAction } from '../src/models/Table.js';
 import { Post, Comment, Report, PostMedia } from '../src/models/Post.js';
 import {
-  canView, canPost, canComment, canVote, isMod, membershipOf, visibleTableIds, hiddenTableIds, tableByHandle, isBanActive,
+  canView, canPost, canComment, canVote, isMod, membershipOf, tableWithMembership, visibleTableIds, hiddenTableIds, tableByHandle, isBanActive,
   createHandleProblem, tableCard, refreshWeeklyGrowth,
 } from '../src/lib/tables.js';
 
@@ -390,6 +390,16 @@ describe('mod actions', () => {
     expect(log.body.actions[0].moderator.username).toBe('tabler_1');
     expect(log.body.actions.find((a) => a.reason === 'Off topic').target.label).toBe('Best spot for problem sets?');
     expect((await jonah.agent.get('/api/tables/econ101a/mod/log')).status).toBe(403);
+    // Removals restored since are marked undone (so Restore doesn't come back after a reload); other rows have no flag
+    expect(log.body.actions.find((a) => a.reason === 'Off topic').undone).toBe(true);
+    expect(log.body.actions.find((a) => a.action === 'remove' && a.targetType === 'comment').undone).toBe(true);
+    expect(log.body.actions.find((a) => a.action === 'pin')).not.toHaveProperty('undone');
+    await act(maya, 'econ101a', { action: 'remove', targetType: 'post', targetId: String(p2._id), reason: 'Duplicate' });
+    const again = (await maya.agent.get('/api/tables/econ101a/mod/log')).body.actions;
+    expect(again.find((a) => a.reason === 'Duplicate').undone).toBe(false);
+    // Brought back outside the mod tools (e.g. a site admin): undone too
+    await Post.updateOne({ _id: p2._id }, { $set: { status: 'active', removed: null } });
+    expect((await maya.agent.get('/api/tables/econ101a/mod/log')).body.actions.find((a) => a.reason === 'Duplicate').undone).toBe(true);
   });
 
   it('moderators never see who wrote anonymous content', async () => {
@@ -468,5 +478,136 @@ describe('reports on Tables and people', () => {
     expect(await ModAction.countDocuments({ table: table._id, action: 'remove', targetType: 'table' })).toBe(1);
     expect((await admin.agent.post(`/api/admin/reports/${u.id}/resolve`).send({ action: 'restore' })).body.ok).toBe(true);
     expect((await admin.agent.get('/api/admin/reports')).body.items).toEqual([]);
+  });
+});
+
+describe('deleting a Table', () => {
+  it('the owner deletes after typing the handle: Table gone, shared posts stay elsewhere, the rest removed, logged', async () => {
+    const [maya, jonah, priya] = [await student(1), await student(2), await student(3)];
+    await create(maya);
+    await create(priya, { handle: 'moffitt_crew', displayName: 'Moffitt crew' });
+    await join(jonah, 'econ101a');
+    const econ = await tableByHandle('econ101a');
+    const crew = await tableByHandle('moffitt_crew');
+    const only = await postIn(econ, jonah, { title: 'Only in Econ', pinnedIn: [econ._id] });
+    const both = await postIn(econ, jonah, { title: 'In both', tables: [econ._id, crew._id], pinnedIn: [econ._id] });
+    const gone = await postIn(econ, jonah, { title: 'Deleted by author', status: 'deleted' });
+
+    // Only the owner, only with the handle typed
+    expect((await jonah.agent.delete('/api/tables/econ101a').send({ confirmHandle: 'econ101a' })).status).toBe(403);
+    await maya.agent.put('/api/tables/econ101a/moderators').send({ add: ['tabler_2'] }).expect(200);
+    expect((await jonah.agent.delete('/api/tables/econ101a').send({ confirmHandle: 'econ101a' })).status).toBe(403); // mods can't
+    const wrong = await maya.agent.delete('/api/tables/econ101a').send({ confirmHandle: 'econ101' });
+    expect(wrong.status).toBe(400);
+    expect(wrong.body.fields.confirmHandle).toBeTruthy();
+    expect((await maya.agent.delete('/api/tables/econ101a').send({})).status).toBe(400);
+
+    const res = await maya.agent.delete('/api/tables/econ101a').send({ confirmHandle: 't/Econ101A' });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true, postsRemoved: 1, postsKept: 1 });
+    expect((await Table.findById(econ._id)).status).toBe('removed');
+    expect((await maya.agent.get('/api/tables/econ101a')).status).toBe(404);
+    expect((await maya.agent.delete('/api/tables/econ101a').send({ confirmHandle: 'econ101a' })).status).toBe(404);
+
+    const o = await Post.findById(only._id).lean();
+    expect(o).toMatchObject({ status: 'removed', removed: { reason: 'Table deleted' } });
+    expect(String(o.removed.by)).toBe(String(maya.user._id));
+    expect(o.pinnedIn).toEqual([]);
+    const b = await Post.findById(both._id).lean();
+    expect(b.status).toBe('active');
+    expect(b.tables.map(String)).toEqual([String(crew._id)]);
+    expect(b.pinnedIn).toEqual([]);
+    expect((await Post.findById(gone._id).lean()).status).toBe('deleted');
+    // The shared post still shows in the other Table, now with it as home
+    const crewPage = await priya.agent.get('/api/tables/moffitt_crew/posts?sort=new');
+    expect(crewPage.body.items.map((p) => p.title)).toEqual(['In both']);
+    expect(crewPage.body.items[0].url).toBe(`/t/moffitt_crew/posts/${both._id}`);
+    // Members' Table lists drop it
+    expect((await jonah.agent.get('/api/tables/mine')).body.tables.map((t) => t.handle)).not.toContain('Econ101A');
+
+    const log = await ModAction.findOne({ table: econ._id, action: 'delete_table' }).lean();
+    expect(log).toMatchObject({ targetType: 'table', detail: { postsRemoved: 1, postsKept: 1 } });
+    expect(String(log.moderator)).toBe(String(maya.user._id));
+  });
+
+  it('site admins can delete any Table; t/general can’t be deleted; private Tables are 404 to outsiders', async () => {
+    const [maya, jonah, admin] = [await student(1), await student(2), await student(4)];
+    await User.updateOne({ _id: admin.user._id }, { $set: { role: 'admin' } });
+    await create(maya, { handle: 'secret_room', displayName: 'Secret', type: 'private' });
+    expect((await jonah.agent.delete('/api/tables/secret_room').send({ confirmHandle: 'secret_room' })).status).toBe(404);
+    const res = await admin.agent.delete('/api/tables/secret_room').send({ confirmHandle: 'secret_room' });
+    expect(res.status).toBe(200);
+    const t = await Table.findOne({ handleLower: 'secret_room' }).lean();
+    expect(t.status).toBe('removed');
+    expect(await ModAction.countDocuments({ table: t._id, action: 'delete_table', 'detail.siteAdmin': true })).toBe(1);
+
+    const general = await Table.create({ handle: 'general', displayName: 'General', isSystem: true, type: 'public', owner: null });
+    expect((await admin.agent.delete('/api/tables/general').send({ confirmHandle: 'general' })).status).toBe(403);
+    expect((await Table.findById(general._id)).status).toBe('active');
+  });
+});
+
+describe('account deletion', () => {
+  const deleteAccount = (who) => who.agent.post('/api/me/delete').send({ username: `tabler_${who.n}`, password: `quiet-carrel-${who.n}0x`, keepContent: false });
+
+  it('removes memberships (counts fixed) and hands owned Tables to the longest-serving mod, else member; empty ones are deleted', async () => {
+    const [maya, jonah, priya, diego] = [await student(1), await student(2), await student(3), await student(4)];
+    await create(maya); // econ101a: maya owner, jonah member, then priya made a moderator later
+    await create(maya, { handle: 'quiet_hours', displayName: 'Quiet hours' }); // diego joins: member only
+    await create(maya, { handle: 'solo_table', displayName: 'Solo' }); // nobody else
+    await join(jonah, 'econ101a');
+    await join(priya, 'econ101a');
+    await maya.agent.put('/api/tables/econ101a/moderators').send({ add: ['tabler_3'] }).expect(200);
+    await join(diego, 'quiet_hours');
+    await join(maya, 'other_join'); // no such Table: ignored
+    await create(jonah, { handle: 'jonah_t', displayName: 'Jonah’s' });
+    await join(maya, 'jonah_t');
+    const [econ, quiet, solo, jt] = await Promise.all(['econ101a', 'quiet_hours', 'solo_table', 'jonah_t'].map(tableByHandle));
+    const soloOnly = await postIn(solo, maya, { title: 'Only in solo' });
+    const soloShared = await postIn(solo, jonah, { title: 'Solo and Jonah’s', tables: [solo._id, jt._id] });
+    expect((await Table.findById(jt._id)).memberCount).toBe(2);
+
+    expect((await deleteAccount(maya)).status).toBe(200);
+    expect(await TableMember.countDocuments({ user: maya.user._id })).toBe(0);
+
+    // Moderator beats an earlier plain member
+    const e = await Table.findById(econ._id).lean();
+    expect(String(e.owner)).toBe(String(priya.user._id));
+    expect(e.memberCount).toBe(2);
+    expect((await membershipOf(econ._id, priya.user._id)).role).toBe('owner');
+    expect((await membershipOf(econ._id, jonah.user._id)).role).toBe('member');
+    // No moderator: the longest-serving member
+    const q = await Table.findById(quiet._id).lean();
+    expect(String(q.owner)).toBe(String(diego.user._id));
+    expect(q.memberCount).toBe(1);
+    expect((await diego.agent.get('/api/tables/quiet_hours')).body.table.permissions.isOwner).toBe(true);
+    // Nobody left: deleted, its posts handled like a Table delete
+    expect((await Table.findById(solo._id).lean()).status).toBe('removed');
+    expect((await Post.findById(soloShared._id).lean()).tables.map(String)).toEqual([String(jt._id)]);
+    expect(await Post.countDocuments({ _id: soloOnly._id, status: 'active' })).toBe(0); // gone with the account, or removed
+    // A Table they only belonged to keeps its owner and loses one member
+    const j = await Table.findById(jt._id).lean();
+    expect(String(j.owner)).toBe(String(jonah.user._id));
+    expect(j.memberCount).toBe(1);
+    expect(await ModAction.countDocuments({ table: econ._id, action: 'add_moderator', 'detail.ownerFrom': 'deleted_account' })).toBe(1);
+  });
+});
+
+describe('tableWithMembership (one round trip for pages)', () => {
+  it('returns the Table with the user’s row; lifts an expired ban; null for unknown handles and signed out', async () => {
+    const [maya, jonah] = [await student(1), await student(2)];
+    await create(maya);
+    const t = await tableByHandle('econ101a');
+    const mine = await tableWithMembership('t/Econ101A', maya.user._id);
+    expect(mine.table.handle).toBe('Econ101A');
+    expect(mine.member).toMatchObject({ role: 'owner', status: 'active' });
+    expect(mine.table).not.toHaveProperty('_member');
+    expect((await tableWithMembership('econ101a', jonah.user._id)).member).toBeNull();
+    expect((await tableWithMembership('econ101a', null)).table.handle).toBe('Econ101A');
+    expect(await tableWithMembership('no such!', maya.user._id)).toEqual({ table: null, member: null });
+    expect((await tableWithMembership('missing_t', maya.user._id)).table).toBeNull();
+    await TableMember.create({ table: t._id, user: jonah.user._id, status: 'banned', banUntil: new Date(Date.now() - 1000) });
+    expect((await tableWithMembership('econ101a', jonah.user._id)).member).toBeNull();
+    expect(await TableMember.countDocuments({ table: t._id, user: jonah.user._id })).toBe(0);
   });
 });

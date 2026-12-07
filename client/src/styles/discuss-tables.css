@@ -293,6 +293,9 @@ a.mod-item__title:hover { text-decoration: underline; text-underline-offset: 3px
 .mod-log__text p { margin: 0; overflow-wrap: anywhere; }
 .mod-log__undo { flex: none; }
 .mod-settings { gap: var(--space-6); max-width: 680px; }
+.mod-settings-page { display: grid; gap: var(--space-8); min-width: 0; }
+.mod-danger { max-width: 680px; padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
+.mod-danger__handle { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .mod-settings__clear { justify-self: start; min-height: 36px; }
 .mod-settings__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
 .mod-team__add { display: flex; gap: var(--space-2); flex-wrap: wrap; }
@@ -337,6 +340,11 @@ a.mod-item__title:hover { text-decoration: underline; text-underline-offset: 3px
 /* Underline tab bar (LineTabs) */
 .tb-tabs--bar { border-bottom: 1px solid var(--color-border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; min-width: 0; }
 .tb-tabs--bar::-webkit-scrollbar { display: none; }
+/* Wider screens: a strip that doesn't fit wraps to a second row instead of scrolling, so every tab stays
+   reachable with a mouse (the scrollbar is hidden). Phones keep the sideways swipe. */
+@media (min-width: 769px) {
+  .tb-tabs--bar { flex-wrap: wrap; overflow: visible; }
+}
 .tb-tab__count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--color-text); color: var(--color-bg); font-size: calc(11px * var(--text-scale, 1)); }
 @media (max-width: 479px) { .tb-row__rank { display: none; } }
 .tb-edit-list__foot .link-button, .mod-settings__clear { font-size: calc(13px * var(--text-scale, 1)); font-weight: var(--weight-medium); }

@@ -6,6 +6,7 @@ import { Event } from '../models/Discover.js';
 import { isTest } from '../config.js';
 import { friendIdsOf, blockedEitherWay } from './friends.js';
 import { hiddenTableIds, joinedTableIds } from './tables.js';
+import { notBlockedFilter } from './posts.js';
 import {
   FEED_PAGE_SIZE, RISING_MAX_AGE_HOURS, RISING_WINDOW_HOURS, risingScore, timeWindowStart, encodeCursor, decodeCursor,
 } from '../discuss/contract.js';
@@ -21,7 +22,8 @@ import { cardsForPosts } from '../recommend/posts/cards.js';
  *   all      everything public (public and restricted Tables), unpersonalized
  * Always: active posts only; never a post in a Table the viewer may not see (private and not a member, banned,
  * hidden / removed Table — `$nin hiddenTableIds`, so a post that is also in a hidden Table stays out); never
- * posts by someone blocked either way; never posts the viewer hid.
+ * named posts by someone blocked either way (anonymous posts always show: hiding them would tell who wrote them);
+ * never posts the viewer hid.
  *
  * Sorts: hot (stored hotScore), new (createdAt), top (score inside the time window), rising (risingScore of posts
  * under 24 h, from the last 3 h of votes and comments, cached 60 s). Cursors are keyset (value + id) except rising.
@@ -98,7 +100,7 @@ export async function feedScope(viewer, feed) {
     vid ? PostHide.find({ user: vid }, { post: 1 }).sort({ createdAt: -1 }).limit(MAX_HIDDEN).lean() : [],
   ]);
   const and = [{ status: 'active' }, { tables: { $nin: hiddenTables } }];
-  if (blocked.size) and.push({ author: { $nin: [...blocked].map((id) => new ObjectId(id)) } });
+  if (blocked.size) and.push(notBlockedFilter(blocked));
   if (hiddenPosts.length) and.push({ _id: { $nin: hiddenPosts.map((h) => h.post) } });
 
   if (feed === 'home') {

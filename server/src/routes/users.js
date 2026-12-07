@@ -147,7 +147,7 @@ usersRouter.get('/:username', async (req, res) => {
 
   if (p.limited) {
     // Private (or blocked by the viewer): just enough to show who it is and the relationship button.
-    return res.json({ profile: { username: u.username, name: displayNameOf(u), avatar, banner, relationship, isPrivate: true, isSelf: false, viewerBlocked: p.viewerBlocked } }); // basics only: no follow / message fields (the client reads them as false)
+    return res.json({ profile: { id: u._id.toString(), username: u.username, name: displayNameOf(u), avatar, banner, relationship, isPrivate: true, isSelf: false, viewerBlocked: p.viewerBlocked } }); // basics only: no follow / message fields (the client reads them as false)
   }
 
   const show = (flag) => isSelf || flag;
@@ -164,6 +164,7 @@ usersRouter.get('/:username', async (req, res) => {
   const favoriteSpot = favorite ? { id: favorite._id.toString(), name: favorite.name, category: favorite.category, photo: photoOf(favorite) } : null;
   res.json({
     profile: {
+      id: u._id.toString(), // for POST /api/reports { targetType: 'user', targetId }
       username: u.username,
       name: show(privacy.showRealName) ? `${u.firstName} ${u.lastName}` : null,
       displayName: u.displayName || null,

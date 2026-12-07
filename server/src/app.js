@@ -28,6 +28,8 @@ import { uploadsRouter, mediaRouter } from './routes/uploads.js';
 import { tablesRouter } from './routes/tables.js';
 import { discussFeedRouter } from './routes/discussFeed.js';
 import { discussSearchRouter } from './routes/discussSearch.js';
+import { savesRouter } from './routes/saves.js';
+import { collectionsRouter, userCollectionsRouter } from './routes/collections.js';
 
 export function createApp() {
   const app = express();
@@ -60,6 +62,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/spots', spotsRouter);
   app.use('/api/me', meRouter);
+  app.use('/api/users', userCollectionsRouter); // Saved: GET /api/users/:username/collections (before usersRouter's /:username/:tab)
   app.use('/api/users', usersRouter);
   app.use('/api/friends', friendsRouter);
   app.use('/api/images', imagesRouter);
@@ -79,6 +82,9 @@ export function createApp() {
   // Discussion feeds (Hot/New/Top/Rising, For You) and search: /api/discuss/feed…, /api/discuss/search….
   app.use('/api/discuss', discussFeedRouter);
   app.use('/api/discuss', discussSearchRouter);
+  // Saved (docs/saved-plan.md): saves of spots, posts and comments; collections of saved spots.
+  app.use('/api/saves', savesRouter);
+  app.use('/api/collections', collectionsRouter);
   // Chat (messages, uploads, files, sessions, polls, live location, link previews, sync): /api/groups/:id/messages…,
   // /api/sessions, /api/polls, /api/live, /api/links, /api/chat, /api/files. Before groupsRouter so its routes win.
   app.use('/api', messagesRouter);

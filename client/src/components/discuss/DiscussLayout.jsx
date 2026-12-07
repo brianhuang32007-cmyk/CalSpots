@@ -6,6 +6,7 @@ import { cached } from '../../lib/api.js';
 import { useSlidingIndicator } from '../../lib/useSlidingIndicator.js';
 import SearchBar from './search/SearchBar.jsx';
 import { tablesApi } from './tables/tablesApi.js';
+import { useMyTablesVersion } from './tables/myTables.js';
 import { TableIcon } from './tables/ui.jsx';
 import JoinButton from './tables/JoinButton.jsx';
 import { compactCount } from './discussApi.js';
@@ -19,15 +20,15 @@ const FEED_LINKS = [
 ];
 const SHOWN_TABLES = 8;
 
-/** GET once per mount, showing the last answer straight away. */
-function useCachedGet(path, load) {
+/** GET once per mount (and again when `version` changes), showing the last answer straight away. */
+function useCachedGet(path, load, version = 0) {
   const [data, setData] = useState(() => cached(path) || null);
   const [error, setError] = useState(false);
   useEffect(() => {
     const ctrl = new AbortController();
     load({ signal: ctrl.signal }).then((d) => { setData(d); setError(false); }).catch((e) => { if (e.name !== 'AbortError') setError(true); });
     return () => ctrl.abort();
-  }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [path, version]); // eslint-disable-line react-hooks/exhaustive-deps
   return { data, error };
 }
 
@@ -37,7 +38,8 @@ export function DiscussNav({ onNavigate }) {
   const [params] = useSearchParams();
   const ref = useRef(null);
   const [all, setAll] = useState(false);
-  const mine = useCachedGet('/tables/mine', tablesApi.mine);
+  const myTablesVersion = useMyTablesVersion(); // bumps right after a join, leave, invite accept, create or delete
+  const mine = useCachedGet('/tables/mine', tablesApi.mine, myTablesVersion);
   const tables = (mine.data?.tables || []).filter((t) => t.membership?.status === 'active');
   const onFeed = location.pathname === '/discuss';
   const feed = onFeed ? (['home', 'popular', 'all'].includes(params.get('feed')) ? params.get('feed') : 'home') : null;
@@ -103,7 +105,7 @@ const RULES = [
   { title: 'Be kind', text: 'Disagree with ideas, not people. No harassment or personal attacks.' },
   { title: 'Keep it about Berkeley', text: 'Studying, spots, classes and campus life.' },
   { title: 'No one’s private info', text: 'Don’t post names, schedules or photos of people who didn’t agree to it.' },
-  { title: 'Anonymous isn’t a loophole', text: 'Moderators can still see who posted. The same rules apply.' },
+  { title: 'Anonymous isn’t a loophole', text: 'Anonymous posts hide your name from everyone, including moderators. Site admins can look up the author only for safety reports. The same rules apply.' },
   { title: 'Report, don’t pile on', text: 'Use Report on posts and comments that break these rules.' },
 ];
 

@@ -15,7 +15,7 @@ import { isTest } from '../config.js';
 import { fieldErrors } from '../lib/validation.js';
 import {
   idStr, isId, bad, forbidden, notFound, cleanText, cleanLine, assertUnderCap, blockedSetFor, threadViews, notifyPerson,
-  snippet, ANONYMOUS,
+  snippet, ANONYMOUS, notBlockedFilter,
 } from '../lib/posts.js';
 import { friendIdsOf, displayNameOf } from '../lib/friends.js';
 import { HttpError } from '../lib/groups.js';
@@ -23,9 +23,9 @@ import { recountPost } from '../lib/migrations.js';
 import { buildingKey } from '../recommend/util.js';
 import { mediaIdFromUrl } from './uploads.js';
 import {
-  tableByHandle, membershipOf, membershipsOf, canView, canPost, canModerate, isOwner, isBanActive, isSiteAdmin,
+  tableByHandle, tableWithMembership, membershipOf, membershipsOf, canView, canPost, canModerate, isOwner, isBanActive, isSiteAdmin,
   tableCard, tableCards, tableDetail, membershipView, cardsFor, logModAction, banMember, unbanMember, notFoundTable,
-  createHandleProblem, hiddenTableIds, recountMembers, refreshWeeklyGrowthIfStale, MAX_BAN_DAYS,
+  createHandleProblem, hiddenTableIds, recountMembers, refreshWeeklyGrowthIfStale, MAX_BAN_DAYS, softDeleteTable,
 } from '../lib/tables.js';
 import {
   tableRef, postUrl, bodyPreview, encodeCursor, decodeCursor, timeWindowStart, TABLE_POST_SORTS, TIME_WINDOWS,
@@ -47,6 +47,7 @@ import {
  *   GET    /check?handle=            live availability                                → { handle, available, reason }
  *   GET    /:handle                                                                   → { table: TableDetail }
  *   PATCH  /:handle                  mods; handle can't change                        → { table: TableDetail }
+ *   DELETE /:handle                  owner or site admin; { confirmHandle }           → { ok, postsRemoved, postsKept }
  *   POST   /:handle/icon|banner      mods; { imageId | url } (from /api/uploads?kind=table_icon|table_banner) and/or { color }
  *   DELETE /:handle/icon|banner      mods; back to the color                          → { table: TableDetail }
  *   GET    /:handle/posts?sort=hot|new|top|rising&time=&label=&cursor=                → { items: PostCard[], nextCursor }
@@ -63,7 +64,7 @@ import {
  * Moderation
  *   GET    /:handle/mod/queue        reported / hidden posts and comments             → { items[], requests }
  *   POST   /:handle/mod/actions      { action, targetType, targetId, reason, banDays } → { ok, action, target }
- *   GET    /:handle/mod/log?cursor=                                                   → { actions[], nextCursor }
+ *   GET    /:handle/mod/log?cursor=  remove rows of posts / comments carry undone (restored since) → { actions[], nextCursor }
  *   PUT    /:handle/moderators       owner; { add[], remove[] } usernames             → { moderators, added, removed, skipped }
  */
 export const tablesRouter = Router();
@@ -85,9 +86,8 @@ const TABLE_FIELDS = 'Check the highlighted fields.';
 
 /** { table, member } for :handle. 404 (same as missing) when the viewer may not see it. */
 async function load(req, { view = true } = {}) {
-  const table = await tableByHandle(req.params.handle);
+  const { table, member } = await tableWithMembership(req.params.handle, req.user?._id); // one round trip
   if (!table || table.status === 'removed') throw notFoundTable();
-  const member = req.user ? await membershipOf(table._id, req.user._id) : null;
   if (view && !canView(table, req.user, member)) throw notFoundTable();
   return { table, member };
 }
@@ -109,7 +109,7 @@ async function logEvent(user, type, table, surface = 'table') {
   }
 }
 
-const detail = async (req, table, member) => tableDetail(table, req.user, member, { blocked: await blockedSetFor(req.user) });
+const detail = (req, table, member, blocked = blockedSetFor(req.user)) => tableDetail(table, req.user, member, { blocked });
 const fresh = (id) => Table.findById(id).lean();
 
 // ------------------------------------------------------------------ input
@@ -419,8 +419,10 @@ tablesRouter.post('/invites/:id/decline', requireAuth, writeLimit, async (req, r
 // ------------------------------------------------------------------ one Table
 
 tablesRouter.get('/:handle', async (req, res) => {
+  const blocked = blockedSetFor(req.user); // starts now, alongside loading the Table
+  blocked.catch(() => {});
   const { table, member } = await load(req);
-  res.json({ table: await detail(req, table, member) });
+  res.json({ table: await detail(req, table, member, blocked) });
 });
 
 tablesRouter.patch('/:handle', requireAuth, writeLimit, async (req, res) => {
@@ -454,6 +456,36 @@ tablesRouter.patch('/:handle', requireAuth, writeLimit, async (req, res) => {
   if (fields.includes('labels')) await log('edit_labels', ['labels']);
   if (general.length) await log('edit_table', general);
   res.json({ table: await detail(req, doc.toObject(), member) });
+});
+
+/**
+ * DELETE /api/tables/:handle { confirmHandle } (owner, or a site admin) → { ok, postsRemoved, postsKept }
+ * Soft delete: the Table becomes status 'removed' (404 for everyone, like a missing one). Posts that are also in
+ * other Tables drop this one and stay there; posts only in this Table get status 'removed' with removed.reason
+ * "Table deleted" (kept, not erased). Memberships are kept too. Logged as a delete_table ModAction. t/general
+ * (the system Table) can't be deleted.
+ */
+tablesRouter.delete('/:handle', requireAuth, writeLimit, async (req, res) => {
+  const table = await tableByHandle(req.params.handle);
+  if (!table || table.status === 'removed') throw notFoundTable();
+  const member = await membershipOf(table._id, req.user._id);
+  const admin = isSiteAdmin(req.user);
+  if (!admin && !canView(table, req.user, member)) throw notFoundTable();
+  if (table.isSystem) throw forbidden(`t/${table.handle} can’t be deleted.`);
+  if (!admin && !actsAsOwner(table, req.user, member)) throw forbidden(`Only the owner of t/${table.handle} can delete it.`);
+  const typed = String(req.body?.confirmHandle ?? '').trim().replace(/^t\//i, '').toLowerCase();
+  if (!typed || typed !== table.handleLower) {
+    throw bad('Type the Table’s handle to delete it.', { fields: { confirmHandle: `Type ${table.handle} exactly` } });
+  }
+  const by = req.user._id;
+  const done = await softDeleteTable(table, by);
+  if (!done) throw notFoundTable(); // deleted at the same moment by someone else
+  await Report.updateMany({ targetType: 'table', targetId: table._id, status: 'open' }, { $set: { status: 'resolved', action: 'remove', resolvedBy: by, resolvedAt: new Date() } });
+  await logModAction({
+    table, moderator: by, action: 'delete_table', targetType: 'table', targetId: table._id,
+    detail: { ...done, ...(admin && !actsAsOwner(table, req.user, member) ? { siteAdmin: true } : {}) },
+  });
+  res.json({ ok: true, ...done });
 });
 
 for (const kind of ['icon', 'banner']) {
@@ -547,20 +579,23 @@ async function postCardsFor(viewer, posts, table) {
 const POST_SORT_FIELD = { hot: 'hotScore', new: 'createdAt', top: 'score', rising: 'risingScore' };
 
 tablesRouter.get('/:handle/posts', async (req, res) => {
-  const { table } = await load(req);
-  const sort = TABLE_POST_SORTS.includes(req.query.sort) ? req.query.sort : 'hot';
-  const time = TIME_WINDOWS.includes(req.query.time) ? req.query.time : 'all';
-  const field = POST_SORT_FIELD[sort];
-  const [blocked, hidden, hiddenTables] = await Promise.all([
+  // What the viewer may see loads alongside the Table itself (none of it depends on which Table).
+  const viewerParts = Promise.all([
     blockedSetFor(req.user),
     req.user ? PostHide.find({ user: req.user._id }, { post: 1 }).lean().then((r) => r.map((x) => x.post)) : [],
     hiddenTableIds(req.user),
   ]);
+  viewerParts.catch(() => {});
+  const { table } = await load(req);
+  const sort = TABLE_POST_SORTS.includes(req.query.sort) ? req.query.sort : 'hot';
+  const time = TIME_WINDOWS.includes(req.query.time) ? req.query.time : 'all';
+  const field = POST_SORT_FIELD[sort];
+  const [blocked, hidden, hiddenTables] = await viewerParts;
   const others = hiddenTables.filter((id) => idStr(id) !== idStr(table));
   const filter = { tables: table._id, status: 'active' };
   const and = [];
   if (others.length) and.push({ tables: { $nin: others } });
-  if (blocked.size) filter.author = { $nin: [...blocked].map((id) => new ObjectId(id)) };
+  if (blocked.size) and.push(notBlockedFilter(blocked)); // named posts only: anonymous ones always show
   if (hidden.length) filter._id = { $nin: hidden };
   if (req.query.label) filter.label = String(req.query.label).slice(0, 24);
   if (sort === 'top') {
@@ -576,25 +611,28 @@ tablesRouter.get('/:handle/posts', async (req, res) => {
 
   const cursor = decodeCursor(req.query.cursor);
   const first = !cursor;
-  let pinned = [];
-  if (first && !req.query.label) {
-    const { createdAt, ...base } = filter; // eslint-disable-line no-unused-vars
-    pinned = await Post.find({ ...base, pinnedIn: table._id, ...(and.length ? { $and: [...and] } : {}) }).sort({ updatedAt: -1 }).limit(TABLE_LIMITS.pinsPerTable).lean();
-  }
-  if (pinned.length) and.push({ _id: { $nin: pinned.map((p) => p._id) } });
+  const pinnedQuery = first && !req.query.label
+    ? (() => {
+      const { createdAt, ...base } = filter; // eslint-disable-line no-unused-vars
+      return Post.find({ ...base, pinnedIn: table._id, ...(and.length ? { $and: [...and] } : {}) }).sort({ updatedAt: -1 }).limit(TABLE_LIMITS.pinsPerTable).lean();
+    })()
+    : [];
   if (cursor && isId(cursor.id) && cursor.v !== undefined) {
     const v = field === 'createdAt' ? new Date(cursor.v) : cursor.v;
     and.push({ $or: [{ [field]: { $lt: v } }, { [field]: v, _id: { $lt: new ObjectId(cursor.id) } }] });
   }
   if (and.length) filter.$and = and;
-  const rows = await Post.find(filter).sort({ [field]: -1, _id: -1 }).limit(FEED_PAGE_SIZE + 1).lean();
+  // The pins and the page load together; the page reads a few extra rows so leaving the pins out still fills it.
+  const extra = first && !req.query.label ? TABLE_LIMITS.pinsPerTable : 0;
+  const [pinned, fetched] = await Promise.all([pinnedQuery, Post.find(filter).sort({ [field]: -1, _id: -1 }).limit(FEED_PAGE_SIZE + 1 + extra).lean()]);
+  const pinnedIds = new Set(pinned.map(idStr));
+  const rows = fetched.filter((p) => !pinnedIds.has(idStr(p)));
   const page = rows.slice(0, FEED_PAGE_SIZE);
   const last = page[page.length - 1];
   const nextCursor = rows.length > FEED_PAGE_SIZE && last
     ? encodeCursor({ v: field === 'createdAt' ? new Date(last.createdAt).getTime() : last[field] ?? 0, id: idStr(last) })
     : null;
   const cards = await postCardsFor(req.user, [...pinned, ...page], table);
-  const pinnedIds = new Set(pinned.map(idStr));
   cards.forEach((c) => { if (pinnedIds.has(c.id)) c.pinned = true; });
   res.json({ items: cards, nextCursor });
 });
@@ -987,12 +1025,31 @@ tablesRouter.get('/:handle/mod/log', requireAuth, async (req, res) => {
   const rows = await ModAction.find(filter).sort({ createdAt: -1, _id: -1 }).limit(CAPS.logPage + 1).lean();
   const page = rows.slice(0, CAPS.logPage);
   const ids = (type) => page.filter((r) => r.targetType === type).map((r) => r.targetId);
-  const [mods, posts, comments, users] = await Promise.all([
+  const removals = page.filter((r) => r.action === 'remove' && (r.targetType === 'post' || r.targetType === 'comment'));
+  const [mods, posts, comments, users, restores] = await Promise.all([
     cardsFor(req.user, page.map((r) => r.moderator)),
-    Post.find({ _id: { $in: ids('post') } }, { title: 1 }).lean(),
-    Comment.find({ _id: { $in: ids('comment') } }, { text: 1, post: 1 }).lean(),
+    Post.find({ _id: { $in: ids('post') } }, { title: 1, status: 1 }).lean(),
+    Comment.find({ _id: { $in: ids('comment') } }, { text: 1, post: 1, status: 1 }).lean(),
     User.find({ _id: { $in: ids('user') } }, { username: 1 }).lean(),
+    removals.length
+      ? ModAction.find({ table: table._id, action: { $in: ['restore', 'approve'] }, targetId: { $in: removals.map((r) => r.targetId) } }, { targetId: 1, createdAt: 1 }).lean()
+      : [],
   ]);
+  // A removal is undone when the target was restored after it (by a mod, or brought back another way, e.g. by a
+  // site admin: then it simply isn't removed any more). The client hides Restore on undone rows.
+  const lastRestore = new Map();
+  for (const r of restores) {
+    const k = idStr(r.targetId);
+    if (!lastRestore.has(k) || r.createdAt > lastRestore.get(k)) lastRestore.set(k, r.createdAt);
+  }
+  const statusOf = new Map([...posts, ...comments].map((x) => [idStr(x), x.status]));
+  const undone = (r) => {
+    if (r.action !== 'remove' || !(r.targetType === 'post' || r.targetType === 'comment')) return undefined;
+    const k = idStr(r.targetId);
+    const restoredLater = lastRestore.has(k) && lastRestore.get(k) >= r.createdAt;
+    const status = statusOf.get(k);
+    return restoredLater || (status !== undefined && status !== 'removed');
+  };
   const modBy = new Map(mods.map((m) => [m.id, m]));
   const labels = new Map([
     ...posts.map((p) => [idStr(p), { label: p.title, url: postUrl(table.handle, p._id) }]),
@@ -1011,6 +1068,7 @@ tablesRouter.get('/:handle/mod/log', requireAuth, async (req, res) => {
       detail: r.detail || null,
       moderator: modBy.get(idStr(r.moderator)) || null,
       createdAt: r.createdAt,
+      ...(undone(r) !== undefined ? { undone: undone(r) } : {}),
     })),
     nextCursor: rows.length > CAPS.logPage && last ? encodeCursor({ v: new Date(last.createdAt).getTime(), id: idStr(last) }) : null,
   });

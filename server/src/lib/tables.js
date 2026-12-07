@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Table, TableMember, ModAction, MOD_ACTIONS, handleProblem } from '../models/Table.js';
 import { User } from '../models/User.js';
+import { Post } from '../models/Post.js';
 import { Spot } from '../models/Spot.js';
 import { tableRef } from '../discuss/contract.js';
 import { personCard, personCards } from './friends.js';
@@ -56,6 +57,29 @@ export async function tableByHandle(handle) {
   const h = String(handle ?? '').trim().replace(/^t\//i, '').toLowerCase();
   if (!/^[a-z0-9_]{1,21}$/.test(h)) return null;
   return Table.findOne({ handleLower: h }).lean();
+}
+
+/**
+ * A Table by handle together with one user's membership row, in one round trip (pages load both first).
+ * Returns { table, member } (member null when signed out, not a member, or the ban expired: lifted as in
+ * membershipOf); table null when there's no such Table.
+ */
+export async function tableWithMembership(handle, userId) {
+  const h = String(handle ?? '').trim().replace(/^t\//i, '').toLowerCase();
+  if (!/^[a-z0-9_]{1,21}$/.test(h)) return { table: null, member: null };
+  if (!userId) return { table: await Table.findOne({ handleLower: h }).lean(), member: null };
+  const [row] = await Table.aggregate([
+    { $match: { handleLower: h } },
+    { $limit: 1 },
+    { $lookup: { from: TableMember.collection.name, as: '_member', let: { t: '$_id' }, pipeline: [{ $match: { $expr: { $eq: ['$table', '$$t'] }, user: toOid(userId) } }, { $limit: 1 }] } },
+  ]);
+  if (!row) return { table: null, member: null };
+  const { _member: [member = null] = [], ...table } = row;
+  if (member?.status === 'banned' && !isBanActive(member)) {
+    await TableMember.deleteOne({ _id: member._id, status: 'banned' });
+    return { table, member: null };
+  }
+  return { table, member };
 }
 
 /** A ban that is still running at `now` (banUntil null = forever). */
@@ -256,11 +280,20 @@ export async function cardsFor(viewer, ids, { skip = new Set() } = {}) {
  * (privacy.showOnline), like the groups code. Caches the value on Table.onlineCount. Caps the lookup at 5000 members.
  */
 export async function liveOnlineCount(table) {
-  const rows = await TableMember.find({ table: table._id, status: 'active' }, { user: 1 }).sort({ joinedAt: -1 }).limit(5000).lean();
-  if (!rows.length) return 0;
-  const users = await User.find({ _id: { $in: rows.map((r) => r.user) }, deactivatedAt: null }, { settings: 1 }).lean();
+  // Members and their privacy settings in one round trip.
+  const users = await TableMember.aggregate([
+    { $match: { table: toOid(table), status: 'active' } },
+    { $sort: { joinedAt: -1 } },
+    { $limit: 5000 },
+    { $lookup: { from: User.collection.name, localField: 'user', foreignField: '_id', as: 'u', pipeline: [{ $match: { deactivatedAt: null } }, { $project: { settings: 1 } }] } },
+    { $unwind: '$u' },
+    { $replaceRoot: { newRoot: '$u' } },
+  ]);
+  if (!users.length) return 0;
   const n = (await onlineUserIds(users)).size;
-  if (n !== table.onlineCount) await Table.updateOne({ _id: table._id }, { $set: { onlineCount: n } });
+  if (n !== table.onlineCount) { // the cache is best effort: don't make the page wait for the write
+    Table.updateOne({ _id: table._id }, { $set: { onlineCount: n } }).catch((err) => console.error('[tables] online count not cached:', err.message));
+  }
   return n;
 }
 
@@ -271,16 +304,20 @@ const spotRef = (s) => {
 };
 
 /**
- * contract TableDetail (GET /api/tables/:handle). `blocked`: Set of ids blocked either way (left out of the
+ * contract TableDetail (GET /api/tables/:handle). `blocked`: Set (or a Promise of one) of ids blocked either way (left out of the
  * moderator list; a blocked owner still shows as null). Computes the live online count.
  */
 export async function tableDetail(table, viewer, member, { blocked = new Set() } = {}) {
-  const modRows = await TableMember.find({ table: table._id, status: 'active', role: { $in: [...MOD_ROLES] } }, { user: 1, role: 1, joinedAt: 1 })
-    .sort({ joinedAt: 1 }).limit(50).lean();
   const ownerId = table.owner ? idStr(table.owner) : null;
-  const modIds = [ownerId, ...modRows.filter((r) => r.role !== 'owner').map((r) => idStr(r.user))].filter(Boolean);
+  // The moderator cards, the home spot and the live online count load side by side.
+  const modCards = (async () => {
+    const modRows = await TableMember.find({ table: table._id, status: 'active', role: { $in: [...MOD_ROLES] } }, { user: 1, role: 1, joinedAt: 1 })
+      .sort({ joinedAt: 1 }).limit(50).lean();
+    const modIds = [ownerId, ...modRows.filter((r) => r.role !== 'owner').map((r) => idStr(r.user))].filter(Boolean);
+    return cardsFor(viewer, modIds, { skip: await blocked });
+  })();
   const [cards, spot, online] = await Promise.all([
-    cardsFor(viewer, modIds, { skip: blocked }),
+    modCards,
     table.homeSpot ? Spot.findById(table.homeSpot, { name: 1, category: 1, photos: { $slice: 1 } }).lean() : null,
     canView(table, viewer, member) ? liveOnlineCount(table) : 0,
   ]);
@@ -365,6 +402,68 @@ export async function unbanMember(table, userId, { by, reason = '' }) {
   if (!r.deletedCount) return false;
   await logModAction({ table, moderator: by, action: 'unban', targetType: 'user', targetId: userId, reason });
   return true;
+}
+
+// ------------------------------------------------------------------ deleting and handing over
+
+/** Why posts that were only in a deleted Table are removed (shown to their authors on the post). */
+export const TABLE_DELETED_REASON = 'Table deleted';
+
+/**
+ * Soft-deletes a Table: status 'removed' (404 for everyone). Posts also in other Tables drop this one (and its pins)
+ * and stay there; active / hidden posts only in this Table get status 'removed' with reason "Table deleted".
+ * Memberships are kept. by: the user id doing it, or null (the system, e.g. the last member deleted their account).
+ * Returns { postsRemoved, postsKept } or null when it was already removed.
+ */
+export async function softDeleteTable(table, by = null, now = new Date()) {
+  const tableId = toOid(table);
+  const res = await Table.updateOne({ _id: tableId, status: { $ne: 'removed' } }, { $set: { status: 'removed' } });
+  if (!res.modifiedCount) return null;
+  const [only, shared] = await Promise.all([
+    Post.updateMany(
+      { tables: { $eq: tableId, $size: 1 }, status: { $in: ['active', 'hidden'] } },
+      { $set: { status: 'removed', removed: { by: by ? toOid(by) : null, reason: TABLE_DELETED_REASON, at: now } }, $pull: { pinnedIn: tableId } }
+    ),
+    Post.updateMany({ tables: tableId, 'tables.1': { $exists: true } }, { $pull: { tables: tableId, pinnedIn: tableId } }),
+  ]);
+  return { postsRemoved: only.modifiedCount, postsKept: shared.modifiedCount };
+}
+
+/**
+ * Account deletion: removes every TableMember row of the user (memberCounts recounted). Each Table they own passes to
+ * the longest-serving active moderator, else the longest-serving active member (logged as add_moderator by the new
+ * owner, detail { ownerFrom: 'deleted_account' }); a Table with nobody left is soft-deleted (softDeleteTable).
+ * Returns { transferred: [{ table, to }], deleted: [tableId] }.
+ */
+export async function leaveAllTables(userId) {
+  const uid = toOid(userId);
+  const rows = await TableMember.find({ user: uid }, { table: 1, role: 1 }).lean();
+  const ownedIds = new Set([
+    ...rows.filter((r) => r.role === 'owner').map((r) => idStr(r.table)),
+    ...(await Table.find({ owner: uid, status: { $ne: 'removed' } }, { _id: 1 }).lean()).map((t) => idStr(t)),
+  ]);
+  await TableMember.deleteMany({ user: uid });
+  const out = { transferred: [], deleted: [] };
+  for (const tid of ownedIds) {
+    const table = await Table.findById(tid, { status: 1, isSystem: 1 }).lean();
+    if (!table || table.status === 'removed' || table.isSystem) continue;
+    const next = await TableMember.findOne({ table: table._id, status: 'active', role: 'moderator' }).sort({ joinedAt: 1, _id: 1 }).lean()
+      || await TableMember.findOne({ table: table._id, status: 'active' }).sort({ joinedAt: 1, _id: 1 }).lean();
+    if (next) {
+      await Promise.all([
+        TableMember.updateOne({ _id: next._id }, { $set: { role: 'owner', canPost: true } }),
+        Table.updateOne({ _id: table._id }, { $set: { owner: next.user } }),
+      ]);
+      await logModAction({ table: table._id, moderator: next.user, action: 'add_moderator', targetType: 'user', targetId: next.user, detail: { ownerFrom: 'deleted_account' } });
+      out.transferred.push({ table: tid, to: idStr(next.user) });
+    } else {
+      await softDeleteTable(table._id, null);
+      await logModAction({ table: table._id, moderator: uid, action: 'delete_table', targetType: 'table', targetId: table._id, detail: { reason: 'owner_deleted_account' } });
+      out.deleted.push(tid);
+    }
+  }
+  await Promise.all([...new Set(rows.map((r) => idStr(r.table)))].map((t) => recountMembers(t)));
+  return out;
 }
 
 // ------------------------------------------------------------------ counts

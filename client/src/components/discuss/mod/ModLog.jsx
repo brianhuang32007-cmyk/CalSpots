@@ -13,11 +13,15 @@ const VERB = {
   ban: 'banned', unban: 'unbanned', approve_poster: 'approved a poster:', revoke_poster: 'stopped a poster:', approve_member: 'let in',
   decline_member: 'declined', invite: 'invited', add_moderator: 'made a moderator:', remove_moderator: 'removed a moderator:',
   edit_table: 'edited', edit_rules: 'edited the rules of', edit_labels: 'edited the labels of', reveal_author: 'looked up the author of',
+  delete_table: 'deleted',
 };
 const NOUN = { post: 'post', comment: 'comment', user: '', table: '' };
 const FIELDS = { displayName: 'name', description: 'description', about: 'About', category: 'category', type: 'type', homeSpot: 'home spot', homeBuilding: 'home spot', icon: 'icon', banner: 'banner', rules: 'rules', labels: 'labels' };
 
-/** Who did what, when (GET …/mod/log), newest first. Removed posts and comments can be restored from here. */
+/**
+ * Who did what, when (GET …/mod/log), newest first. Removed posts and comments can be restored from here; the server
+ * marks removals restored since as `undone`, so Restore stays gone after a reload (and on older removals).
+ */
 export default function ModLog({ table }) {
   const toast = useToast();
   const paged = usePaged(`${tablesApi.path(table.handle)}/mod/log`, { pick: (d) => d?.actions || [] });
@@ -50,7 +54,8 @@ export default function ModLog({ table }) {
         <ol className="mod-log">
           {paged.items.map((a) => {
             const fields = a.detail?.fields?.map((f) => FIELDS[f] || f);
-            const canRestore = a.action === 'remove' && (a.targetType === 'post' || a.targetType === 'comment') && !restored.has(a.targetId);
+            const undone = a.undone || restored.has(a.targetId);
+            const canRestore = a.action === 'remove' && (a.targetType === 'post' || a.targetType === 'comment') && !undone;
             return (
               <li key={a.id} className="mod-log__item">
                 {a.moderator ? <Avatar person={a.moderator} size={24} /> : <span className="av av--24 av--slate" aria-hidden="true" />}
@@ -63,6 +68,7 @@ export default function ModLog({ table }) {
                     {fields?.length ? <span className="secondary"> ({fields.join(', ')})</span> : null}
                   </p>
                   {a.reason && <p className="label-13 secondary mod-log__reason">“{a.reason}”</p>}
+                  {a.action === 'remove' && undone && <p className="label-12 secondary">Restored since</p>}
                   <p className="label-12 secondary"><time dateTime={a.createdAt} title={fullDate(a.createdAt)}>{ago(a.createdAt)}</time></p>
                 </div>
                 {canRestore && <button type="button" className="btn btn--secondary btn--sm mod-log__undo" disabled={busy === a.id} onClick={() => restore(a)}>Restore</button>}

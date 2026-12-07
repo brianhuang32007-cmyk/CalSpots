@@ -44,7 +44,7 @@ const schema = z.object({
 async function authorOfTarget(req, targetType, targetId) {
   const blocked = await blockedSetFor(req.user);
   if (targetType === 'thread') {
-    const t = await Thread.findById(targetId, { author: 1, status: 1, tables: 1 }).lean();
+    const t = await Thread.findById(targetId, { author: 1, status: 1, tables: 1, isAnonymous: 1 }).lean();
     if (!t || !canSeeThread(req.user, t, blocked)) throw notFound(GONE);
     if (t.tables?.length) { // Discussion: posts only in Tables the reporter can't see (private) are gone for them
       const hidden = new Set((await hiddenTableIds(req.user)).map(idStr));
@@ -53,8 +53,8 @@ async function authorOfTarget(req, targetType, targetId) {
     return t.author;
   }
   if (targetType === 'comment') {
-    const c = await Comment.findById(targetId, { author: 1, status: 1 }).lean();
-    if (!c || c.status === 'deleted' || c.status === 'removed' || blocked.has(idStr(c.author))) throw notFound(GONE);
+    const c = await Comment.findById(targetId, { author: 1, status: 1, isAnonymous: 1 }).lean();
+    if (!c || c.status === 'deleted' || c.status === 'removed' || (!c.isAnonymous && blocked.has(idStr(c.author)))) throw notFound(GONE); // anonymous: blocks don't apply
     return c.author;
   }
   if (targetType === 'spot') {

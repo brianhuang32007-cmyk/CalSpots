@@ -66,10 +66,13 @@ export const hiddenFilter = {
   filter: (query, candidates) => split(candidates, (c) => !query.history.hidden.has(c.id)),
 };
 
-/** Posts by someone the viewer blocked or who blocked the viewer (anonymous posts too), and deactivated authors. */
+/**
+ * Named posts by someone the viewer blocked or who blocked the viewer, and deactivated authors. Anonymous posts are
+ * never filtered by blocks: leaving them out would tell the viewer who wrote them.
+ */
 export const blockedAuthorFilter = {
   name: 'blocked_author',
-  filter: (query, candidates) => split(candidates, (c) => !(c.post.author && query.blockedIds.has(idOf(c.post.author))) && !c.hyd?.authorMissing),
+  filter: (query, candidates) => split(candidates, (c) => !(c.post.author && !c.post.isAnonymous && query.blockedIds.has(idOf(c.post.author))) && !c.hyd?.authorMissing),
 };
 
 /**

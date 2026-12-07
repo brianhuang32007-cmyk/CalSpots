@@ -170,7 +170,8 @@ Comments response: `{ comments: CommentNode[], nextCursor, count }`. Votes, save
 
 
 All routes: sign-in where noted; permission checks on every route; private-Table content returns the same 404 as
-missing for non-members; blocked-either-way users are invisible both ways; banned members can't post, comment or
+missing for non-members; blocked-either-way users and their named content are invisible both ways (anonymous
+posts and comments are never filtered by blocks, anywhere: user decision 2026-12-07); banned members can't post, comment or
 vote in that Table; votes on your own items don't change the score; text sanitized server-side; Markdown rendered
 client-side with the existing whitelist renderer.
 
@@ -181,7 +182,8 @@ client-side with the existing whitelist renderer.
 ### 2.2 Tables
 `POST /api/tables` (5 per user per day), `GET /api/tables?category=&sort=trending|popular|new&cursor=`,
 `GET /api/tables/check?handle=` (availability), `GET /api/tables/:handle`, `PATCH /api/tables/:handle` (mods; handle
-immutable), `POST/DELETE /api/tables/:handle/icon|banner`, `GET /api/tables/:handle/posts?sort=&time=&label=&cursor=`,
+immutable), `DELETE /api/tables/:handle { confirmHandle }` (owner or site admin; soft delete: Table status removed, posts
+also in other Tables drop it, posts only there become removed with reason "Table deleted", ModAction delete_table), `POST/DELETE /api/tables/:handle/icon|banner`, `GET /api/tables/:handle/posts?sort=&time=&label=&cursor=`,
 `GET /api/tables/suggested`, `GET /api/tables/trending`.
 ### 2.3 Membership
 `POST /api/tables/:handle/membership` (public/restricted: join; private: request) · `DELETE …/membership` (leave) ·
@@ -202,17 +204,19 @@ its best replies to depth 8, `moreReplies` counts per node and `continueAt` mark
 `GET /api/spots/:id/comments` = the comments of the spot's new_spot post.
 ### 2.6 Moderation
 `GET /api/tables/:handle/mod/queue` · `POST /api/tables/:handle/mod/actions { action: remove|restore|pin|unpin|
-lock|unlock|approve|ban|unban|approve_poster, targetType, targetId, reason, banDays }` · `GET …/mod/log` ·
+lock|unlock|approve|ban|unban|approve_poster, targetType, targetId, reason, banDays }` · `GET …/mod/log` (remove rows
+of posts / comments carry `undone` when restored since) ·
 `PUT /api/tables/:handle/moderators { add[], remove[] }` (owner). Site admin: `/api/admin/reports` extended with
 Tables and users.
 ### 2.7 Search
 `GET /api/discuss/search?q=&type=tables|posts|comments|people&table=&sort=relevance|new|top&time=&cursor=` ·
-`GET /api/discuss/search/suggest?q=` → `{ tables[3], posts[3], people[3] }` · recent searches stored per user
+`GET /api/discuss/search/suggest?q=&table=` → `{ table, tables[3], posts[3], people[3] }` (table: posts only from that Table) · recent searches stored per user
 (`User.discussSearches`, last 10) with `DELETE /api/discuss/search/recent`.
 ### 2.8 Profiles and follows
 `GET /api/users/:username/activity?type=overview|posts|comments|spots|reviews|tables|saved|upvoted|anonymous&sort=
 &cursor=` · `POST/DELETE /api/users/:username/follow` · `GET /api/users/:username/followers|following` · profile
-response gains `followerCount`, `followingCount`, `isFollowing`, `canFollow`, `stats { posts, comments, spots, score }`.
+response gains `id` (full and basics-only, for reporting the user), `followerCount`, `followingCount`, `isFollowing`,
+`canFollow`, `stats { posts, comments, spots, score }`.
 ### 2.9 Spot ↔ Discussion
 `createSpotWithPost()` in `server/src/lib/discussSpots.js`: one MongoDB transaction creates the Spot and its
 new_spot Post (t/general + matching home-spot/building Tables + "Also share to…" Tables the poster can post in).

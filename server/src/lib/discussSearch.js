@@ -8,7 +8,7 @@ import { hiddenTableIds, joinedTableIds, tableByHandle, tableCards, notFoundTabl
 import { searchUsers, closeSpelling } from './userSearch.js';
 import { tableRef, timeWindowStart } from '../discuss/contract.js';
 import { cardsForPosts } from '../recommend/posts/cards.js';
-import { commentItems } from './discussPosts.js';
+import { commentItems, notBlockedFilter } from './discussPosts.js';
 
 /*
  * Discussion search (docs/discussion-plan.md 2.7 and 4): Tables, posts, comments and people.
@@ -28,7 +28,8 @@ import { commentItems } from './discussPosts.js';
  *   relevance | new | top, time window like feeds.
  * Comments: comment text index; the comment with its post's title and Table.
  * Privacy: private Tables, their posts and comments never appear for non-members (hiddenTableIds, inside the query);
- * removed / hidden content never; blocked-either-way people and their content never; posts the viewer hid never.
+ * removed / hidden content never; blocked-either-way people and their named content never (anonymous posts and
+ * comments always show: hiding them would tell who wrote them); posts the viewer hid never.
  */
 
 const { ObjectId } = mongoose.Types;
@@ -116,7 +117,6 @@ async function accessFor(viewer) {
     hidden,
     hiddenSet: new Set(hidden.map(idStr)),
     blocked,
-    blockedOids: [...blocked].map((id) => new ObjectId(id)),
     joined: new Set(joined.map(idStr)),
     friendsIn,
     hiddenPosts: hiddenPosts.map((h) => h.post),
@@ -177,7 +177,7 @@ export async function rankTables(viewer, q, access, { limit = RESULT_CAP } = {})
 function postBase(access, table) {
   const and = [{ status: 'active' }, { tables: { $nin: access.hidden } }];
   if (table) and.push({ tables: table._id });
-  if (access.blockedOids.length) and.push({ author: { $nin: access.blockedOids } });
+  if (access.blocked.size) and.push(notBlockedFilter(access.blocked)); // named posts only; anonymous ones always show
   if (access.hiddenPosts.length) and.push({ _id: { $nin: access.hiddenPosts } });
   return and;
 }
@@ -230,8 +230,7 @@ export async function rankPosts(viewer, q, access, { table = null, sort = 'relev
 /** Ranked comments with their (visible) posts: [{ comment, post }] (≤ RESULT_CAP). */
 export async function rankComments(viewer, q, access, { table = null, sort = 'relevance', time = 'all', now = new Date(), limit = RESULT_CAP } = {}) {
   if (q.tooShort) return [];
-  const match = { status: 'active', post: { $ne: null }, $text: { $search: q.text } };
-  if (access.blockedOids.length) match.author = { $nin: access.blockedOids };
+  const match = { status: 'active', post: { $ne: null }, $text: { $search: q.text }, ...notBlockedFilter(access.blocked) };
   const start = timeWindowStart(time, now);
   if (start) match.createdAt = { $gte: start };
   const comments = await Comment.find(match, { editHistory: 0, _ts: { $meta: 'textScore' } }).sort({ _ts: { $meta: 'textScore' } }).limit(CANDIDATE_CAP * 2).lean();
@@ -308,21 +307,25 @@ export async function searchDiscuss({ viewer, q: raw, type, table: tableHandle =
 }
 
 /**
- * GET /api/discuss/search/suggest: the dropdown. { q, tables: TableCard[≤3], posts: PostCard[≤3], people: PersonCard[≤3],
- * recent: { q, at }[] } — recent only when the box is empty (then the lists are empty).
+ * GET /api/discuss/search/suggest: the dropdown. { q, table: TableRef|null, tables: TableCard[≤3], posts: PostCard[≤3],
+ * people: PersonCard[≤3], recent: { q, at }[] } — recent only when the box is empty (then the lists are empty).
+ * table (handle, optional): the Table the search bar is in ("Search in t/x"): posts come only from that Table.
+ * A Table the viewer can't see (or a missing one) is ignored rather than an error: the dropdown just isn't scoped.
  */
-export async function suggestDiscuss({ viewer, q: raw }) {
+export async function suggestDiscuss({ viewer, q: raw, table: tableHandle = null }) {
   const q = parseSearch(raw);
-  const out = { q: q.raw, tables: [], posts: [], people: [], recent: [] };
+  const out = { q: q.raw, table: null, tables: [], posts: [], people: [], recent: [] };
   if (!q.raw) return { ...out, recent: await recentSearches(viewer) };
   if (q.tooShort) return out;
   const wantTables = q.mode !== 'people';
   const wantPeople = q.mode !== 'tables';
   const wantPosts = !q.mode;
   const access = wantTables || wantPosts ? await accessFor(viewer) : null;
+  const table = wantPosts && tableHandle ? await scopeTable(tableHandle, access).catch(() => null) : null;
+  if (table) out.table = tableRef(table);
   const [tables, posts, people] = await Promise.all([
     wantTables ? rankTables(viewer, q, access, { limit: SUGGEST_SIZE }) : [],
-    wantPosts ? rankPosts(viewer, q, access, { limit: SUGGEST_SIZE }) : [],
+    wantPosts ? rankPosts(viewer, q, access, { table, limit: SUGGEST_SIZE }) : [],
     wantPeople ? searchUsers(viewer, q.mode === 'people' ? q.raw : q.text, null).then((r) => r.results.slice(0, SUGGEST_SIZE)) : [],
   ]);
   const [tableCardsOut, postCards] = await Promise.all([

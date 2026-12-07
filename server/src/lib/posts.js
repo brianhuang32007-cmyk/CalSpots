@@ -120,6 +120,21 @@ const CARD_PROJECTION = { username: 1, firstName: 1, lastName: 1, displayName: 1
 /** Blocked either way, as a Set of id strings (empty for signed-out viewers). */
 export const blockedSetFor = async (viewer) => (viewer?._id ? blockedEitherWay(viewer) : new Set());
 
+/*
+ * Blocks apply to NAMED content only. Anonymous posts and comments show to everyone, people blocked either way
+ * included, everywhere (feeds, For You, search, Table pages, post pages, comment trees, notifications): hiding them
+ * would tell the blocker who wrote them.
+ */
+
+/** Mongo filter part for lists of posts or comments: named content by someone blocked either way is left out. */
+export const notBlockedFilter = (blocked) => (blocked?.size
+  ? { $or: [{ isAnonymous: true }, { author: { $nin: [...blocked].map((id) => new ObjectId(id)) } }] }
+  : {});
+
+/** Is this post or comment named content by someone in `blocked` (and not the viewer's own)? */
+export const namedByBlocked = (doc, blocked, viewerId = null) => !!doc && !doc.isAnonymous && !!doc.author
+  && idStr(doc.author) !== (viewerId == null ? null : idStr(viewerId)) && blocked.has(idStr(doc.author));
+
 /** PersonCards by user id for the given ids (deactivated or missing users are left out). */
 async function cardsById(viewer, ids) {
   const uniq = [...new Set(ids.map(idStr))];
@@ -192,7 +207,7 @@ export async function threadViews(viewer, threads) {
 export function canSeeThread(viewer, thread, blocked) {
   if (!thread) return false;
   const mine = viewer?._id && idStr(thread.author) === idStr(viewer);
-  if (!mine && blocked.has(idStr(thread.author))) return false;
+  if (!mine && !thread.isAnonymous && blocked.has(idStr(thread.author))) return false; // anonymous: shown to everyone
   if (thread.status === 'active') return true;
   if (isAdmin(viewer)) return true;
   return thread.status === 'hidden' && !!mine;
@@ -341,13 +356,14 @@ export function mentionNames(text) {
 
 /**
  * The people a text mentions who may be notified: real, active accounts, not the author, not blocked either
- * way, and not someone who turned mentions off (Settings › Privacy). Returns full User docs.
+ * way (named text only: `anonymous` text skips the block check), and not someone who turned mentions off
+ * (Settings › Privacy). Returns full User docs.
  */
-export async function resolveMentions(author, text) {
+export async function resolveMentions(author, text, { anonymous = false } = {}) {
   const names = mentionNames(text);
   if (!names.length) return [];
   const users = await User.find({ usernameLower: { $in: names }, deactivatedAt: null });
-  const blocked = await blockedSetFor(author);
+  const blocked = anonymous ? new Set() : await blockedSetFor(author); // anonymous text: blocks don't apply
   return users.filter((u) => !u._id.equals(author._id) && !blocked.has(idStr(u)) && resolveSettings(u.settings).privacy.mentions !== 'no_one');
 }
 
@@ -359,14 +375,17 @@ export const snippet = (s, n = 140) => {
   return one.length > n ? `${one.slice(0, n - 1).trimEnd()}…` : one;
 };
 
-/** Notifies `recipient` (id or doc) unless it's the actor or they're blocked either way. Never throws. */
-export async function notifyPerson(recipient, actor, type, payload) {
+/**
+ * Notifies `recipient` (id or doc) unless it's the actor or they're blocked either way. Never throws.
+ * `anonymous`: the actor acted anonymously, so blocks don't apply (a missing notification would hint who it was).
+ */
+export async function notifyPerson(recipient, actor, type, payload, { anonymous = false } = {}) {
   try {
     if (!recipient || idStr(recipient) === idStr(actor)) return;
     const user = recipient instanceof User ? recipient : await User.findById(idStr(recipient));
     if (!user || user.deactivatedAt) return;
     const blocks = (a, b) => (a.blocked || []).some((x) => idStr(x) === idStr(b));
-    if (blocks(user, actor) || blocks(actor, user)) return;
+    if (!anonymous && (blocks(user, actor) || blocks(actor, user))) return;
     await notify(user, type, payload);
   } catch (err) {
     console.error('[posts] notification failed:', err.message);

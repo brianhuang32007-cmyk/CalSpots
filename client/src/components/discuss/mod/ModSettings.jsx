@@ -1,7 +1,8 @@
 import { useId, useMemo, useState } from 'react';
-import { useBlocker } from 'react-router-dom';
-import { ConfirmDialog } from '../../Modal.jsx';
+import { useBlocker, useNavigate } from 'react-router-dom';
+import Modal, { ConfirmDialog } from '../../Modal.jsx';
 import { useToast } from '../../Toast.jsx';
+import { useAuth } from '../../../auth/AuthContext.jsx';
 import { MarkdownEditor } from '../../posts/Markdown.jsx';
 import HomeSpotPicker from '../../groups/HomeSpotPicker.jsx';
 import { CATEGORIES, LIMITS, TABLE_TYPES, tablesApi } from '../tables/tablesApi.js';
@@ -22,8 +23,20 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /**
  * Edit the Table: name, descriptions, category, type, home spot, rules and labels save together with Save changes;
  * icon and banner save as soon as they're picked. The handle can't change. Leaving with unsaved edits asks first.
+ * The owner (and site admins) also get "Delete this Table" below, outside the form.
  */
 export default function ModSettings({ table, onTable }) {
+  const { user } = useAuth();
+  const canDelete = !table.isSystem && (!!table.permissions?.isOwner || user?.role === 'admin');
+  return (
+    <div className="mod-settings-page">
+      <SettingsForm table={table} onTable={onTable} />
+      {canDelete && <DeleteTable table={table} />}
+    </div>
+  );
+}
+
+function SettingsForm({ table, onTable }) {
   const toast = useToast();
   const [base, setBase] = useState(() => fromTable(table));
   const [form, setForm] = useState(base);
@@ -159,5 +172,71 @@ export default function ModSettings({ table, onTable }) {
         </ConfirmDialog>
       )}
     </form>
+  );
+}
+
+/**
+ * Danger zone: soft-deletes the Table after the handle is typed (DELETE /api/tables/:handle). Posts that are also
+ * in other Tables stay there; posts only here are removed.
+ */
+function DeleteTable({ table }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="mod-sec mod-danger" aria-labelledby="mod-danger-title">
+      <header className="mod-sec__head">
+        <h2 className="display-20" id="mod-danger-title">Delete this Table</h2>
+        <p className="body-14 secondary">t/{table.handle} disappears for everyone, including its {table.memberCount === 1 ? '1 member' : `${(table.memberCount || 0).toLocaleString('en-US')} members`}. Posts that are also in other Tables stay there. Posts only in t/{table.handle} are removed.</p>
+      </header>
+      <div>
+        <button type="button" className="btn btn--danger-outline" onClick={() => setOpen(true)}>Delete t/{table.handle}</button>
+      </div>
+      {open && <DeleteTableModal table={table} onClose={() => setOpen(false)} />}
+    </section>
+  );
+}
+
+function DeleteTableModal({ table, onClose }) {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const id = useId();
+  const matches = typed.trim().replace(/^t\//i, '').toLowerCase() === table.handle.toLowerCase();
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!matches) return;
+    setBusy(true);
+    setError('');
+    try {
+      await tablesApi.remove(table.handle, typed.trim());
+      toast(`Deleted t/${table.handle}`);
+      navigate('/discuss', { replace: true });
+    } catch (err) {
+      setError(err.fields?.confirmHandle || err.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      title={`Delete t/${table.handle}?`}
+      size="sm"
+      onClose={busy ? () => {} : onClose}
+      footer={(
+        <>
+          <button type="button" className="btn btn--secondary" onClick={onClose} disabled={busy}>Cancel</button>
+          <button type="submit" form="mod-delete-table" className="btn btn--danger" disabled={busy || !matches} aria-busy={busy || undefined}>{busy ? 'Deleting…' : 'Delete Table'}</button>
+        </>
+      )}
+    >
+      <form id="mod-delete-table" className="gr-form" onSubmit={submit} noValidate>
+        <p className="body-14 secondary">Members lose it from their list and its page stops working. This can’t be undone from here.</p>
+        <div className="field">
+          <label className="field__label" htmlFor={id}>Type <strong className="mod-danger__handle">{table.handle}</strong> to confirm</label>
+          <input id={id} className="input" value={typed} onChange={(e) => { setTyped(e.target.value); setError(''); }} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-invalid={!!error} data-autofocus />
+          {error && <p className="field__hint field__hint--error">{error}</p>}
+        </div>
+      </form>
+    </Modal>
   );
 }

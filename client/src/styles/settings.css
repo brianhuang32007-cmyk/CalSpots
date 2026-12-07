@@ -17,7 +17,7 @@ html[data-high-contrast] {
 }
 /* Berkeley: its page is light too, so darken secondary text, edges
    and focus, but keep the gold button (navy on gold is already 7.7:1). The navy frame is high contrast as is. */
-html[data-high-contrast][data-theme='berkeley'] { --color-text-secondary: #2e343e; --color-border: #6b7280; --color-input-border: #4a515e; --color-toggle-off: #4a515e; --color-accent-strong: #fdb515; --color-accent-text: #002676; --color-accent-line: #7a5000; --color-focus-ring: rgb(0 38 118 / 0.9); }
+html[data-high-contrast][data-theme='berkeley'] { --color-text-secondary: #2e343e; --color-border: #6b7280; --color-input-border: #4a515e; --color-toggle-off: #4a515e; --color-accent-strong: #fdb515; --color-accent-text: #002676; --color-accent-line: #7a5000; --color-focus-ring: rgb(0 38 118 / 0.9); --color-focus-border: #002676; }
 
 html[data-underline-links] a:not(.btn):not(.nav-item):not(.settings__link):not(.logo):not(.sidebar__account) { text-decoration: underline; text-underline-offset: 3px; }
 

@@ -7,8 +7,8 @@
  *   out-of-network  similar_tables (member overlap), spots (linked to saved / rated spots), class_tags,
  *                   popular (hottest across visible Tables), fresh (new posts still looking for a first audience)
  *
- * Every query is limited to posts the viewer may see (active, in a visible Table and in no hidden one, not by
- * a blocked author), at most WINDOWS.maxAgeDays old and created before the snapshot. Filters check again.
+ * Every query is limited to posts the viewer may see (active, in a visible Table and in no hidden one, not named
+ * posts by a blocked author: anonymous posts always pass), at most WINDOWS.maxAgeDays old and created before the snapshot. Filters check again.
  */
 import mongoose from 'mongoose';
 import { Post } from '../../models/Post.js';
@@ -27,7 +27,7 @@ export function baseMatch(query) {
     status: 'active',
     createdAt: { $gte: new Date(query.now.getTime() - WINDOWS.maxAgeDays * DAY_MS), $lte: query.snapshotAt },
     tables: { $in: [...query.tables.keys()].map(oid), $nin: [...query.hiddenTables].map(oid) },
-    author: { $nin: [...query.blockedIds].map(oid) },
+    ...(query.blockedIds?.size ? { $or: [{ isAnonymous: true }, { author: { $nin: [...query.blockedIds].map(oid) } }] } : {}),
   };
 }
 

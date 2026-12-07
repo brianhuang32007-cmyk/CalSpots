@@ -19,7 +19,11 @@ export async function connectDb(uri = config.mongoUri) {
   const options = {
     dbName: DB_NAME,
     serverSelectionTimeoutMS: 8000, // fail fast instead of hanging a request
-    maxPoolSize: 5,
+    maxPoolSize: 10, // pages run several queries side by side; 5 made them queue behind each other
+    // Production (Vercel cold starts): don't send a createIndex / createCollection per model on every start, which
+    // kept the first request waiting seconds. ensureIndexesIfChanged (lib/bootState.js) builds them once per change.
+    autoIndex: !isProd,
+    autoCreate: !isProd,
   };
   try {
     try {

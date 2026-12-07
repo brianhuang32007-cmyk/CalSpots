@@ -7,6 +7,7 @@ import { connectDb, disconnectDb } from '../src/db.js';
 import { config } from '../src/config.js';
 import { migrateTaxonomy } from '../src/migrations/2026-12-taxonomy.js';
 import { runMigrationsOnce } from '../src/lib/migrations.js';
+import { migrateSaves } from '../src/migrations/2026-12-saves.js';
 
 if (!config.mongoUri) {
   console.error('MONGODB_URI is not set (server/.env). Without it there is no database to change.');
@@ -17,7 +18,8 @@ await connectDb();
 try {
   const t = await migrateTaxonomy();
   console.log('[migrate] taxonomy:', JSON.stringify(t));
-  await runMigrationsOnce(); // the rest (study groups, discussion); taxonomy again is a no-op
+  console.log('[migrate] saves:', JSON.stringify(await migrateSaves()));
+  await runMigrationsOnce(); // the rest (study groups, discussion); taxonomy and saves again are no-ops
   console.log('[migrate] done');
 } catch (err) {
   console.error('[migrate] failed:', err.message);

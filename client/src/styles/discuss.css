@@ -434,7 +434,7 @@ a.ct__name--link:hover { text-decoration: underline; text-underline-offset: 3px;
   font: inherit; text-align: left; cursor: pointer;
 }
 .pt-to__btn:hover { border-color: var(--color-text-secondary); }
-.pt-to__btn:focus-visible { outline: none; border-color: var(--color-accent-text); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.pt-to__btn:focus-visible { outline: none; border-color: var(--color-focus-border); box-shadow: 0 0 0 3px var(--color-focus-ring); }
 .pt-to__btn.is-invalid { border-color: var(--color-danger-text); }
 .pt-to__btn--locked { cursor: default; background: var(--color-bg-subtle); border-color: var(--color-border); }
 .pt-to__btn--locked:hover { border-color: var(--color-border); }

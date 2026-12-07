@@ -52,6 +52,7 @@
   --color-gold: #fdb515;          /* California Gold, never as text on white */
   --color-on-gold: #002676;
   --color-focus-ring: rgb(31 74 168 / 0.4);   /* blue, so focus never looks like a coral error */
+  --color-focus-border: #1f4aa8;  /* edge of a focused input: blue like the ring (coral would read as an error) */
   --color-overlay: rgb(17 17 17 / 0.4);
   --color-toast-bg: #111111;
   --color-toast-text: #ffffff;
@@ -217,6 +218,7 @@
   --color-accent-text: #fdb515;
   --color-accent-hover: #ffc844;
   --color-focus-ring: rgb(253 181 21 / 0.85);
+  --color-focus-border: #fdb515;
   --color-brand-blue: #3d6bc9;     /* the blue avatar, lifted so it shows on the frame */
   --color-nav-mark: #fdb515;
   --logo-tile: #fdb515;            /* the logo reverses on blue: navy C on a gold tile */
@@ -800,7 +802,7 @@ button.pill:hover {
 .input:focus-visible,
 .select:focus-visible,
 .textarea:focus-visible {
-  border-color: var(--color-accent-text);
+  border-color: var(--color-focus-border);
   box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
@@ -1283,7 +1285,7 @@ a.spot-row:hover .spot-row__name {
 }
 
 .composer:focus-within {
-  border-color: var(--color-accent-text);
+  border-color: var(--color-focus-border);
   box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 

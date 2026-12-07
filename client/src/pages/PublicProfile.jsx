@@ -18,7 +18,6 @@ import PersonRow, { PersonSkeleton } from '../components/friends/PersonRow.jsx';
 import { friendsApi, firstName } from '../components/friends/friendsApi.js';
 import Modal, { ConfirmDialog } from '../components/Modal.jsx';
 import { EmptyState, ErrorState } from '../components/States.jsx';
-import { MessageForm } from './settings/HelpSection.jsx';
 import { groupsApi } from '../components/groups/groupsApi.js';
 import '../styles/profile.css';
 import '../styles/discuss-tables.css';
@@ -231,16 +230,15 @@ export default function PublicProfile() {
       )}
       {confirmBlock && (
         <ConfirmDialog title={`Block @${profile.username}?`} confirmLabel="Block" danger onConfirm={toggleBlock} onCancel={() => setConfirmBlock(false)}>
-          <p>They won’t be able to see your profile or reviews, and you won’t see theirs. If you’re friends, that ends too. They aren’t told.</p>
+          <p>They won’t be able to see your profile or reviews, and you won’t see theirs. Their Discussion posts and comments are hidden from you, and yours from them. Follows end both ways, and so does a friendship. They aren’t told.</p>
+          <p>Posts and comments either of you made anonymously still show, since hiding them would reveal who wrote them.</p>
         </ConfirmDialog>
       )}
       {follows && profile && (
-        <FollowList username={profile.username} kind={follows} isSelf={profile.isSelf} count={follows === 'followers' ? profile.followerCount : profile.followingCount}
+        <FollowList username={profile.username} kind={follows} isSelf={profile.isSelf}
           onClose={() => setFollows(null)} onMyFollowing={(r) => { if (profile.isSelf && r.followingCount != null) setProfile((p) => ({ ...p, followingCount: r.followingCount })); }} />
       )}
-      {reporting && (profile.id
-        ? <ReportDialog targetType="user" targetId={profile.id} onClose={() => setReporting(false)} />
-        : <MessageForm kind="report" subject={`@${profile.username}`} onClose={() => setReporting(false)} />)}
+      {reporting && profile.id && <ReportDialog targetType="user" targetId={profile.id} onClose={() => setReporting(false)} />}
     </Frame>
   );
 }

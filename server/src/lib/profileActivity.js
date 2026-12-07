@@ -5,7 +5,7 @@ import { Review, SavedSpot } from '../models/Activity.js';
 import { Table, TableMember } from '../models/Table.js';
 import { blockedEitherWay } from './friends.js';
 import { hiddenTableIds, tableCards } from './tables.js';
-import { postCards, commentItems } from './discussPosts.js';
+import { postCards, commentItems, accessContext, extendContext, primeCards } from './discussPosts.js';
 import { encodeCursor, decodeCursor } from '../discuss/contract.js';
 
 /*
@@ -102,12 +102,22 @@ async function mergedPage(sources, after, limit) {
 /**
  * Everything the filters need about the viewer, read once per request.
  * hidden: ObjectIds of Tables whose posts the viewer may not see. blocked: id strings blocked either way.
+ * Those two load in the background: `await ctx.ready` before reading them, so sources that don't need them in
+ * their query (comments, spots, ...) start at once instead of waiting a round trip.
  */
-async function viewerContext(viewer, owner) {
-  const [hidden, blocked] = await Promise.all([hiddenTableIds(viewer), blockedEitherWay(viewer)]);
+function viewerContext(viewer, owner) {
   const vid = viewer?._id ? idStr(viewer) : null;
-  return { viewer, vid, owner, isSelf: !!vid && vid === idStr(owner), hidden, hiddenSet: new Set(hidden.map(idStr)), blocked };
+  const ctx = { viewer, vid, owner, isSelf: !!vid && vid === idStr(owner), hidden: [], hiddenSet: new Set(), blocked: new Set() };
+  ctx.ready = Promise.all([hiddenTableIds(viewer), viewer?._id ? blockedEitherWay(viewer) : new Set()]).then(([hidden, blocked]) => {
+    Object.assign(ctx, { hidden, hiddenSet: new Set(hidden.map(idStr)), blocked });
+    return ctx;
+  });
+  ctx.ready.catch(() => {}); // awaited (and thrown) by whoever reads it
+  return ctx;
 }
+
+/** source.accept that waits for the viewer context first. */
+const afterReady = (ctx, fn) => async (rows) => { await ctx.ready; return fn(rows); };
 
 /** May the viewer see this post (any author) in a profile list? */
 function postVisible(ctx, post) {
@@ -149,10 +159,13 @@ function ownPostsSource(ctx, { sort = 'new', anonymous = false, types = ['thread
   const field = SORT_FIELD[sort] || 'createdAt';
   const isDate = field === 'createdAt';
   const base = { author: ctx.owner._id, isAnonymous: anonymous, type: { $in: types }, ...ownStatus(ctx) };
-  if (ctx.hidden.length) base.tables = { $nin: ctx.hidden };
   return {
     key: (p) => [num(p[field] ?? 0), idStr(p)],
-    fetch: (after, n) => Post.find({ ...base, ...below(field, after, isDate) }).sort({ [field]: -1, _id: -1 }).limit(n).lean(),
+    fetch: async (after, n) => {
+      await ctx.ready; // the hidden Tables go into the query so pages stay full
+      const q = { ...base, ...(ctx.hidden.length ? { tables: { $nin: ctx.hidden } } : {}), ...below(field, after, isDate) };
+      return Post.find(q).sort({ [field]: -1, _id: -1 }).limit(n).lean();
+    },
     accept: async (rows) => rows.filter((p) => postVisible(ctx, p)).map((p) => ({
       kind: 'post', id: idStr(p), at: p.createdAt, key: [num(p[field] ?? 0), idStr(p)], post: p, anonymous,
     })),
@@ -167,12 +180,12 @@ function ownCommentsSource(ctx, { sort = 'new', anonymous = false } = {}) {
   return {
     key: (c) => [num(c[field] ?? 0), idStr(c)],
     fetch: (after, n) => Comment.find({ ...base, ...below(field, after, isDate) }).sort({ [field]: -1, _id: -1 }).limit(n).lean(),
-    accept: async (rows) => {
+    accept: afterReady(ctx, async (rows) => {
       const posts = await postsById(rows.map((c) => c.post));
       return rows
         .filter((c) => commentVisible(ctx, c, posts.get(idStr(c.post))))
         .map((c) => ({ kind: 'comment', id: idStr(c), at: c.createdAt, key: [num(c[field] ?? 0), idStr(c)], comment: c, parentPost: posts.get(idStr(c.post)), anonymous }));
-    },
+    }),
   };
 }
 
@@ -182,11 +195,11 @@ function ownSpotsSource(ctx) {
     key: (s) => [num(s.createdAt), idStr(s)],
     // Hidden or removed spots only show on the poster's own profile.
     fetch: (after, n) => Spot.find({ createdBy: ctx.owner._id, ...(ctx.isSelf ? {} : { status: { $nin: ['hidden', 'removed'] } }), ...below('createdAt', after, true) }).sort({ createdAt: -1, _id: -1 }).limit(n).lean(),
-    accept: async (rows) => {
+    accept: afterReady(ctx, async (rows) => {
       const posts = rows.length ? await Post.find({ type: 'new_spot', spot: { $in: rows.map((s) => s._id) } }).lean() : [];
       const bySpot = new Map(posts.filter((p) => postVisible(ctx, p) && !p.isAnonymous).map((p) => [idStr(p.spot), p]));
       return rows.map((s) => ({ kind: 'spot', id: idStr(s), at: s.createdAt, key: [num(s.createdAt), idStr(s)], spot: s, post: bySpot.get(idStr(s)) || null }));
-    },
+    }),
   };
 }
 
@@ -207,13 +220,13 @@ function ownTablesSource(ctx) {
   return {
     key: (m) => [num(m.joinedAt), idStr(m)],
     fetch: (after, n) => TableMember.find({ user: ctx.owner._id, status: 'active', ...below('joinedAt', after, true) }).sort({ joinedAt: -1, _id: -1 }).limit(n).lean(),
-    accept: async (rows) => {
+    accept: afterReady(ctx, async (rows) => {
       const tables = rows.length ? await Table.find({ _id: { $in: rows.map((m) => m.table) }, type: { $in: ['public', 'restricted'] }, status: 'active' }).lean() : [];
       const byId = new Map(tables.filter((t) => !ctx.hiddenSet.has(idStr(t))).map((t) => [idStr(t), t]));
       return rows.filter((m) => byId.has(idStr(m.table))).map((m) => ({
         kind: 'table', id: idStr(m.table), at: m.joinedAt, key: [num(m.joinedAt), idStr(m)], table: byId.get(idStr(m.table)), role: m.role,
       }));
-    },
+    }),
   };
 }
 
@@ -222,12 +235,12 @@ function savedPostsSource(ctx) {
   return {
     key: (s) => [num(s.createdAt), idStr(s)],
     fetch: (after, n) => SavedThread.find({ user: ctx.owner._id, ...below('createdAt', after, true) }).sort({ createdAt: -1, _id: -1 }).limit(n).lean(),
-    accept: async (rows) => {
+    accept: afterReady(ctx, async (rows) => {
       const posts = await postsById(rows.map((s) => s.thread));
       return rows
         .filter((s) => postVisible(ctx, posts.get(idStr(s.thread))))
         .map((s) => ({ kind: 'post', id: idStr(s.thread), at: s.createdAt, key: [num(s.createdAt), idStr(s)], post: posts.get(idStr(s.thread)) }));
-    },
+    }),
   };
 }
 
@@ -260,7 +273,7 @@ function upvotedSource(ctx) {
   return {
     key: (v) => [num(v.updatedAt), idStr(v)],
     fetch: (after, n) => Vote.find({ user: ctx.owner._id, value: 1, ...below('updatedAt', after, true) }).sort({ updatedAt: -1, _id: -1 }).limit(n).lean(),
-    accept: async (rows) => {
+    accept: afterReady(ctx, async (rows) => {
       const postIds = rows.filter((v) => v.targetType === 'thread').map((v) => v.targetId);
       const commentIds = rows.filter((v) => v.targetType === 'comment').map((v) => v.targetId);
       const comments = commentIds.length ? await Comment.find({ _id: { $in: commentIds } }).lean() : [];
@@ -281,7 +294,7 @@ function upvotedSource(ctx) {
         }
       }
       return out;
-    },
+    }),
   };
 }
 
@@ -298,11 +311,16 @@ async function serialize(ctx, entries) {
   const viewer = ctx.viewer;
   const postDocs = new Map();
   for (const e of entries) if (e.post) postDocs.set(idStr(e.post), e.post);
-  const comments = entries.filter((e) => e.kind === 'comment').map((e) => e.comment);
+  const commentEntries = entries.filter((e) => e.kind === 'comment');
+  const comments = commentEntries.map((e) => e.comment);
+  const parentPosts = commentEntries.map((e) => e.parentPost).filter(Boolean); // already loaded by the sources
+  // One access context for every post on the page (cards and the comments' posts), sharing PersonCards; the
+  // owner's card is already being made (profileActivity primes it).
+  const access = await ctx.access([...postDocs.values(), ...parentPosts]);
   const [cards, commentList, tableCardList] = await Promise.all([
-    postDocs.size ? postCards([...postDocs.values()], viewer) : [],
+    postDocs.size ? postCards([...postDocs.values()], viewer, { ctx: access }) : [],
     // includeAnonymous: the sources already decided (anonymous ones only reach their author's own filter).
-    comments.length ? commentItems(comments, viewer, { includeAnonymous: true }) : [],
+    comments.length ? commentItems(comments, viewer, { includeAnonymous: true, posts: parentPosts, ctx: access }) : [],
     tableCards(viewer, entries.filter((e) => e.kind === 'table').map((e) => e.table)),
   ]);
   const cardById = new Map(cards.map((c) => [c.id, c]));
@@ -357,7 +375,16 @@ export async function profileActivity(viewer, access, { type = 'overview', sort,
   if (type === 'reviews' && !isSelf && !privacy.showReviews) return forbidden('Reviews are hidden on this profile.');
   if (type === 'tables' && !isSelf && !privacy.showTables) return forbidden('Tables are hidden on this profile.');
 
-  const ctx = await viewerContext(viewer, owner);
+  const ctx = viewerContext(viewer, owner);
+  // The access context for serializing starts now (no queries yet; Tables are added later) with the owner's
+  // PersonCard, which most items on a profile need: it loads while the sources run instead of after them.
+  const base = accessContext(viewer, [], { blocked: new Set() });
+  base.then((a) => primeCards(a, [owner])).catch(() => {});
+  ctx.access = async (posts) => {
+    const [a] = await Promise.all([base, ctx.ready]);
+    a.blocked = ctx.blocked;
+    return extendContext(a, posts);
+  };
   const sources = {
     overview: () => [ownPostsSource(ctx, { types: ['thread', 'crosspost'] }), ownCommentsSource(ctx), ownSpotsSource(ctx)],
     posts: () => [ownPostsSource(ctx, { sort: s })],
@@ -382,7 +409,8 @@ export async function profileActivity(viewer, access, { type = 'overview', sort,
 /**
  * Header stats for a profile, as this viewer may see them (private-Table content is never counted for
  * non-members; anonymous and removed content never counts):
- *   posts: threads and crossposts · comments · spots: spots posted · score: upvotes received on those posts and comments.
+ *   posts: every named post, New spot posts included (the same set the Posts tab lists) · comments · spots: spots
+ *   posted · score: upvotes received on those posts and comments.
  */
 export async function profileStats(viewer, owner) {
   const isSelf = !!viewer && String(viewer._id || viewer.id) === String(owner._id);
@@ -392,7 +420,7 @@ export async function profileStats(viewer, owner) {
   const [postAgg, commentAgg, spots] = await Promise.all([
     Post.aggregate([
       { $match: postMatch },
-      { $group: { _id: null, threads: { $sum: { $cond: [{ $in: ['$type', ['thread', 'crosspost']] }, 1, 0] } }, upvotes: { $sum: { $ifNull: ['$upvotes', 0] } } } },
+      { $group: { _id: null, threads: { $sum: { $cond: [{ $in: ['$type', ['thread', 'crosspost', 'new_spot']] }, 1, 0] } }, upvotes: { $sum: { $ifNull: ['$upvotes', 0] } } } },
     ]),
     Comment.aggregate([
       { $match: { author: owner._id, isAnonymous: false, status: 'active', removed: null, post: { $ne: null } } },

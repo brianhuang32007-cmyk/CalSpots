@@ -14,6 +14,7 @@ import { revokeSessions } from '../lib/sessions.js';
 import { sendMail } from '../lib/mailer.js';
 import { Friendship } from '../models/Discover.js';
 import { leaveAllGroups } from '../lib/groups.js';
+import { leaveAllTables } from '../lib/tables.js';
 import { deletePostsOf } from './threads.js';
 import { blockUser, unblockUser } from '../lib/friends.js';
 import { removeAllFollowsOf } from '../lib/follows.js';
@@ -313,6 +314,7 @@ export async function deleteAccount(user, { keepContent }) {
     removeAllFollowsOf(id), // Discussion follows, with the other side's counts fixed
   ]);
   await leaveAllGroups(id, { deleteMessages: !keepContent }); // ownership passes on; DMs and emptied groups are deleted
+  await leaveAllTables(id); // Discussion Tables: memberships go (counts fixed); owned Tables pass on or, when empty, are deleted
   await deletePostsOf(id, { keepContent }); // threads, comments, votes, saves (kept as 'Deleted user' when keepContent)
   await User.deleteOne({ _id: id });
 }

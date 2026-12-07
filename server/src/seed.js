@@ -1,5 +1,6 @@
 import { Spot } from './models/Spot.js';
 import { hoursFromText } from './lib/hours.js';
+import { hashOf, bootJobDone, markBootJob, clearBootJob } from './lib/bootState.js';
 
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 
@@ -107,7 +108,28 @@ export function seedDetails(s) {
  * Returns how many spots were added.
  */
 export async function syncSeedSpots() {
-  const ops = SEED_SPOTS.flatMap((s) => {
+  const res = await Spot.bulkWrite(seedOps(), { ordered: true });
+  return res.upsertedCount;
+}
+
+/**
+ * syncSeedSpots for serverless cold starts: skipped when the starter-spot list is exactly what was last synced
+ * (lib/bootState.js). When it does run, the migrations run again too (new starter spots need their Discussion
+ * posts). Returns how many spots were added (0 when skipped).
+ */
+export async function syncSeedSpotsIfChanged() {
+  // createdAt is only set on insert and is relative to now, so it stays out of the hash
+  const hash = hashOf(JSON.stringify(seedOps(), (k, v) => (k === 'createdAt' || k === 'updatedAt' ? undefined : v)));
+  if (await bootJobDone('seedSpots', hash)) return 0;
+  const added = await syncSeedSpots();
+  await clearBootJob('migrations');
+  await markBootJob('seedSpots', hash);
+  return added;
+}
+
+/** The bulkWrite operations that bring the starter spots in line with SEED_SPOTS. */
+function seedOps() {
+  return SEED_SPOTS.flatMap((s) => {
     const { name, category, lat, lng, createdAt } = s;
     const filter = { name, source: { $in: ['seed', null] } };
     const details = seedDetails(s);
@@ -127,6 +149,4 @@ export async function syncSeedSpots() {
       { updateOne: { filter: { ...filter, communityEditedAt: null }, update: { $set: details }, timestamps: false } },
     ];
   });
-  const res = await Spot.bulkWrite(ops, { ordered: true });
-  return res.upsertedCount;
 }

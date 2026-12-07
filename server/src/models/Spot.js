@@ -68,6 +68,9 @@ const spotSchema = new mongoose.Schema(
     accessible: { type: Boolean, default: null }, // wheelchair access; null = not known yet
     avgRating: { type: Number, default: 0 },
     ratingCount: { type: Number, default: 0 },
+    // Saved (docs/saved-plan.md 1.3): how many students saved this spot. Kept by lib/saves.js (save, unsave,
+    // migration, recount); never written anywhere else.
+    saveCount: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
 );

@@ -54,8 +54,10 @@ export function useFriendActions() {
       >
         <p>
           You and {name} won’t see each other’s profiles, and neither of you will show up in the other’s search
-          or suggestions. {name} can’t send you friend requests. Any friendship or pending request between you ends.
+          or suggestions. Their Discussion posts and comments are hidden from you, and yours from them. {name} can’t
+          send you friend requests. Any friendship, pending request or follow between you ends, both ways.
         </p>
+        <p>Anonymous posts and comments still show, since hiding them would reveal who wrote them.</p>
         <p>{name} isn’t told. You can unblock them any time in Settings › Privacy.</p>
       </ConfirmDialog>
     )

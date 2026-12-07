@@ -272,13 +272,15 @@ describe('GET /api/users/:username', () => {
 
     const basic = await stranger.get('/api/users/private_p');
     expect(basic.status).toBe(200);
-    expect(Object.keys(basic.body.profile).sort()).toEqual(['avatar', 'banner', 'isPrivate', 'isSelf', 'name', 'relationship', 'username', 'viewerBlocked']);
-    expect(basic.body.profile).toMatchObject({ isPrivate: true, name: 'Priya Shah', relationship: { status: 'none' } });
+    expect(Object.keys(basic.body.profile).sort()).toEqual(['avatar', 'banner', 'id', 'isPrivate', 'isSelf', 'name', 'relationship', 'username', 'viewerBlocked']);
+    expect(basic.body.profile).toMatchObject({ id: String(owner._id), isPrivate: true, name: 'Priya Shah', relationship: { status: 'none' } });
+    // The id is what the profile's Report action sends
+    expect((await stranger.post('/api/reports').send({ targetType: 'user', targetId: basic.body.profile.id, reason: 'spam' })).status).toBe(201);
     expect((await stranger.get('/api/users/private_p/spots')).status).toBe(403);
     expect((await request(app).get('/api/users/private_p')).body.profile.isPrivate).toBe(true); // signed out
 
     const full = await friendAgent.get('/api/users/private_p');
-    expect(full.body.profile).toMatchObject({ isPrivate: false, bio: 'Main Stacks regular', major: 'Economics', relationship: { status: 'friends' }, friendsListVisible: true });
+    expect(full.body.profile).toMatchObject({ id: String(owner._id), isPrivate: false, bio: 'Main Stacks regular', major: 'Economics', relationship: { status: 'friends' }, friendsListVisible: true });
     expect((await friendAgent.get('/api/users/private_p/spots')).status).toBe(200);
   });
 

@@ -16,7 +16,7 @@ export const creditName = (credit = '') => credit.replace(/^\s*photo:\s*/i, '');
 /** "Photo: Jane Doe · CC BY-SA", with "Similar place" first when the photo isn't of this exact spot. */
 export function creditText(photo) {
   if (!photo) return '';
-  const who = photo.credit ? `Photo: ${creditName(photo.credit)}` : 'Photo';
+  const who = photo.credit ? `Photo: ${creditName(photo.credit)}` : null; // no credit: no bare "Photo" label
   return [photo.isPlaceholder ? 'Similar place' : null, who, photo.license || null].filter(Boolean).join(' · ');
 }
 

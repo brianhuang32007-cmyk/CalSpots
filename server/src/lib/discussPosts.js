@@ -12,7 +12,7 @@ import {
   controversy, encodeCursor, decodeCursor,
 } from '../discuss/contract.js';
 import { membershipsOf, canView, canComment, canModerate, isSiteAdmin } from './tables.js';
-import { blockedSetFor, ANONYMOUS, notFound, snippet } from './posts.js';
+import { blockedSetFor, ANONYMOUS, notFound, snippet, notBlockedFilter, namedByBlocked } from './posts.js';
 import { notify } from './notify.js';
 import { personCard, personCards } from './friends.js';
 import { openStatus } from './hours.js';
@@ -27,7 +27,9 @@ import { HttpError } from './groups.js';
  *   - A post is visible when the viewer can view at least one of its Tables (lib/tables.js canView); private-Table
  *     posts answer exactly like missing posts (same 404 text) to everyone else.
  *   - Named content by someone blocked either way is invisible both ways. Anonymous content is NOT filtered by
- *     blocks: hiding it would tell the blocker who wrote it (the author is never revealed, not even by absence).
+ *     blocks anywhere (here, feeds, For You, search, Table pages, profiles, notifications): hiding it would tell
+ *     the blocker who wrote it (the author is never revealed, not even by absence). lib/posts.js notBlockedFilter
+ *     is the list-query form of the same rule.
  *   - Anonymous authors are never serialized (contract postView / commentView), not even to the author
  *     (they get the anonymous form plus isMine). Only the admin API can look them up.
  *   - hidden (3+ reports) and removed posts: only the author, the post's Table moderators and site admins.
@@ -65,13 +67,15 @@ export const commentUrl = (handle, postId, commentId) => `${postUrl(handle, post
 /**
  * What the viewer may see for a set of posts: their Tables, the viewer's memberships, who is blocked either way,
  * and the Tables the viewer moderates. One context serves any number of posts (two or three queries in all).
+ * opts.blocked: the viewer's blocked-either-way Set when the caller already has it (skips that query).
+ * ctx.cards caches PersonCards by user id for everything serialized with this context (see primeCards).
  */
-export async function accessContext(viewer, posts) {
+export async function accessContext(viewer, posts, { blocked: knownBlocked = null } = {}) {
   const tableIds = uniqIds(posts.flatMap((p) => p?.tables || []));
   const [tables, members, blocked] = await Promise.all([
     tableIds.length ? Table.find({ _id: { $in: tableIds.map(oid) } }).lean() : [],
     viewer?._id ? membershipsOf(viewer._id, tableIds) : new Map(),
-    blockedSetFor(viewer),
+    knownBlocked || blockedSetFor(viewer),
   ]);
   const ctx = {
     viewer: viewer?._id ? viewer : null,
@@ -81,13 +85,14 @@ export async function accessContext(viewer, posts) {
     members: members,
     blocked,
     modOf: new Set(),
+    cards: new Map(), // user id → Promise<PersonCard | null>
   };
   for (const t of tables) if (canModerate(t, ctx.viewer, members.get(idStr(t)) || null)) ctx.modOf.add(idStr(t));
   return ctx;
 }
 
-/** Adds the Tables of more posts to a context (crosspost originals). */
-async function extendContext(ctx, posts) {
+/** Adds the Tables of more posts to a context (crosspost originals, posts serialized with a shared context). */
+export async function extendContext(ctx, posts) {
   const missing = uniqIds(posts.flatMap((p) => p?.tables || [])).filter((id) => !ctx.tables.has(id));
   if (!missing.length) return ctx;
   const [tables, members] = await Promise.all([
@@ -115,7 +120,7 @@ export const isMineFor = (post, ctx) => !!ctx.vid && idStr(post.author) === ctx.
 export const isPostModerator = (post, ctx) => (post.tables || []).some((t) => ctx.modOf.has(idStr(t)));
 
 /** Named content by someone blocked either way (anonymous content is never filtered by blocks; see the top). */
-const blockedAuthor = (doc, ctx) => !doc.isAnonymous && !!doc.author && idStr(doc.author) !== ctx.vid && ctx.blocked.has(idStr(doc.author));
+const blockedAuthor = (doc, ctx) => namedByBlocked(doc, ctx.blocked, ctx.vid);
 
 /** May the viewer open this post (card, page, comments)? */
 export function canSeePost(post, ctx) {
@@ -182,9 +187,7 @@ export async function userCanSeePost(user, post) {
 }
 
 /** Mongo filter part for lists: posts whose author isn't blocked either way (anonymous posts always pass). */
-export const notBlockedFilter = (blocked) => (blocked.size
-  ? { $or: [{ isAnonymous: true }, { author: { $nin: [...blocked].map(oid) } }, { author: null }] }
-  : {});
+export { notBlockedFilter };
 
 // ------------------------------------------------------------------ small views
 
@@ -233,12 +236,43 @@ function labelOf(table, key) {
 const CARD_FIELDS = { username: 1, firstName: 1, lastName: 1, displayName: 1, avatar: 1, major: 1, gradYear: 1, settings: 1, deactivatedAt: 1 };
 
 /** PersonCards by id (deactivated or missing users left out). */
-async function cardsById(viewer, ids) {
+async function loadCards(viewer, ids) {
   const uniq = uniqIds(ids);
   if (!uniq.length) return new Map();
   const users = await User.find({ _id: { $in: uniq.map(oid) }, deactivatedAt: null }, CARD_FIELDS).lean();
   const cards = viewer?._id ? await personCards(viewer._id, users) : users.map((u) => personCard(u));
   return new Map(cards.map((c) => [c.id, c]));
+}
+
+/** Puts a batch of card loads into ctx.cards, one promise per id (so parallel serializers share one load). */
+function cacheCards(ctx, ids, load) {
+  const all = load.catch(() => new Map());
+  for (const id of ids) ctx.cards.set(id, all.then((m) => m.get(id) || null));
+}
+
+/**
+ * PersonCards for users already loaded (full or CARD_FIELDS docs), e.g. the profile owner: later serializers with
+ * this context reuse them instead of querying. Deactivated users get no card (Deleted user), like cardsById.
+ */
+export function primeCards(ctx, users) {
+  const live = users.filter((u) => u && !u.deactivatedAt && !ctx.cards.has(idStr(u)));
+  if (!live.length) return;
+  const load = (async () => {
+    const cards = ctx.viewer ? await personCards(ctx.viewer._id, live) : live.map((u) => personCard(u));
+    return new Map(cards.map((c) => [c.id, c]));
+  })();
+  cacheCards(ctx, live.map(idStr), load);
+}
+
+/** PersonCards by user id (deactivated or missing users are left out). With a context, cached in ctx.cards. */
+async function cardsById(viewer, ids, ctx = null) {
+  const uniq = uniqIds(ids);
+  if (!uniq.length) return new Map();
+  if (!ctx?.cards) return loadCards(viewer, uniq);
+  const missing = uniq.filter((id) => !ctx.cards.has(id));
+  if (missing.length) cacheCards(ctx, missing, loadCards(viewer, missing));
+  const cards = await Promise.all(uniq.map((id) => ctx.cards.get(id)));
+  return new Map(cards.filter(Boolean).map((c) => [c.id, c]));
 }
 
 /** contract AuthorView for a post or comment already run through postView / commentView. */
@@ -274,7 +308,14 @@ const POST_LIST_FIELDS = { editHistory: 0, __v: 0 };
 export async function postCards(posts, viewer, opts = {}) {
   const list = (posts || []).filter(Boolean);
   if (!list.length) return [];
+  // The authors' PersonCards (two round trips: users, then relationships) start loading now, alongside the access
+  // context, instead of after it; hydrate() picks them up from ctx.cards. Cards of posts that turn out hidden are
+  // simply never used.
+  const authorIds = uniqIds(list.filter((p) => !p.isAnonymous && p.author && p.status !== 'deleted').map((p) => p.author));
+  const early = !opts.ctx && authorIds.length ? loadCards(viewer, authorIds) : null;
+  early?.catch(() => {});
   const ctx = opts.ctx || (await accessContext(viewer, list));
+  if (early) cacheCards(ctx, authorIds.filter((id) => !ctx.cards.has(id)), early);
   if (opts.ctx) await extendContext(ctx, list);
   const visible = list.filter((p) => canSeePost(p, ctx));
   if (!visible.length) return [];
@@ -291,7 +332,7 @@ async function hydrate(posts, viewer, ctx) {
   const spotPosts = posts.filter((p) => p.type === 'new_spot' && p.spot);
   const authorIds = [...posts, ...originals].filter((p) => !p.isAnonymous && p.author && p.status !== 'deleted').map((p) => p.author);
   const [cards, linked, liveSpots, reviews, votes, saved, hidden, following] = await Promise.all([
-    cardsById(viewer, authorIds),
+    cardsById(viewer, authorIds, ctx),
     Spot.find({ _id: { $in: uniqIds(posts.flatMap((p) => p.spots || [])).map(oid) } }, { name: 1, category: 1, photos: { $slice: 1 }, hiddenAt: 1, status: 1 }).lean(),
     spotPosts.length ? Spot.find({ _id: { $in: uniqIds(spotPosts.map((p) => p.spot)).map(oid) } }, { name: 1, category: 1, photos: { $slice: 1 }, features: 1, location: 1, address: 1, hours: 1, hoursText: 1, hiddenAt: 1, status: 1 }).lean() : [],
     spotPosts.some((p) => p.author) ? Review.find({ $or: spotPosts.filter((p) => p.author).map((p) => ({ spot: p.spot, user: p.author })) }, { spot: 1, user: 1, rating: 1, text: 1, anonymous: 1 }).lean() : [],
@@ -491,7 +532,7 @@ function commentState(c, ctx, isMod) {
 /** The usernames, cards, spots and votes for the comments that will be shown. */
 async function hydrateComments(live, ctx) {
   const [cards, spots, votes, mentioned] = await Promise.all([
-    cardsById(ctx.viewer, live.filter((c) => !c.isAnonymous).map((c) => c.author)),
+    cardsById(ctx.viewer, live.filter((c) => !c.isAnonymous).map((c) => c.author), ctx),
     Spot.find({ _id: { $in: uniqIds(live.map((c) => c.spot)).map(oid) } }, { name: 1, category: 1, photos: { $slice: 1 }, hiddenAt: 1, status: 1 }).lean(),
     myVotes(ctx.viewer, 'comment', live.map((c) => c._id)),
     User.find({ _id: { $in: uniqIds(live.flatMap((c) => c.mentions || [])).map(oid) }, deactivatedAt: null }, { username: 1 }).lean(),
@@ -509,6 +550,16 @@ async function modIdsOf(table) {
   if (!table) return new Set();
   const rows = await TableMember.find({ table: table._id, status: 'active', role: { $in: ['owner', 'moderator'] } }, { user: 1 }).lean();
   return new Set(rows.map((r) => idStr(r.user)));
+}
+
+/** Moderators of several Tables in one query: Map tableId → Set of user id strings. */
+async function modIdsByTable(tables) {
+  const ids = uniqIds(tables.filter(Boolean).map((t) => t._id));
+  const out = new Map(ids.map((id) => [id, new Set()]));
+  if (!ids.length) return out;
+  const rows = await TableMember.find({ table: { $in: ids.map(oid) }, status: 'active', role: { $in: ['owner', 'moderator'] } }, { table: 1, user: 1 }).lean();
+  for (const r of rows) out.get(idStr(r.table))?.add(idStr(r.user));
+  return out;
 }
 
 /** One CommentNode without children. state: commentState(). */
@@ -699,32 +750,40 @@ export function commentQuery(q = {}) {
  * Comments from any posts as contract ActivityItem comments / search results: CommentNode (replies: []) plus
  * { post: { id, url, title, table } }. Drops comments whose post the viewer can't see, placeholders (deleted,
  * removed, blocked) and — unless `includeAnonymous` (the owner's own "Posted anonymously" list) — anonymous ones.
+ * `posts`: the comments' posts when the caller already loaded them (lean, full documents), to skip a query.
+ * Batched: a fixed number of queries however many posts the comments are spread over.
  */
-export async function commentItems(comments, viewer, { includeAnonymous = false } = {}) {
+export async function commentItems(comments, viewer, { includeAnonymous = false, posts: given = null, ctx: givenCtx = null } = {}) {
   const list = (comments || []).filter(Boolean).filter((c) => includeAnonymous || !c.isAnonymous);
   if (!list.length) return [];
-  const posts = await Thread.find({ _id: { $in: uniqIds(list.map((c) => c.post || c.parentId)).map(oid) } }, POST_LIST_FIELDS).lean();
-  const ctx = await accessContext(viewer, posts);
+  const postIdOf = (c) => idStr(c.post || c.parentId);
+  const known = new Map((given || []).filter(Boolean).map((p) => [idStr(p), p]));
+  const missing = uniqIds(list.map(postIdOf)).filter((id) => !known.has(id));
+  if (missing.length) for (const p of await Thread.find({ _id: { $in: missing.map(oid) } }, POST_LIST_FIELDS).lean()) known.set(idStr(p), p);
+  const posts = uniqIds(list.map(postIdOf)).map((id) => known.get(id)).filter(Boolean);
+  const ctx = givenCtx ? await extendContext(givenCtx, posts) : await accessContext(viewer, posts);
   const byPost = new Map(posts.filter((p) => canSeePost(p, ctx) && p.status === 'active').map((p) => [idStr(p), p]));
-  const keep = list.filter((c) => byPost.has(idStr(c.post || c.parentId)));
-  const out = new Map();
-  const groups = new Map();
-  for (const c of keep) {
-    const k = idStr(c.post || c.parentId);
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(c);
-  }
-  for (const [pid, cs] of groups) {
+  const keep = list.filter((c) => byPost.has(postIdOf(c)));
+  if (!keep.length) return [];
+  const homeOf = new Map([...byPost].map(([id, p]) => [id, visibleTablesOf(p, ctx)[0]]));
+  const states = keep.map((c) => {
+    const post = byPost.get(postIdOf(c));
+    return commentState(c, ctx, isPostModerator(post, ctx));
+  });
+  const [h, modsBy] = await Promise.all([
+    hydrateComments(keep.filter((c, i) => states[i] === 'ok'), ctx),
+    modIdsByTable([...homeOf.values()]),
+  ]);
+  const views = new Map();
+  return keep.map((c, i) => {
+    if (states[i] !== 'ok') return null;
+    const pid = postIdOf(c);
     const post = byPost.get(pid);
-    const home = visibleTablesOf(post, ctx)[0];
-    const nodes = await serializeFlat(cs, post, ctx, { home });
-    const { post: pv } = postView(post, ctx.viewer, { moderatorOf: ctx.modOf });
-    nodes.forEach((n) => {
-      if (n.placeholder) return;
-      out.set(n.id, { ...n, url: commentUrl(home.handle, pid, n.id), post: { id: pid, url: postUrl(home.handle, pid), title: pv.title, table: tableRef(home) } });
-    });
-  }
-  return keep.map((c) => out.get(idStr(c))).filter(Boolean);
+    const home = homeOf.get(pid);
+    const n = nodeOf(c, states[i], post, ctx, h, { mods: modsBy.get(idStr(home)) || new Set(), isMod: isPostModerator(post, ctx) });
+    if (!views.has(pid)) views.set(pid, postView(post, ctx.viewer, { moderatorOf: ctx.modOf }).post);
+    return { ...n, url: commentUrl(home.handle, pid, n.id), post: { id: pid, url: postUrl(home.handle, pid), title: views.get(pid).title, table: tableRef(home) } };
+  }).filter(Boolean);
 }
 
 /** One comment of a post as a CommentNode (no replies), for create / edit answers. */

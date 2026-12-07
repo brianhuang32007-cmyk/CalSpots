@@ -2,7 +2,8 @@
  * Scoring for the Discussion For You pipeline, in the shape of x-algorithm's value model:
  *   1. valueModelScorer: p(open, upvote, comment, save, share, hide, report, downvote) from the signals, then
  *      weighted = Σ ACTION_WEIGHTS[a] · p(a)  (negative actions carry negative weights).
- *   2. adjustmentsScorer: out-of-network discount, new-author boost (author_cold_start.rs), small jitter.
+ *   2. adjustmentsScorer: out-of-network discount, in-network freshness boost, new-author boost
+ *      (author_cold_start.rs), small jitter.
  *   3. diversityScorer: repeated author / home Table decay (author diversity scorer), re-sorted.
  * Every step is written to candidate.breakdown for explainPosts().
  */
@@ -17,6 +18,8 @@ const sigmoid = (x) => 1 / (1 + Math.exp(-x));
 const saturate = (x, k) => 1 - Math.exp(-k * Math.max(0, x || 0));
 const logScale = (x, max) => (max > 0 ? clamp01(Math.log1p(Math.max(0, x || 0)) / Math.log1p(max)) : 0);
 const INTEREST_SOURCES = new Set(['spots', 'class_tags', 'similar_tables']);
+/** Sources the viewer chose directly (their Tables, friends, follows): fresh posts from these get the boost. */
+const FRESH_BOOST_SOURCES = new Set(['tables', 'friends', 'follows']);
 
 /** Batch maxima the log-scaled signals are measured against (so the strongest candidate scores 1). */
 export function batchStats(candidates) {
@@ -61,6 +64,8 @@ export function postSignals(query, c, stats = batchStats([c])) {
     openQuestion: ANSWERABLE_LABELS.includes(p.label) && !p.bestAnswer ? 1 : 0,
     negative: saturate(sumOver(query.history.tableNegative) + (author ? query.history.authorNegative.get(author) || 0 : 0), AFFINITY.negativeSaturation),
     seen: h.seen ? 1 : 0,
+    // 1 for a post under 12 h old that came from the viewer's own Tables, friends or follows, easing to 0 at 24 h
+    freshInNetwork: c.sources.some((s) => FRESH_BOOST_SOURCES.has(s.name)) ? freshInNetworkLevel(ageH) : 0,
   };
 }
 
@@ -95,12 +100,26 @@ export const valueModelScorer = {
   },
 };
 
+/** How fresh, for the in-network boost: 1 up to fullHours old, easing linearly to 0 at goneHours. */
+export function freshInNetworkLevel(ageHours, p = MULTIPLIERS.freshInNetwork) {
+  if (!p || !(ageHours >= 0) || ageHours >= p.goneHours) return 0;
+  if (ageHours <= p.fullHours) return 1;
+  return 1 - (ageHours - p.fullHours) / (p.goneHours - p.fullHours);
+}
+
+/** In-network freshness multiplier for a post this many hours old (MULTIPLIERS.freshInNetwork): boost → 1. */
+export const freshInNetworkFactor = (ageHours, p = MULTIPLIERS.freshInNetwork) => 1 + ((p?.boost ?? 1) - 1) * freshInNetworkLevel(ageHours, p);
+
 /** Multipliers after the weighted sum, for one candidate. */
 export function adjustmentsFor(query, c) {
   const m = {};
   if (!isInNetwork(c)) {
     const shared = c.sources.every((s) => s.name === 'popular' || s.name === 'fresh');
     m.outOfNetwork = shared ? MULTIPLIERS.popularOnly : MULTIPLIERS.outOfNetwork;
+  } else if (c.post?.createdAt && c.sources.some((s) => FRESH_BOOST_SOURCES.has(s.name))) {
+    const ageH = (query.now.getTime() - new Date(c.post.createdAt).getTime()) / 3600000;
+    const f = freshInNetworkFactor(ageH);
+    if (f > 1) m.freshInNetwork = f;
   }
   if (c.hyd?.newAuthor && (c.hyd.impressions || 0) < MULTIPLIERS.newAuthorMaxImpressions) m.newAuthor = MULTIPLIERS.newAuthor;
   if (MULTIPLIERS.jitter) m.jitter = 1 + MULTIPLIERS.jitter * (2 * hash01(`${query.seed}|${c.id}`) - 1);

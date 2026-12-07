@@ -83,8 +83,9 @@
   .post-fab:active { transform: scale(0.94); }
   .post-fab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-focus-ring), var(--shadow-soft); }
   .post-fab.is-hidden { opacity: 0; transform: translateY(12px) scale(0.9); pointer-events: none; }
-  /* The last thing on the page clears the button (56 + 16 margin + 16 breathing room). */
-  .app:has(> .post-fab) .main { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  /* The last thing on the page clears the button (56 + 16 margin + 16 breathing room). app--fab is set by AppShell
+     on the same pages, so this holds on flush pages (Discussion, Tables) and in browsers without :has() too. */
+  .app--fab .main, .app:has(> .post-fab) .main { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
   /* Toasts sit above the button instead of on it. */
   body:has(.post-fab:not(.is-hidden)) .toast-region { bottom: calc(88px + env(safe-area-inset-bottom)); }
   /* The menu drawer covers the page; the button would float over it. */
@@ -188,7 +189,7 @@ a.spot-chip:hover { border-color: var(--color-control-border); text-decoration: 
   background: var(--color-surface);
   transition: border-color var(--duration) var(--ease-out), box-shadow var(--duration) var(--ease-out);
 }
-.md-editor:focus-within { border-color: var(--color-accent-text); box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.md-editor:focus-within { border-color: var(--color-focus-border); box-shadow: 0 0 0 3px var(--color-focus-ring); }
 .md-editor.is-invalid, .md-editor:has(textarea[aria-invalid="true"]) { border-color: var(--color-danger-text); }
 .md-editor__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1); border-bottom: 1px solid var(--color-border); }
 .md-editor__tools { display: flex; gap: 2px; }
