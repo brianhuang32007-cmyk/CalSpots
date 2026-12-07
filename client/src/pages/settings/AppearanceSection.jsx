@@ -8,7 +8,6 @@ function ThemePicker({ value, onChange }) {
   const options = [
     { value: 'light', label: 'Light' },
     { value: 'berkeley', label: 'Berkeley' },
-    { value: 'system', label: 'Match system' },
   ];
   return (
     <div className="theme-picker" role="radiogroup" aria-labelledby="lbl-theme">
@@ -35,7 +34,7 @@ export default function AppearanceSection() {
       <SectionHeader title="Appearance">How CalSpots looks on this account, on every device.</SectionHeader>
 
       <SettingGroup title="Display">
-        <SettingRow label="Theme" labelId="lbl-theme" description="Match system uses Berkeley when your device is set to dark." stack>
+        <SettingRow label="Theme" labelId="lbl-theme" stack>
           <ThemePicker value={a.theme} onChange={(v) => save({ theme: v })} />
         </SettingRow>
         <SettingRow label="Text size" labelId="lbl-text">

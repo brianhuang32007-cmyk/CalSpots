@@ -100,7 +100,7 @@ describe('settings', () => {
   it('merges partial updates, keeps defaults and rejects unknown keys', async () => {
     const a = await agentFor(1);
     const me = await a.get('/api/me');
-    expect(me.body.user.settings.appearance.theme).toBe('system');
+    expect(me.body.user.settings.appearance.theme).toBe('light');
     const res = await a.patch('/api/me/settings/notifications').send({ types: { weekly_digest: { email: false } }, quietHours: { enabled: true } });
     expect(res.status).toBe(200);
     expect(res.body.settings.notifications.types.weekly_digest).toEqual({ email: false, inApp: false });
@@ -464,9 +464,17 @@ describe('berkeley theme', () => {
     expect(s.appearance.theme).toBe('berkeley');
     expect(s.appearance.mapStyle).toBe('dark');
   });
+  it('treats the removed Match system choice as light', async () => {
+    const a = await agentFor(1);
+    await User.updateOne({ usernameLower: 'student_1' }, { $set: { 'settings.appearance.theme': 'system' } });
+    expect((await a.get('/api/me')).body.user.settings.appearance.theme).toBe('light');
+    const res = await a.patch('/api/me/settings/appearance').send({ theme: 'system' });
+    expect(res.status).toBe(200);
+    expect((await User.findOne({ usernameLower: 'student_1' })).settings.appearance.theme).toBe('light');
+  });
   it('keeps dark as a map style', async () => {
     const a = await agentFor(1);
     const res = await a.patch('/api/me/settings/appearance').send({ mapStyle: 'dark' });
-    expect(res.body.settings.appearance).toMatchObject({ mapStyle: 'dark', theme: 'system' });
+    expect(res.body.settings.appearance).toMatchObject({ mapStyle: 'dark', theme: 'light' });
   });
 });

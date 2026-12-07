@@ -15,12 +15,9 @@ html[data-high-contrast] {
   --color-accent-strong: #a8241b;
   --color-focus-ring: rgb(17 17 17 / 0.9);
 }
-/* Berkeley (chosen, or Match system on a dark device): its page is light too, so darken secondary text, edges
+/* Berkeley: its page is light too, so darken secondary text, edges
    and focus, but keep the gold button (navy on gold is already 7.7:1). The navy frame is high contrast as is. */
 html[data-high-contrast][data-theme='berkeley'] { --color-text-secondary: #2e343e; --color-border: #6b7280; --color-input-border: #4a515e; --color-toggle-off: #4a515e; --color-accent-strong: #fdb515; --color-accent-text: #002676; --color-accent-line: #7a5000; --color-focus-ring: rgb(0 38 118 / 0.9); }
-@media (prefers-color-scheme: dark) {
-  html[data-high-contrast]:not([data-theme='light']) { --color-text-secondary: #2e343e; --color-border: #6b7280; --color-input-border: #4a515e; --color-toggle-off: #4a515e; --color-accent-strong: #fdb515; --color-accent-text: #002676; --color-accent-line: #7a5000; --color-focus-ring: rgb(0 38 118 / 0.9); }
-}
 
 html[data-underline-links] a:not(.btn):not(.nav-item):not(.settings__link):not(.logo):not(.sidebar__account) { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -386,10 +383,6 @@ li.pill { padding-right: 4px; }
 .theme-thumb--berkeley .theme-thumb__main span { background: #d5d9e0; }
 .theme-thumb--berkeley .theme-thumb__main span:first-child { background: #14171c; }
 .theme-thumb--berkeley .theme-thumb__main span:last-child { width: 34%; height: 8px; border-radius: 4px; background: #fdb515; }
-/* Match system: half light, half Berkeley. */
-.theme-thumb--system { background: linear-gradient(135deg, #ffffff 50%, #002676 50%); }
-.theme-thumb--system .theme-thumb__side { background: transparent; border-right: 1px solid #8c8c8c; }
-.theme-thumb--system .theme-thumb__main span { background: #8c8c8c; }
 
 /* ---------------------------------------------------------------- Modals, cropper */
 .modal--sm { width: min(440px, 100%); }

@@ -53,7 +53,7 @@ export const DEFAULT_SETTINGS = {
     timeZone: 'America/Los_Angeles', // set from the browser so quiet hours use local time
   },
   appearance: {
-    theme: 'system', // 'system' | 'light' | 'berkeley' (navy + gold; replaced 'dark', which is still read as 'berkeley')
+    theme: 'light', // 'light' | 'berkeley' (navy + gold). Old values: 'dark' reads as 'berkeley', 'system' as 'light'
     textSize: 'default', // 'small' | 'default' | 'large'
     compact: false,
     mapStyle: 'standard', // 'standard' | 'minimal' | 'dark'
@@ -87,8 +87,8 @@ const FEATURES = ['quiet', 'outlets', 'wifi', 'group', 'late'];
 const channelSchema = z.object({ email: bool, inApp: bool }).strict();
 
 /** 'berkeley' replaced the old 'dark' theme. Older clients may still send 'dark'; store it as 'berkeley'. */
-const legacyTheme = (t) => (t === 'dark' ? 'berkeley' : t);
-const themeSchema = z.preprocess(legacyTheme, z.enum(['system', 'light', 'berkeley']));
+const legacyTheme = (t) => (t === 'dark' ? 'berkeley' : t === 'system' ? 'light' : t); // old names still accepted
+const themeSchema = z.preprocess(legacyTheme, z.enum(['light', 'berkeley']));
 
 /** Partial update schemas, one per section. Unknown keys are rejected so typos never get stored. */
 export const SETTINGS_SCHEMAS = {
@@ -175,5 +175,6 @@ export function deepMerge(base, patch) {
 export function resolveSettings(stored = {}) {
   const out = deepMerge(DEFAULT_SETTINGS, stored || {});
   if (out.appearance?.theme === 'dark') out.appearance = { ...out.appearance, theme: 'berkeley' };
+  if (out.appearance?.theme === 'system') out.appearance = { ...out.appearance, theme: 'light' };
   return out;
 }
