@@ -56,8 +56,13 @@ Direction: Cal.com's structure and restraint, plus Monzo's warmth and one bold c
 | accent-hover | #BF3329 | #FF7A70 | primary button hover |
 | accent-tint | #FFEFED | #2A1715 | backgrounds behind accent elements |
 | success / warning | #2F8F5B / #A8690F | #4CC38A / #E0A645 | use rarely |
+| blue (Berkeley Blue) | #002676 | #0B2F7A | brand color: logo tile, the landing call-to-action band |
+| blue-text | #002676 | #9DB8EA | blue used as text: eyebrow labels, step numbers, campanile marks |
+| blue-mid (Founders Rock) | #3B7EA1 | #6AA6C8 | accents only, never body text |
+| blue-tint | #E9EEF7 | #121A2B | light blue backgrounds |
+| gold (California Gold) | #FDB515 | #FDB515 | small highlights: the "C" in the logo, the button on the blue band. Never text on white |
 
-Coral covers no more than about 10% of any screen. #FF5A4E is only 3.1:1 on white, so it is never used for text in light mode.
+Roles: Berkeley Blue is the brand (who we are), coral is the action (what to click), gold is a small highlight. Coral covers no more than about 10% of any screen. #FF5A4E is only 3.1:1 on white, so it is never used for text in light mode.
 
 ### Type
 - Headings: Cal Sans (one weight; it is a bold display face), tight tracking. Display 40 / 28 / 20.
@@ -78,6 +83,11 @@ Lucide, 1.5–2px stroke, 14–18px. Used in nav, map controls and a few actions
 
 ### Motion
 150–200ms ease-out. One celebration moment allowed (posting a spot), with no emoji.
+
+### Logo and Berkeley imagery
+- Logo: a gold "C" (for Cal) on a rounded Berkeley Blue tile, next to "CalCorners" in Cal Sans. Component: `client/src/components/Logo.jsx`; favicon matches.
+- Never use UC Berkeley's official logos, seal or wordmarks. They are trademarks the university licenses only to registered campus groups, and using them would make an unaffiliated site look official. Use the Berkeley colors and our own line drawing of the Campanile (`Campanile.jsx`) instead, and keep the "Not affiliated with UC Berkeley" line in footers.
+- Photos: only freely licensed images (Wikimedia Commons, CC0 / CC BY), credited under each photo with author, license and source link. Stored in `client/public/images/spots/`.
 
 ### Decisions and judgment calls
 - No emoji in the UI, even though the Monzo-style brief allowed them sparingly. The no-emoji rule above wins; delight comes from copy and one small animation.

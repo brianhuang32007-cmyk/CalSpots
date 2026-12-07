@@ -66,7 +66,7 @@ function Controls({ onLocate, locating }) {
  * Campus map with rating pins.
  * interactive=false renders a still preview (landing page).
  */
-export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER }) {
+export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER, scrollZoom = true }) {
   const theme = useResolvedTheme();
   const [zoom, setZoom] = useState(PIN_ZOOM);
   const markers = useRef({});
@@ -91,7 +91,7 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
       zoomControl={false}
       attributionControl
       dragging={interactive}
-      scrollWheelZoom={interactive}
+      scrollWheelZoom={interactive && scrollZoom}
       doubleClickZoom={interactive}
       touchZoom={interactive}
       boxZoom={interactive}

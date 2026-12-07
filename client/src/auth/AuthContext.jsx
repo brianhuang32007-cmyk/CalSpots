@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { api } from '../lib/api.js';
+import { LogoMark } from '../components/Logo.jsx';
 
 const AuthContext = createContext(null);
 
@@ -41,7 +42,7 @@ export const useAuth = () => useContext(AuthContext);
 function FullPageLoading() {
   return (
     <div className="page-loading" role="status" aria-live="polite">
-      <span className="logo-mark" aria-hidden="true" />
+      <LogoMark size={32} />
       <span className="visually-hidden">Loading CalCorners</span>
     </div>
   );

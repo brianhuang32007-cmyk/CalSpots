@@ -39,6 +39,14 @@
   --color-accent-tint: #ffefed;
   --color-success: #2f8f5b;
   --color-warning: #a8690f;
+  /* Berkeley palette: blue is the brand color (logo, bands, links on blue), gold is a small highlight */
+  --color-blue: #002676;          /* Berkeley Blue */
+  --color-blue-mid: #3b7ea1;      /* Founders Rock */
+  --color-blue-tint: #e9eef7;
+  --color-on-blue: #ffffff;
+  --color-blue-text: #002676;     /* blue used as text on light backgrounds (14.6:1) */
+  --color-gold: #fdb515;          /* California Gold, never as text on white */
+  --color-on-gold: #002676;
   --color-focus-ring: rgb(255 90 78 / 0.35);
   --color-overlay: rgb(17 17 17 / 0.4);
   --color-toast-bg: #111111;
@@ -116,6 +124,10 @@
     --color-accent-tint: #2a1715;
     --color-success: #4cc38a;
     --color-warning: #e0a645;
+    --color-blue: #0b2f7a;
+    --color-blue-mid: #6aa6c8;
+    --color-blue-tint: #121a2b;
+    --color-blue-text: #9db8ea;
     --color-overlay: rgb(0 0 0 / 0.6);
     --color-toast-bg: #f2f2f2;
     --color-toast-text: #111111;
@@ -143,6 +155,10 @@
   --color-accent-tint: #2a1715;
   --color-success: #4cc38a;
   --color-warning: #e0a645;
+  --color-blue: #0b2f7a;
+  --color-blue-mid: #6aa6c8;
+  --color-blue-tint: #121a2b;
+  --color-blue-text: #9db8ea;
   --color-overlay: rgb(0 0 0 / 0.6);
   --color-toast-bg: #f2f2f2;
   --color-toast-text: #111111;
