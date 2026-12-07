@@ -9,7 +9,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { api, cached } from '../lib/api.js';
 import { FEATURE_LABELS } from '../lib/spots.js';
 import { formatDate } from '../lib/format.js';
-import SpotPhoto, { PhotoCredit } from '../components/discover/SpotPhoto.jsx';
+import SpotPhoto, { PhotoCredit, creditName } from '../components/discover/SpotPhoto.jsx';
 import { RatingLine, placeLine } from '../components/discover/SpotCard.jsx';
 import { consumeOpened, useEventLog } from '../components/discover/useEventLog.js';
 import { knownPosition } from '../components/discover/position.js';
@@ -162,7 +162,7 @@ export default function SpotDetails() {
             <figcaption className="sd__credit">
               {main.isPlaceholder && <span className="sd__similar">Photo of a similar place, not this exact spot.</span>}
               <span>
-                {main.credit ? `Photo: ${main.credit}` : 'Photo'}
+                {main.credit ? `Photo: ${creditName(main.credit)}` : 'Photo'}
                 {main.license ? ` · ${main.license}` : ''}
                 {main.sourceUrl && (
                   <>
