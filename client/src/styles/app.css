@@ -59,8 +59,8 @@
   background: var(--map-land);
   font-family: var(--font-body);
 }
-.spot-map--light .leaflet-tile-pane { filter: grayscale(1) brightness(1.06) contrast(0.85); opacity: 0.6; }
-.spot-map--dark .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.8) contrast(0.85); opacity: 0.55; }
+.spot-map--light .leaflet-tile-pane { filter: saturate(0.9); }
+.spot-map--dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
 .leaflet-container a { color: var(--color-accent-strong); }
 .pin-dot {
   display: block;
@@ -446,3 +446,7 @@
 
 /* Leaflet's panes use z-index 400–700; map controls must sit above them */
 .spot-map .map-controls { z-index: 1000; }
+
+/* Landing: what the app does */
+.about-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
+.about-points li { display: grid; gap: var(--space-1); max-width: 620px; }

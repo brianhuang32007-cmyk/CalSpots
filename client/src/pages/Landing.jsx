@@ -15,31 +15,31 @@ const STEPS = [
 // Freely licensed photos from Wikimedia Commons. The licenses require the credit shown under each one.
 const PHOTOS = [
   {
+    src: '/images/spots/caffe-strada.jpg',
+    name: 'Caffe Strada',
+    detail: 'Café on College Ave · Wi-Fi, group-friendly',
+    alt: 'A Caffe Strada coffee cup, a muffin and orange juice on a table by a window',
+    credit: 'Sharon Hahn Darlin', license: 'CC BY 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Breakfast_included_From_Caffe_Strada_next_door._Bancroft_Hotel,_Berkeley,_California.jpg',
+    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
+  },
+  {
+    src: '/images/spots/golden-bear-cafe.jpg',
+    name: 'Golden Bear Café',
+    detail: 'Café on Sproul Plaza · Wi-Fi, outdoor tables',
+    alt: 'The Golden Bear Café on Sproul Plaza, with a student working on a laptop by Ludwig’s Fountain',
+    credit: 'Chris Rycroft', license: 'CC BY 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Ludwig%27s_Fountain_and_the_Golden_Bear_Caf%C3%A9.jpg',
+    licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
+  },
+  {
     src: '/images/spots/doe-north-reading-room.jpg',
     name: 'Doe Library North Reading Room',
-    detail: 'Library · Quiet, outlets, Wi-Fi · rated 4.8',
+    detail: 'Library · Quiet, outlets, Wi-Fi',
     alt: 'Long aisle of bookshelves under the skylit ceiling of Doe Library’s North Reading Room',
     credit: 'Joe Parks', license: 'CC BY 2.0',
     source: 'https://commons.wikimedia.org/wiki/File:North_Reading_Room_-_Flickr_-_Joe_Parks.jpg',
     licenseUrl: 'https://creativecommons.org/licenses/by/2.0/',
-  },
-  {
-    src: '/images/spots/gardner-main-stacks.jpg',
-    name: 'Gardner Main Stacks, level C',
-    detail: 'Library · Quiet, outlets · rated 4.5',
-    alt: 'Doorway into the bookshelves of level C of the Gardner Main Stacks',
-    credit: 'BrokenSphere', license: 'CC BY 3.0',
-    source: 'https://commons.wikimedia.org/wiki/File:Gardner_(MAIN)_Stacks_Level_C_1.JPG',
-    licenseUrl: 'https://creativecommons.org/licenses/by/3.0/',
-  },
-  {
-    src: '/images/spots/memorial-glade.jpg',
-    name: 'Memorial Glade',
-    detail: 'Outdoor · Group-friendly · rated 4.4',
-    alt: 'Aerial view of the lawn of Memorial Glade with campus buildings and the bay behind it',
-    credit: 'Firstcultural', license: 'CC0',
-    source: 'https://commons.wikimedia.org/wiki/File:UC-Berkeley-022-memorial-glade.jpg',
-    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
   },
 ];
 
@@ -96,7 +96,7 @@ export default function Landing() {
             <p className="eyebrow">For UC Berkeley students</p>
             <h1 className="display-40">Find a place to study that isn’t already full.</h1>
             <p className="body-16 secondary">
-              CalSpots is a map of study spots around UC Berkeley, rated by students. See what’s quiet, where the outlets are and what’s open late, then add the places you find.
+              Discover new and niche study spots around UC Berkeley, from quiet library floors to cafés with good Wi-Fi, and share recommendations with other students.
             </p>
             <div className="row wrap">
               <Link to="/signup" className="btn btn--primary">Create an account</Link>
@@ -121,13 +121,21 @@ export default function Landing() {
 
         <section className="landing__about container" aria-labelledby="about-heading">
           <div className="landing__about-text">
-            <h2 id="about-heading" className="display-28">A map of where Berkeley actually studies</h2>
-            <p className="body-16 secondary">
-              Moffitt and Main Stacks fill up fast, especially around midterms and finals. CalSpots maps the rest of campus too: the big reading rooms, the quiet floors most people walk past, café tables with outlets and the lawns that work when the weather does.
-            </p>
-            <p className="body-16 secondary">
-              Every spot shows where it is, when it’s open and how students rate it, so you can pick one that fits how you work, find the niche spots worth knowing about, and skip the walk to a place with no seats left.
-            </p>
+            <h2 id="about-heading" className="display-28">Find your next study spot</h2>
+            <ul className="about-points">
+              <li>
+                <p className="body-16 medium">Discover new study spots</p>
+                <p className="body-14 secondary">Browse libraries, cafés, lounges and lawns on and around campus, not just the two everyone already knows.</p>
+              </li>
+              <li>
+                <p className="body-16 medium">Find the niche ones</p>
+                <p className="body-14 secondary">Hidden reading rooms, quiet floors and café corners, with where they are, what they have and how students rate them.</p>
+              </li>
+              <li>
+                <p className="body-16 medium">Share student recommendations</p>
+                <p className="body-14 secondary">Rate the places you study and post the ones you find, so the next person can skip the line for a seat in Moffitt.</p>
+              </li>
+            </ul>
           </div>
           <div className="photos">
             <Photo photo={PHOTOS[0]} className="photo--tall" />
@@ -136,7 +144,7 @@ export default function Landing() {
               <Photo photo={PHOTOS[2]} />
             </div>
           </div>
-          <p className="label-13 secondary">All three are on the map, with their location, hours and ratings.</p>
+          <p className="label-13 secondary">All three are on the map with their location and student ratings.</p>
         </section>
 
         <section className="landing__how container" aria-labelledby="how-heading">

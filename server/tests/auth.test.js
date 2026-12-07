@@ -223,3 +223,20 @@ describe('sender address', async () => {
     expect(senderFrom(from, user)).toBe(expected);
   });
 });
+
+describe('starter spots', async () => {
+  const { syncSeedSpots, SEED_SPOTS } = await import('../src/seed.js');
+  const { Spot } = await import('../src/models/Spot.js');
+  it('adds missing spots once and fixes positions without touching ratings', async () => {
+    await Spot.deleteMany({});
+    await Spot.syncIndexes();
+    expect(await syncSeedSpots()).toBe(SEED_SPOTS.length);
+    expect(await syncSeedSpots()).toBe(0);
+    await Spot.updateOne({ name: 'Caffe Strada' }, { avgRating: 2.5, 'location.coordinates': [0, 0] });
+    await syncSeedSpots();
+    const strada = await Spot.findOne({ name: 'Caffe Strada' });
+    expect(strada.avgRating).toBe(2.5);
+    expect(strada.location.coordinates).toEqual([-122.25486, 37.86911]);
+    expect(await Spot.countDocuments({ category: 'cafe' })).toBeGreaterThanOrEqual(6);
+  });
+});

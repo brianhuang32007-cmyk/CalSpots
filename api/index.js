@@ -2,7 +2,7 @@
 // and handled by the same Express app the local server uses.
 import { createApp } from '../server/src/app.js';
 import { connectDb } from '../server/src/db.js';
-import { seedSpotsIfEmpty } from '../server/src/seed.js';
+import { syncSeedSpots } from '../server/src/seed.js';
 
 const app = createApp();
 
@@ -11,7 +11,7 @@ let ready = globalThis.__calspotsReady;
 
 export default async function handler(req, res) {
   if (!ready) {
-    ready = globalThis.__calspotsReady = connectDb().then(seedSpotsIfEmpty);
+    ready = globalThis.__calspotsReady = connectDb().then(syncSeedSpots);
     ready.catch(() => { ready = globalThis.__calspotsReady = null; });
   }
   try {

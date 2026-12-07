@@ -1,11 +1,11 @@
 import { config } from './config.js';
 import { connectDb, disconnectDb } from './db.js';
 import { createApp } from './app.js';
-import { seedSpotsIfEmpty } from './seed.js';
+import { syncSeedSpots } from './seed.js';
 import { mailMode } from './lib/mailer.js';
 
 await connectDb();
-const seeded = await seedSpotsIfEmpty();
+const seeded = await syncSeedSpots();
 if (seeded) console.log(`[db] Added ${seeded} starter study spots.`);
 
 const server = createApp().listen(config.port, () => {
