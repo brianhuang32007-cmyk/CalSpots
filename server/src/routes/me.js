@@ -14,6 +14,7 @@ import { revokeSessions } from '../lib/sessions.js';
 import { sendMail } from '../lib/mailer.js';
 import { Friendship } from '../models/Discover.js';
 import { leaveAllGroups } from '../lib/groups.js';
+import { deletePostsOf } from './threads.js';
 import { blockUser, unblockUser } from '../lib/friends.js';
 
 export const meRouter = Router();
@@ -308,6 +309,7 @@ export async function deleteAccount(user, { keepContent }) {
     Friendship.deleteMany({ $or: [{ requester: id }, { recipient: id }] }),
   ]);
   await leaveAllGroups(id, { deleteMessages: !keepContent }); // ownership passes on; DMs and emptied groups are deleted
+  await deletePostsOf(id, { keepContent }); // threads, comments, votes, saves (kept as 'Deleted user' when keepContent)
   await User.deleteOne({ _id: id });
 }
 

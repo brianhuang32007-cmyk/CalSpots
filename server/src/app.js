@@ -18,6 +18,12 @@ import { runMigrationsOnce } from './lib/migrations.js';
 import { friendsRouter } from './routes/friends.js';
 import { messagesRouter } from './routes/messages.js';
 import { cronRouter } from './routes/cron.js';
+import { threadsRouter } from './routes/threads.js';
+import { commentsRouter } from './routes/comments.js';
+import { votesRouter } from './routes/votes.js';
+import { reportsRouter } from './routes/reports.js';
+import { adminRouter } from './routes/admin.js';
+import { uploadsRouter, mediaRouter } from './routes/uploads.js';
 
 export function createApp() {
   const app = express();
@@ -55,6 +61,14 @@ export function createApp() {
   app.use('/api/images', imagesRouter);
   app.use('/api/feedback', feedbackRouter);
   app.use('/api/cron', cronRouter);
+  // Posting: discussion threads, comments, votes, reports, moderation, post photos.
+  app.use('/api/threads', threadsRouter);
+  app.use('/api/comments', commentsRouter);
+  app.use('/api/votes', votesRouter);
+  app.use('/api/reports', reportsRouter);
+  app.use('/api/admin', adminRouter);
+  app.use('/api/uploads', uploadsRouter);
+  app.use('/api/media', mediaRouter);
   // Chat (messages, uploads, files, sessions, polls, live location, link previews, sync): /api/groups/:id/messages…,
   // /api/sessions, /api/polls, /api/live, /api/links, /api/chat, /api/files. Before groupsRouter so its routes win.
   app.use('/api', messagesRouter);
@@ -74,7 +88,7 @@ export function createApp() {
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'That request wasn’t valid JSON.' });
-    if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That file is too large. Images must be under 2 MB after cropping.' });
+    if (err.type === 'entity.too.large') return res.status(413).json({ error: req.path.startsWith('/api/uploads') || req.path.includes('/uploads') ? 'That file is too large. Photos must be under 4 MB after resizing.' : 'That file is too large. Images must be under 2 MB after cropping.' });
     console.error(err);
     res.status(500).json({ error: 'Something went wrong on our side. Try again in a minute.' });
   });

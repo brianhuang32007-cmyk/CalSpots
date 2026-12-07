@@ -16,6 +16,7 @@ export const STUDY_TIMES = ['morning', 'afternoon', 'evening', 'late_night'];
 const userSchema = new Schema(
   {
     isDemo: { type: Boolean, default: false, index: true }, // demo students (npm run seed:demo); can't sign in
+    role: { type: String, enum: ['user', 'admin'], default: 'user' }, // admin: moderation (npm run make-admin -- <username>)
     firstName: { type: String, required: true, trim: true, maxlength: 50 },
     lastName: { type: String, required: true, trim: true, maxlength: 50 },
     displayName: { type: String, default: '', trim: true, maxlength: 50 },
@@ -56,6 +57,10 @@ const userSchema = new Schema(
     searchHistory: [{ q: String, at: Date, _id: false }],
     recentSpots: [{ spot: { type: Schema.Types.ObjectId, ref: 'Spot' }, at: Date, _id: false }],
     blocked: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    // Discussion (docs/discussion-plan.md 1.10): follow counts are stored and updated on write; recent searches, newest first, max 10.
+    followerCount: { type: Number, default: 0 },
+    followingCount: { type: Number, default: 0 },
+    discussSearches: [{ q: String, at: Date, _id: false }],
     twoFactor: {
       enabled: { type: Boolean, default: false },
       // A pending email code: for signing in, or for turning two-step verification on.
@@ -134,6 +139,9 @@ userSchema.methods.toPublic = function toPublic() {
     twoFactorEnabled: !!this.twoFactor?.enabled,
     settings: this.resolvedSettings(),
     lastMapPosition: this.lastMapPosition?.lat != null ? this.lastMapPosition : null,
+    role: this.role || 'user',
+    followerCount: this.followerCount || 0,
+    followingCount: this.followingCount || 0,
     createdAt: this.createdAt,
   };
 };

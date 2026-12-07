@@ -7,6 +7,9 @@ export const NOTIFICATION_TYPES = [
   'weekly_digest', 'product_updates', 'getting_started',
   'friend_request', 'friend_accepted', 'new_message',
   'group_session', 'group_invite', // study group session reminders; invites to a group
+  'thread_comment', 'comment_reply', 'spot_comment', 'spot_edit', // discussion threads, comments, spot updates
+  // Discussion (docs/discussion-plan.md 2.10)
+  'post_reply', 'best_answer', 'followed_post_comment', 'new_follower', 'post_removed', 'table_request_approved', 'table_mod_invite',
 ];
 
 const channel = (email, inApp) => ({ email, inApp });
@@ -35,6 +38,9 @@ export const DEFAULT_SETTINGS = {
     messages: 'friends', // who can start a direct message with me: 'friends' | 'everyone'
     mutedWords: [],
     analytics: true,
+    whoCanFollow: 'everyone', // Discussion follows: 'everyone' | 'friends' | 'no_one'
+    showTables: true, // the Tables tab on my profile (private Tables are never shown to non-members)
+    showUpvoted: false, // the Upvoted tab on my profile
   },
   notifications: {
     types: {
@@ -54,6 +60,17 @@ export const DEFAULT_SETTINGS = {
       new_message: channel(false, true),
       group_session: channel(false, true),
       group_invite: channel(true, true),
+      thread_comment: channel(false, true),
+      comment_reply: channel(false, true),
+      spot_comment: channel(false, true),
+      spot_edit: channel(false, true),
+      post_reply: channel(false, true),
+      best_answer: channel(false, true),
+      followed_post_comment: channel(false, true),
+      new_follower: channel(false, true),
+      post_removed: channel(true, true),
+      table_request_approved: channel(false, true),
+      table_mod_invite: channel(false, true),
     },
     pausedUntil: null, // ISO date string, 'forever' or null
     quietHours: { enabled: false, start: '22:00', end: '08:00' },
@@ -77,6 +94,9 @@ export const DEFAULT_SETTINGS = {
     sortBy: 'distance', // 'distance' | 'rating' | 'reviews' | 'newest'
     sources: 'all', // 'all' | 'seed' | 'student'
     minRating: 0,
+  },
+  discuss: {
+    view: 'card', // feed layout: 'card' | 'compact'
   },
   accessibility: {
     reduceMotion: false,
@@ -123,6 +143,9 @@ export const SETTINGS_SCHEMAS = {
       messages: z.enum(['friends', 'everyone']),
       mutedWords: z.array(z.string().trim().min(1).max(40)).max(50),
       analytics: bool,
+      whoCanFollow: z.enum(['everyone', 'friends', 'no_one']),
+      showTables: bool,
+      showUpvoted: bool,
     })
     .partial()
     .strict(),
@@ -157,6 +180,12 @@ export const SETTINGS_SCHEMAS = {
       sortBy: z.enum(['distance', 'rating', 'reviews', 'newest']),
       sources: z.enum(['all', 'seed', 'student']),
       minRating: z.number().min(0).max(4.5).multipleOf(0.5),
+    })
+    .partial()
+    .strict(),
+  discuss: z
+    .object({
+      view: z.enum(['card', 'compact']),
     })
     .partial()
     .strict(),

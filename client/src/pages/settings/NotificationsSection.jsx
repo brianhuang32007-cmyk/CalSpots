@@ -9,6 +9,10 @@ const GROUPS = [
     ['spot_reviewed', 'Someone rated or reviewed a spot I posted'],
     ['review_helpful', 'My review got marked helpful'],
     ['mentioned', 'Someone mentioned me in a group or the feed'],
+    ['thread_comment', 'Someone commented on my thread'],
+    ['comment_reply', 'Someone replied to my comment'],
+    ['spot_comment', 'Someone commented on a spot I posted'],
+    ['spot_edit', 'Someone updated a spot I posted', 'For example, new hours or features.'],
   ]],
   ['Friends and messages', [
     ['friend_request', 'Someone sent me a friend request', 'Friend requests arrive once Friends launches.'],

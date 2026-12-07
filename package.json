@@ -10,7 +10,8 @@
     "build": "npm run build -w client",
     "test": "npm test -w server",
     "seed:demo": "npm run seed:demo -w server",
-    "clear:demo": "npm run clear:demo -w server"
+    "clear:demo": "npm run clear:demo -w server",
+    "make-admin": "npm run make-admin -w server --"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
