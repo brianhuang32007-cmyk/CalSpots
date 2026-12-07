@@ -22,9 +22,9 @@ const EMPTY = {
 /** My Spots / My Reviews / Saved Spots, for any profile. `tabs` says which the viewer may see. */
 export default function ProfileTabs({ username, isSelf, tabs = { spots: true, reviews: true, saved: true }, appearance }) {
   const list = [
-    { id: 'spots', label: isSelf ? 'My Spots' : 'Spots' },
+    { id: 'spots', label: isSelf ? 'My Spots' : 'Spots posted' },
     { id: 'reviews', label: isSelf ? 'My Reviews' : 'Reviews' },
-    { id: 'saved', label: isSelf ? 'Saved Spots' : 'Saved' },
+    { id: 'saved', label: isSelf ? 'Saved Spots' : 'Saved spots' },
   ].filter((t) => tabs[t.id]);
   const [tab, setTab] = useState(list[0]?.id);
   const pathFor = (t) => `/users/${encodeURIComponent(username)}/${t}`;
@@ -76,16 +76,18 @@ export default function ProfileTabs({ username, isSelf, tabs = { spots: true, re
         {ready && state.items.length > 0 && (
           <ul className="spot-list profile-tabs__list" key={shown}>
             {state.items.map((it) => (
-              <li key={it.id} className="spot-row">
-                <span className="spot-row__text">
-                  <span className="spot-row__name truncate">{shown === 'reviews' ? it.spot.name : it.name}</span>
-                  <span className="spot-row__meta truncate">
-                    {shown === 'reviews'
-                      ? [`${it.rating} of 5`, it.anonymous ? 'Posted anonymously' : null, formatDate(it.createdAt, appearance)].filter(Boolean).join(' · ')
-                      : [CATEGORY_LABELS[it.category], featureSentence(it.features)].filter(Boolean).join(' · ')}
+              <li key={it.id}>
+                <Link to={`/spots/${shown === 'reviews' ? it.spot.id : it.id}`} className="spot-row">
+                  <span className="spot-row__text">
+                    <span className="spot-row__name truncate">{shown === 'reviews' ? it.spot.name : it.name}</span>
+                    <span className="spot-row__meta truncate">
+                      {shown === 'reviews'
+                        ? [`${it.rating} of 5`, it.anonymous ? 'Posted anonymously' : null, formatDate(it.createdAt, appearance)].filter(Boolean).join(' · ')
+                        : [CATEGORY_LABELS[it.category], featureSentence(it.features)].filter(Boolean).join(' · ')}
+                    </span>
+                    {shown === 'reviews' && it.text && <span className="spot-row__features clamp-2">{it.text}</span>}
                   </span>
-                  {shown === 'reviews' && it.text && <span className="spot-row__features clamp-2">{it.text}</span>}
-                </span>
+                </Link>
               </li>
             ))}
           </ul>

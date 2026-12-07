@@ -1,0 +1,235 @@
+/* Friends: people rows, the relationship button, the small action menu and the Friends page.
+   Tokens only, so Light and Berkeley both work. */
+
+/* People list: plain rows with dividers, like the spot list */
+.person-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+.person-list > li,
+.person-list > .person-row { border-bottom: 1px solid var(--color-border); }
+
+.person-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
+  min-height: 72px;
+  padding: var(--space-3) 0;
+}
+.person-row__avatar { grid-row: 1 / span 1; align-self: center; }
+.person-row__text { display: grid; gap: 2px; min-width: 0; }
+.person-row__title { margin: 0; font: inherit; min-width: 0; }
+
+/* The name is the row's link; its ::after stretches over the whole row so a tap anywhere opens the profile */
+.person-row__link {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--color-text);
+  text-decoration: none;
+}
+.person-row__link::after {
+  content: '';
+  position: absolute;
+  inset: 2px -8px; /* a little wider than the row, so the focus ring doesn't touch the avatar */
+  border-radius: var(--radius-sm);
+}
+.person-row__link:hover { text-decoration: none; }
+.person-row__link:focus-visible { box-shadow: none; }
+.person-row__link:focus-visible::after { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+@media (hover: hover) {
+  .person-row:hover .person-row__name { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+.person-row__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(16px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+}
+/* The username gives way first, but never disappears entirely */
+.person-row__user {
+  flex: 0 1000 auto;
+  min-width: 4.5em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(14px * var(--text-scale, 1));
+  color: var(--color-text-secondary);
+}
+.person-row__meta,
+.person-row__detail {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+.person-row__detail { font-size: calc(12px * var(--text-scale, 1)); }
+
+/* Controls sit above the stretched link */
+.person-row__trail {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Wide trailing controls (Accept + Decline) move under the text on phones */
+@media (max-width: 520px) {
+  .person-row--stack .person-row__trail { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
+  .person-row--stack .person-row__avatar { align-self: start; margin-top: 2px; }
+}
+
+.person-row--skeleton { pointer-events: none; }
+.person-row__skel-av { width: 40px; height: 40px; border-radius: var(--radius-pill); }
+.person-row--skeleton .person-row__text { gap: var(--space-2); }
+
+/* Relationship button --------------------------------------------------- */
+.fr-action { display: inline-flex; align-items: center; gap: var(--space-2); flex: none; }
+.fr-btn svg { width: 16px; height: 16px; margin-right: -4px; }
+.fr-action--sm .fr-btn { padding: 0 14px; }
+@media (max-width: 768px), (pointer: coarse) {
+  .fr-btn.btn--sm { min-height: var(--control-height); }
+}
+
+/* "Requested" turns into "Cancel" on hover, without changing width */
+.fr-btn--requested { display: inline-grid; place-items: center; }
+.fr-btn--requested > span { grid-area: 1 / 1; }
+.fr-btn__hover { visibility: hidden; }
+@media (hover: hover) {
+  .fr-btn--requested:hover .fr-btn__label { visibility: hidden; }
+  .fr-btn--requested:hover .fr-btn__hover { visibility: visible; }
+}
+
+/* "…" on each friend row: quiet until hovered */
+.fr-more {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+.fr-more:hover:not(:disabled),
+.fr-more[aria-expanded='true'] { background: var(--color-bg-subtle); color: var(--color-text); }
+
+/* Action menu (rendered into <body>, page colors in both themes) */
+.fr-menu {
+  position: fixed;
+  z-index: var(--z-popover);
+  min-width: 184px;
+  max-width: calc(100vw - 16px);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-soft);
+  opacity: 0; /* until placed; still focusable, so keyboard users land on the first item */
+  outline: none;
+}
+.fr-menu.is-placed { opacity: 1; animation: fr-menu-in 140ms var(--ease-out); transform-origin: top right; }
+.fr-menu--up.is-placed { transform-origin: bottom right; }
+@keyframes fr-menu-in { from { opacity: 0; transform: scale(0.97); } }
+.fr-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fr-menu__item:hover,
+.fr-menu__item:focus-visible { background: var(--color-bg-subtle); }
+.fr-menu__item--danger { color: var(--color-danger-text); }
+@media (pointer: coarse) { .fr-menu__item { min-height: var(--control-height); } }
+@media (prefers-reduced-motion: reduce) { .fr-menu.is-placed { animation: none; } }
+html[data-reduce-motion] .fr-menu.is-placed { animation: none; }
+
+/* Friends page ------------------------------------------------------------ */
+.friends { display: grid; gap: var(--space-6); }
+.friends__head { display: grid; gap: var(--space-2); }
+
+.friends__tabs .segmented__tab { gap: 6px; }
+.fr-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-strong);
+  color: var(--color-on-accent);
+  font-size: calc(11px * var(--text-scale, 1));
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+@media (pointer: coarse) { .friends__tabs .segmented__tab { min-height: var(--control-height); } }
+@media (max-width: 520px) {
+  .friends__tabs { display: flex; width: 100%; }
+  .friends__tabs > span { flex: 1 1 auto; display: flex; }
+  .friends__tabs .segmented__tab { flex: 1; justify-content: center; padding: 0 10px; }
+}
+
+.friends__panel { display: grid; gap: var(--space-4); transition: opacity var(--duration) var(--ease-out); }
+.friends__panel[hidden] { display: none; }
+.friends__panel.is-switching { opacity: 0.55; }
+
+.fr-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.fr-toolbar .search { flex: 1 1 240px; min-width: 0; }
+.fr-toolbar .select { flex: 0 0 auto; width: auto; }
+.fr-summary { margin: 0; font-size: calc(13px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+
+.fr-section { display: grid; gap: var(--space-3); }
+.fr-section + .fr-section { margin-top: var(--space-6); }
+.fr-section__head { display: flex; align-items: baseline; gap: var(--space-2); margin: 0; }
+.fr-section__count { font-family: var(--font-body, inherit); font-size: calc(14px * var(--text-scale, 1)); color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.fr-section__sub {
+  margin: 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.fr-section .state { padding: var(--space-2) 0 var(--space-4); }
+
+.fr-find .search .input { min-height: 48px; font-size: calc(16px * var(--text-scale, 1)); }
+.fr-more-row { padding-top: var(--space-2); }
+.fr-hint { margin: 0; font-size: calc(14px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+
+/* "Requested" reads as a settled state, quieter than an action */
+.fr-btn--requested.btn--secondary { background: transparent; color: var(--color-text-secondary); }
+.fr-btn--requested.btn--secondary:hover:not(:disabled) { color: var(--color-text); }
+
+/* Empty lists inside a section: a quiet line, not a second big heading under the section title */
+.fr-section .state__title { font-family: var(--font-body); font-size: calc(15px * var(--text-scale, 1)); font-weight: var(--weight-medium); letter-spacing: 0; }
+
+.fr-you { padding: 0 var(--space-2); font-size: calc(13px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+
+/* Phones: the username drops under the name so the name gets the full width */
+@media (max-width: 480px) {
+  .person-row__link { flex-direction: column; align-items: stretch; gap: 0; }
+  .person-row__user { min-width: 0; font-size: calc(13px * var(--text-scale, 1)); }
+  .person-row__name { max-width: 100%; }
+}

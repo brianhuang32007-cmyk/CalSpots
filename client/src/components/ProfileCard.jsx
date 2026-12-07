@@ -1,66 +1,135 @@
+import { Link } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import Avatar from './Avatar.jsx';
+import SpotPhoto, { PhotoCredit } from './discover/SpotPhoto.jsx';
 import { CATEGORY_LABELS, FEATURE_LABELS } from '../lib/spots.js';
 import { formatDate } from '../lib/format.js';
+import '../styles/profile.css';
 
 export const TIME_LABELS = { morning: 'Mornings', afternoon: 'Afternoons', evening: 'Evenings', late_night: 'Late nights' };
 export const MODE_LABELS = { solo: 'Studies solo', group: 'Studies with a group', both: 'Studies solo or with a group' };
 export const NOISE_LABELS = { silent: 'Likes it silent', low: 'Likes low chatter', background: 'Fine with background noise' };
+// Same wording as the chips in Settings › Profile ('classroom' is an older category shown there as Classroom).
+// Joins "a · b · c" so a wrapped line ends with the dot instead of starting with it.
+const DOT = '\u00a0· ';
+const spotTypeLabel = (t) => (t === 'classroom' ? 'Classroom' : CATEGORY_LABELS[t]);
 
 /**
  * How a profile looks to other students. Takes the public-profile shape from GET /api/users/:username
  * (fields the owner hides are null), so the settings preview and the real page render identically.
+ *
+ * actions: buttons shown across from the avatar (friend button, edit link, more menu).
+ * children: extra rows under the bio (mutual friends on the real page).
+ * headingAs: 'h1' on the profile page; the settings preview keeps it a paragraph.
+ * A private profile (isPrivate) shows only the picture, names, the actions and a short note.
  */
-export default function ProfileCard({ profile, appearance, footer }) {
+export default function ProfileCard({ profile, appearance, actions, children, headingAs: Heading = 'p' }) {
   const p = profile;
   const title = p.displayName || p.name || `@${p.username}`;
-  const subtitle = [p.displayName && p.name ? p.name : null, `@${p.username}`, p.pronouns].filter(Boolean).join(' · ');
-  const academic = [p.major, p.secondMajor, p.gradYear ? `Class of ${p.gradYear}` : null].filter(Boolean).join(' · ');
+  const subtitle = [p.displayName && p.name ? p.name : null, `@${p.username}`, p.pronouns].filter(Boolean).join(DOT);
+
+  if (p.isPrivate) {
+    return (
+      <article className="pcard">
+        <Banner banner={p.banner} />
+        <div className="pcard__body">
+          <div className="pcard__top">
+            <Avatar person={p} size={96} className="pcard__avatar" />
+            {actions && <div className="pcard__actions">{actions}</div>}
+          </div>
+          <div className="pcard__names">
+            <Heading className="display-28 pcard__name" title={title}>{title}</Heading>
+            <p className="body-14 secondary truncate" title={subtitle}>{subtitle}</p>
+          </div>
+          <p className="pcard__private body-14 secondary"><Lock aria-hidden="true" /> {p.viewerBlocked ? `You blocked @${p.username}. Unblock them to see their profile.` : 'This profile is private.'}</p>
+        </div>
+      </article>
+    );
+  }
+
+  const academic = [p.major, p.secondMajor, p.gradYear ? `Class of ${p.gradYear}` : null, p.residence].filter(Boolean).join(DOT);
+  const stats = p.stats;
   const s = p.study;
-  const studyLine = s
-    ? [
-        s.spotTypes?.length ? s.spotTypes.map((t) => CATEGORY_LABELS[t]).filter(Boolean).join(', ') : null,
-        s.lookFor?.length ? `Looks for ${s.lookFor.map((f) => FEATURE_LABELS[f].toLowerCase()).join(', ')}` : null,
-        s.times?.length ? s.times.map((t) => TIME_LABELS[t]).join(', ') : null,
-        s.mode ? MODE_LABELS[s.mode] : null,
-        s.noise ? NOISE_LABELS[s.noise] : null,
-      ].filter(Boolean)
+  const favorite = p.favoriteSpot ?? s?.favoriteSpot ?? null;
+  const spotTypes = (s?.spotTypes || []).map(spotTypeLabel).filter(Boolean);
+  const lookFor = (s?.lookFor || []).map((f) => FEATURE_LABELS[f]).filter(Boolean);
+  const habits = s
+    ? [s.times?.length ? s.times.map((t, i) => (i ? TIME_LABELS[t].toLowerCase() : TIME_LABELS[t])).join(', ') : null, s.mode ? MODE_LABELS[s.mode] : null, s.noise ? NOISE_LABELS[s.noise] : null].filter(Boolean)
     : [];
+  const hasStudy = spotTypes.length || lookFor.length || habits.length || favorite;
 
   return (
-    <article className="profile-card2">
-      <div className={`profile-card2__banner banner--${p.banner?.color || 'blue'}`}>
-        {p.banner?.url && <img src={p.banner.url} alt="" />}
-      </div>
-      <div className="profile-card2__body">
-        <Avatar person={p} size={96} className="profile-card2__avatar" />
-        <div className="stack-1 profile-card2__names">
-          <p className="display-20 break-anywhere">{title}</p>
-          <p className="body-14 secondary truncate">{subtitle}</p>
+    <article className="pcard">
+      <Banner banner={p.banner} />
+      <div className="pcard__body">
+        <div className="pcard__top">
+          <Avatar person={p} size={96} className="pcard__avatar" />
+          {actions && <div className="pcard__actions">{actions}</div>}
         </div>
-        {(academic || p.residence) && (
-          <p className="body-14">{[academic, p.residence].filter(Boolean).join(' · ')}</p>
+        <div className="pcard__names">
+          <Heading className="display-28 pcard__name" title={title}>{title}</Heading>
+          <p className="body-14 secondary truncate" title={subtitle}>{subtitle}</p>
+        </div>
+        {academic && <p className="body-14 pcard__academic">{academic}</p>}
+        {p.bio && <p className="body-14 pcard__bio">{p.bio}</p>}
+        {stats && (
+          <p className="pcard__stats body-14">
+            <span><strong>{stats.spotsPosted.toLocaleString()}</strong> {stats.spotsPosted === 1 ? 'spot posted' : 'spots posted'}</span>
+            <span><strong>{stats.reviewsWritten.toLocaleString()}</strong> {stats.reviewsWritten === 1 ? 'review written' : 'reviews written'}</span>
+          </p>
         )}
-        {p.bio && <p className="body-14 profile-card2__bio">{p.bio}</p>}
-        {studyLine.length > 0 && (
-          <ul className="profile-card2__study">
-            {studyLine.map((line) => <li key={line} className="label-12">{line}</li>)}
-          </ul>
+        {children}
+
+        {hasStudy && (
+          <section className={`pcard__study ${favorite ? 'has-favorite' : ''}`} aria-label="Study style">
+            <div className="pcard__study-main">
+              <h2 className="pcard__label">Study style</h2>
+              {spotTypes.length > 0 && (
+                <div className="pcard__tagrow">
+                  <span className="label-12 secondary">Spots</span>
+                  <ul className="pcard__tags">{spotTypes.map((t) => <li key={t}>{t}</li>)}</ul>
+                </div>
+              )}
+              {lookFor.length > 0 && (
+                <div className="pcard__tagrow">
+                  <span className="label-12 secondary">Looks for</span>
+                  <ul className="pcard__tags">{lookFor.map((t) => <li key={t}>{t}</li>)}</ul>
+                </div>
+              )}
+              {habits.length > 0 && <p className="body-14 secondary">{habits.join(DOT)}</p>}
+            </div>
+            {favorite && <FavoriteSpot spot={favorite} />}
+          </section>
         )}
-        {s?.favoriteSpot && (
-          <p className="body-14"><span className="secondary">Favorite spot:</span> {s.favoriteSpot.name}</p>
-        )}
-        {p.stats && (
-          <dl className="profile-stats">
-            <div><dt>Spots posted</dt><dd className="number-32">{p.stats.spotsPosted}</dd></div>
-            <div><dt>Reviews</dt><dd className="number-32">{p.stats.reviewsWritten}</dd></div>
-            <div><dt>Avg rating given</dt><dd className="number-32">{p.stats.averageRatingGiven ?? '–'}</dd></div>
-            <div><dt>Helpful votes</dt><dd className="number-32">{p.stats.helpfulVotes}</dd></div>
-          </dl>
-        )}
-        <p className="label-12 secondary">Member since {formatDate(p.memberSince, appearance)}</p>
-        {footer}
+
+        {p.memberSince && <p className="label-12 secondary">Member since {formatDate(p.memberSince, appearance)}</p>}
       </div>
     </article>
+  );
+}
+
+function Banner({ banner }) {
+  return (
+    <div className={`pcard__banner banner--${banner?.color || 'blue'}`}>
+      {banner?.url && <img src={banner.url} alt="" />}
+    </div>
+  );
+}
+
+/** The favorite spot as a small photo card. No photo: a neutral block with the spot's category icon. */
+function FavoriteSpot({ spot }) {
+  const photo = typeof spot.photo === 'string' ? { url: spot.photo } : spot.photo || null;
+  const category = CATEGORY_LABELS[spot.category];
+  return (
+    <div className="pcard__fav">
+      <h2 className="pcard__label">Favorite spot</h2>
+      <Link to={`/spots/${spot.id}`} className="pfav">
+        <SpotPhoto photo={photo} category={spot.category || 'library'} ratio={0.62} credit={false} className="pfav__photo" />
+        <span className="pfav__name clamp-2">{spot.name}</span>
+        {category && <span className="label-12 secondary">{category}</span>}
+      </Link>
+      {photo?.url && <PhotoCredit photo={photo} className="pfav__credit label-12 secondary truncate" />}
+    </div>
   );
 }
 
@@ -80,7 +149,9 @@ export function publicViewOf(user, stats, spotsById = {}) {
     residence: pv.showResidence ? user.residence || null : null,
     avatar: { ...user.avatar, initials: `${user.firstName[0]}${user.lastName[0]}` },
     banner: user.banner,
-    study: pv.showStudyStyle ? { ...user.study, favoriteSpot: fav ? { id: fav.id, name: fav.name } : null } : null,
+    study: pv.showStudyStyle
+      ? { ...user.study, favoriteSpot: fav ? { id: fav.id, name: fav.name, category: fav.category, photo: fav.photos?.[0] || null } : null }
+      : null,
     stats: pv.showStats ? stats : null,
     memberSince: user.createdAt,
   };

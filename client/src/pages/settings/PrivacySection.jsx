@@ -33,6 +33,22 @@ const browserSteps = () => {
   return 'Chrome or Edge: click the icon left of the address bar, open Site settings, set Location to Allow, then reload this page.';
 };
 
+const REACH_OPTIONS = [
+  { value: 'everyone', label: 'Everyone' },
+  { value: 'friends_of_friends', label: 'Friends of friends' },
+  { value: 'no_one', label: 'No one' },
+];
+const FRIEND_REQUEST_HINT = {
+  everyone: 'Any student can send you a request.',
+  friends_of_friends: 'Only students who share a friend with you can send one.',
+  no_one: 'Nobody can send you a request. You can still send them.',
+};
+const SEARCH_HINT = {
+  everyone: 'Any signed-in student can find you by name or username.',
+  friends_of_friends: 'Only your friends and their friends can find you.',
+  no_one: 'You don’t show up in search. Anyone with a link to your profile can still open it.',
+};
+
 function ToggleRow({ label, description, checked, onChange, id, disabled }) {
   return (
     <SettingRow label={label} description={description} labelId={id}>
@@ -128,6 +144,18 @@ export default function PrivacySection() {
         <ToggleRow id="pv-res" label="Show my residence or neighborhood" checked={p.showResidence} onChange={(v) => save({ showResidence: v })} />
         <ToggleRow id="pv-stats" label="Show my stats" description="Spots posted, reviews, average rating given and helpful votes." checked={p.showStats} onChange={(v) => save({ showStats: v })} />
         <ToggleRow id="pv-study" label="Show my study style" description="Favorite spot types, what you look for and your favorite spot." checked={p.showStudyStyle} onChange={(v) => save({ showStudyStyle: v })} />
+      </SettingGroup>
+
+      <SettingGroup title="Friends">
+        <SettingRow label="Who can send me friend requests" labelId="lbl-freq" description={FRIEND_REQUEST_HINT[p.friendRequests ?? 'everyone']}>
+          <Segmented name="freq" labelledBy="lbl-freq" value={p.friendRequests ?? 'everyone'} options={REACH_OPTIONS} onChange={(v) => save({ friendRequests: v })} />
+        </SettingRow>
+        <SettingRow label="Who can find me in search" labelId="lbl-search" description={SEARCH_HINT[p.searchable ?? 'everyone']}>
+          <Segmented name="search" labelledBy="lbl-search" value={p.searchable ?? 'everyone'} options={REACH_OPTIONS} onChange={(v) => save({ searchable: v })} />
+        </SettingRow>
+        <SettingRow label="Show my friends list on my profile" labelId="lbl-showfriends" description={(p.showFriends ?? 'friends') === 'friends' ? 'Your friends can open the list from your profile.' : 'Nobody else sees who your friends are. Mutual friends still show.'}>
+          <Segmented name="showfriends" labelledBy="lbl-showfriends" value={p.showFriends ?? 'friends'} options={[{ value: 'friends', label: 'Friends' }, { value: 'only_me', label: 'Only me' }]} onChange={(v) => save({ showFriends: v })} />
+        </SettingRow>
       </SettingGroup>
 
       <SettingGroup title="Activity">

@@ -1,0 +1,201 @@
+/* Profile: /u/:username and the preview in Settings › Profile. Tokens only (calspots.css). */
+
+/* ---------------------------------------------------------------- Card */
+.pcard {
+  container-type: inline-size;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  min-width: 0;
+}
+.pcard__banner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  max-height: 180px;
+  overflow: hidden;
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0; /* the card itself doesn't clip, so menus can open past it */
+}
+.pcard__banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pcard__body {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-6) var(--space-6);
+  min-width: 0;
+}
+.pcard__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: -48px;
+  min-width: 0;
+}
+.pcard__avatar { position: relative; z-index: 1; flex: none; box-shadow: 0 0 0 4px var(--color-surface); }
+.pcard__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.pcard__names { display: grid; gap: 2px; min-width: 0; margin-top: var(--space-1); }
+.pcard__name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.pcard__academic { overflow-wrap: anywhere; }
+.pcard__bio { white-space: pre-line; overflow-wrap: anywhere; max-width: 62ch; }
+.pcard__stats { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); color: var(--color-text-secondary); }
+.pcard__stats strong { color: var(--color-text); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
+.pcard__private {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.pcard__private svg { width: 16px; height: 16px; flex: none; }
+
+/* Study style: labelled tag rows, with the favorite spot beside them when there's room */
+.pcard__study {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-2);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+  min-width: 0;
+}
+@container (min-width: 540px) {
+  .pcard__study.has-favorite { grid-template-columns: minmax(0, 1fr) 208px; gap: var(--space-8); }
+}
+.pcard__study-main { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+.pcard__label {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+.pcard__tagrow { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: baseline; gap: var(--space-2); }
+@container (max-width: 360px) {
+  .pcard__tagrow { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+}
+.pcard__tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.pcard__tags li {
+  padding: 3px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-subtle);
+  color: var(--color-text);
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* Favorite spot photo card */
+.pcard__fav { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+.pfav { display: grid; gap: 4px; color: inherit; text-decoration: none; min-width: 0; border-radius: var(--radius-sm); }
+.pfav:hover { text-decoration: none; }
+.pfav:hover .pfav__name { text-decoration: underline; text-underline-offset: 3px; }
+.pfav__photo { border-radius: var(--radius-sm); margin-bottom: 4px; }
+.pfav__name { font-size: calc(14px * var(--text-scale, 1)); font-weight: var(--weight-medium); line-height: 1.35; overflow-wrap: anywhere; }
+.pfav__credit { display: block; max-width: 100%; }
+a.pfav__credit { color: var(--color-text-secondary); }
+/* Narrow cards: a small thumbnail beside the name, so an empty photo block can't take over the screen */
+@container (max-width: 539px) {
+  .pfav { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: var(--space-3); row-gap: 2px; }
+  .pfav__photo { grid-row: 1 / -1; margin-bottom: 0; }
+  .pfav__name { grid-column: 2; grid-row: 2; }
+  .pfav > .label-12 { grid-column: 2; grid-row: 3; }
+}
+@media (pointer: coarse) {
+  .pp .profile-tabs .segmented__tab { min-height: var(--control-height); }
+}
+
+/* Mutual friends + friends list link */
+.pp__people { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); min-width: 0; }
+.pp__mutual,
+.pp__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  cursor: pointer;
+  text-decoration: none;
+  min-width: 0;
+}
+.pp__mutual { color: var(--color-text); }
+.pp__link { color: var(--color-accent-text); font-weight: var(--weight-medium); }
+.pp__mutual:hover .pp__mutual-text,
+.pp__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pp__avstack { display: inline-flex; flex: none; }
+.pp__avstack .av { box-shadow: 0 0 0 2px var(--color-surface); }
+.pp__avstack .av + .av { margin-left: -4px; }
+.pp__notice { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--color-bg-subtle); }
+
+/* ---------------------------------------------------------------- Page sections */
+.pp { display: grid; gap: var(--space-10); min-width: 0; }
+.pp .profile-tabs { padding-top: 0; }
+.pp-section { display: grid; gap: var(--space-3); min-width: 0; }
+.pp-section__count { margin-left: 8px; font-family: var(--font-body); font-size: calc(16px * var(--text-scale, 1)); letter-spacing: 0; color: var(--color-text-secondary); }
+
+.pp-groups { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-border); }
+.pp-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.pp-group__text { display: grid; gap: 2px; min-width: 0; }
+.pp-group__name { font-size: calc(16px * var(--text-scale, 1)); font-weight: var(--weight-medium); }
+.pp-group__meta { min-width: 0; overflow-wrap: anywhere; }
+.pp-group__part { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
+.pp-group__part:has(a) { display: inline; overflow: visible; white-space: normal; } /* long spot names wrap; the link keeps its hit area and focus ring */
+.pp-group__spot { color: var(--color-accent-text); padding-block: 15px; margin-block: -15px; } /* 44px hit area without moving the line */
+.pp-group__status { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-secondary); white-space: nowrap; }
+.pp-group__status svg { width: 14px; height: 14px; }
+.pp-group__btn { white-space: nowrap; }
+@media (pointer: coarse) {
+  .pp-group__btn { min-height: var(--control-height); }
+}
+@media (max-width: 400px) {
+  .pp-group { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .pp-group__btn, .pp-group__status { justify-self: start; }
+}
+
+/* ---------------------------------------------------------------- People list (modal; rows are PersonRow) */
+.person-list.pp-people { border-top: 0; }
+.pp-people > li:last-child { border-bottom: 0; }
+
+/* ---------------------------------------------------------------- Loading */
+.pcard--skeleton .pcard__banner { background: var(--color-bg-subtle); }
+.pcard__avatar-skel { display: block; width: 96px; height: 96px; border-radius: 50%; }
+.pcard__skel-name { height: 24px; width: 45%; }
+
+/* ---------------------------------------------------------------- Phones */
+@media (max-width: 640px) {
+  .pcard__body { padding: 0 var(--space-4) var(--space-5); }
+  .pp { gap: var(--space-8); }
+}
+
+/* Signed-out visitors get the public shell, whose main column has no side padding of its own */
+.public-shell .public-profile { padding-inline: var(--space-6); }
+@media (max-width: 640px) { .public-shell .public-profile { padding-inline: var(--space-4); } }
+
+/* App shell on phones: the grid's rows are auto, so on a short page (a private profile) the spare height was
+   shared with the top bar's row and the card sat ~110px down. Give the spare height to the content row.
+   Scoped to profile pages; the same fix in calspots.css (.app at max-width 768px) would cover every short page. */
+@media (max-width: 768px) {
+  .app:has(.public-profile) { grid-template-rows: auto minmax(0, 1fr); }
+}

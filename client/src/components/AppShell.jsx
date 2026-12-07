@@ -7,6 +7,7 @@ import Avatar from './Avatar.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { settingsHome } from '../lib/nav.js';
 import { useSlidingIndicator } from '../lib/useSlidingIndicator.js';
+import { useRequestCount } from './friends/requestsStore.js';
 
 // Three groups, split by a small gap: find spots, people, your own.
 const NAV = [
@@ -25,6 +26,7 @@ export default function AppShell({ children, flush = false }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const friendRequests = useRequestCount(!!user);
 
   useEffect(() => setOpen(false), [location.pathname]);
   const navRef = useRef(null);
@@ -60,6 +62,12 @@ export default function AppShell({ children, flush = false }) {
             <NavLink key={to} to={to} className={`nav-item ${gap ? 'nav-item--gap' : ''}`}>
               <Icon aria-hidden="true" />
               {label}
+              {to === '/friends' && friendRequests > 0 && (
+                <span className="notif__badge">
+                  <span aria-hidden="true">{friendRequests > 99 ? '99+' : friendRequests}</span>
+                  <span className="visually-hidden">, {friendRequests} friend request{friendRequests === 1 ? '' : 's'}</span>
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>

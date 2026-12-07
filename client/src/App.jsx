@@ -10,6 +10,7 @@ import PublicProfile from './pages/PublicProfile.jsx';
 import { GuidelinesPage, HelpPage, PrivacyPage, ShortcutsPage, TermsPage, WhatsNewPage } from './pages/InfoPages.jsx';
 import { ComingNext, DevInbox, NotFound } from './pages/Account.jsx';
 import Saved from './pages/Saved.jsx';
+import Friends from './pages/Friends.jsx';
 import PostSpot from './pages/PostSpot.jsx';
 import Discover from './pages/Discover.jsx';
 import SpotDetails from './pages/SpotDetails.jsx';
@@ -69,7 +70,7 @@ export const router = createBrowserRouter(
       <Route path="/search" element={signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>)} />
       <Route path="/discover" element={signedIn(<Discover />)} />
       <Route path="/discussion" element={signedIn(<ComingNext title="Discussion">Ask where to study, trade tips on quiet spots, and answer other students’ questions.</ComingNext>)} />
-      <Route path="/friends" element={signedIn(<ComingNext title="Friends">Add friends, see where they like to study, and message them.</ComingNext>)} />
+      <Route path="/friends" element={signedIn(<Friends />)} />
       <Route path="/groups" element={signedIn(<ComingNext title="Groups">Study groups for your classes and clubs, with a shared list of spots.</ComingNext>)} />
       <Route path="/saved" element={signedIn(<Saved />)} />
       <Route path="/feed" element={<Navigate to="/discussion" replace />} />

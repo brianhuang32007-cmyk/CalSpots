@@ -1498,6 +1498,8 @@ body.modal-open {
 
 /* 768px and below: sidebar becomes a top bar, map and list stack */
 @media (max-width: 768px) {
+  /* Top bar sized to its content; the page gets the rest (short pages no longer push their title down). */
+  .app { grid-template-rows: auto minmax(0, 1fr); }
   .app { grid-template-columns: minmax(0, 1fr); }
 
   .sidebar { display: none; }
