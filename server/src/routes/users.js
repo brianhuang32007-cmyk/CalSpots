@@ -230,7 +230,9 @@ usersRouter.get('/:username/:tab', async (req, res) => {
   const { owner, privacy, isSelf } = p;
   const { tab } = req.params;
   if (tab === 'spots') {
-    const spots = await Spot.find({ createdBy: owner._id }).sort({ createdAt: -1 }).limit(100);
+    // E2E fix (flow 8): a spot hidden because others reviewed it (or removed) only shows on its poster's own
+    // profile, the same rule as the activity Spots tab (lib/profileActivity.js) and profile stats.
+    const spots = await Spot.find({ createdBy: owner._id, ...(isSelf ? {} : { status: { $nin: ['hidden', 'removed'] } }) }).sort({ createdAt: -1 }).limit(100);
     return res.json({ items: spots.map((s) => s.toPublic()) });
   }
   if (tab === 'reviews') {

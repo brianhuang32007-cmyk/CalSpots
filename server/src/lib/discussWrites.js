@@ -259,7 +259,7 @@ export async function deletePost(user, postId, { hard = false } = {}) {
   if (!mine && !isSiteAdmin(user)) throw forbidden('Only the person who posted this can delete it.');
   if (post.type === 'new_spot') throw bad('This post belongs to a spot. Delete the spot to remove it.', { code: 'spot_post' });
   const others = await Comment.exists({ post: post._id, author: { $ne: post.author }, status: { $ne: 'deleted' } });
-  if (post.crosspostOf) await Thread.updateOne({ _id: post.crosspostOf, crosspostCount: { $gt: 0 } }, { $inc: { crosspostCount: -1 } });
+  if (post.crosspostOf && (await crosspostCounts(post.tables))) await Thread.updateOne({ _id: post.crosspostOf, crosspostCount: { $gt: 0 } }, { $inc: { crosspostCount: -1 } });
   if (post.status === 'active') await bumpTables(post.tables, -1);
   if (hard || !others) {
     await deleteThreadCascade(post.toObject(), user);
@@ -275,6 +275,11 @@ export async function deletePost(user, postId, { hard = false } = {}) {
     PostFollow.deleteMany({ post: post._id }),
   ]);
   return 'soft';
+}
+
+/** Does a crosspost in these Tables count toward the original's crosspostCount? Not when it's in a private Table. */
+export async function crosspostCounts(tableIds) {
+  return !(await Table.exists({ _id: { $in: tableIds || [] }, type: 'private' }));
 }
 
 /**
@@ -313,7 +318,9 @@ export async function createCrosspost(user, postId, d) {
     lastActivityAt: now,
   });
   await Promise.all([
-    Thread.updateOne({ _id: original._id }, { $inc: { crosspostCount: 1 } }),
+    // E2E fix (flow 5): a crosspost into a private Table isn't counted on the original, or every outsider would see
+    // the public post's crosspostCount go up for a copy they can never open (private content in counts).
+    target.type !== 'private' ? Thread.updateOne({ _id: original._id }, { $inc: { crosspostCount: 1 } }) : null,
     bumpTables([target._id], 1, now),
     PostFollow.updateOne({ user: user._id, post: post._id }, { $setOnInsert: { user: user._id, post: post._id } }, { upsert: true }),
   ]);

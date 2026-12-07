@@ -10,7 +10,7 @@ import {
 } from '../lib/posts.js';
 import { hiddenTableIds } from '../lib/tables.js';
 import { loadVisiblePost, postCards, notBlockedFilter } from '../lib/discussPosts.js';
-import { createPost, editPost, deletePost, deleteThreadCascade, deleteCommentsOf } from '../lib/discussWrites.js';
+import { createPost, editPost, deletePost, deleteThreadCascade, deleteCommentsOf, crosspostCounts } from '../lib/discussWrites.js';
 import { postFields, invalid } from './posts.js';
 
 /*
@@ -205,7 +205,8 @@ export async function deletePostsOf(userId, { keepContent = false } = {}) {
   if (keepContent) return;
   const threads = await Thread.find({ author: userId, type: { $ne: 'new_spot' } }, { photos: 1, tables: 1, status: 1, crosspostOf: 1 }).lean();
   for (const thread of threads) {
-    if (thread.crosspostOf) await Thread.updateOne({ _id: thread.crosspostOf, crosspostCount: { $gt: 0 } }, { $inc: { crosspostCount: -1 } });
+    // E2E fix (flow 5): crossposts into private Tables were never counted (lib/discussWrites.js crosspostCounts).
+    if (thread.crosspostOf && (await crosspostCounts(thread.tables))) await Thread.updateOne({ _id: thread.crosspostOf, crosspostCount: { $gt: 0 } }, { $inc: { crosspostCount: -1 } });
     await deleteThreadCascade(thread, null);
   }
   await deleteCommentsOf(userId);
