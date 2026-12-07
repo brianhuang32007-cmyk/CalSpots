@@ -692,6 +692,7 @@ html[data-reduce-motion]::view-transition-new(*) { animation: none !important; }
 .slide-ind--pill::before { background: var(--color-raised); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--color-seg-thumb-edge, transparent), var(--shadow-soft); }
 /* The highlight replaces each item's own selected background. */
 .slide-ind[data-ind-ready] .nav-item[aria-current='page'],
+.slide-ind[data-ind-ready] .nav-item.active,
 .slide-ind[data-ind-ready] .settings__link.active { background: transparent; border-color: transparent; }
 .slide-ind[data-ind-ready] input:checked + label,
 .slide-ind[data-ind-ready] .segmented__tab.is-active { background: transparent; box-shadow: none; }

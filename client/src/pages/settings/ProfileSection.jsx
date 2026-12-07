@@ -6,7 +6,8 @@ import { useToast } from '../../components/Toast.jsx';
 import { api, apiUpload, cached } from '../../lib/api.js';
 import { checkName, checkUsername } from '../../lib/rules.js';
 import { BERKELEY_MAJORS } from '../../lib/majors.js';
-import { CATEGORY_LABELS, CATEGORY_ORDER, FEATURE_LABELS, useSpots } from '../../lib/spots.js';
+import { CATEGORY_LABELS, CATEGORY_ORDER, FEATURES, pickFeatures, useSpots } from '../../lib/spots.js';
+import { migrateCategory, migrateFeatures } from '@shared/taxonomy.js';
 import Avatar, { AVATAR_COLORS } from '../../components/Avatar.jsx';
 import ProfileCard, { publicViewOf, TIME_LABELS } from '../../components/ProfileCard.jsx';
 import ProfileTabs from '../../components/ProfileTabs.jsx';
@@ -243,10 +244,10 @@ export default function ProfileSection() {
 
       <SettingGroup title="Study style" description="Changes save as you go.">
         <SettingRow label="Favorite spot types" labelId="lbl-types" stack>
-          <ChipSelect labelledBy="lbl-types" value={study.spotTypes} options={CATEGORY_ORDER.concat('classroom').map((c) => ({ value: c, label: c === 'classroom' ? 'Classroom' : CATEGORY_LABELS[c] }))} onChange={(v) => saveStudy({ spotTypes: v })} />
+          <ChipSelect labelledBy="lbl-types" value={[...new Set(study.spotTypes.map(migrateCategory))]} options={CATEGORY_ORDER.filter((c) => c !== 'other').map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))} onChange={(v) => saveStudy({ spotTypes: v })} />
         </SettingRow>
-        <SettingRow label="What I look for" labelId="lbl-look" stack>
-          <ChipSelect labelledBy="lbl-look" value={study.lookFor} options={Object.entries(FEATURE_LABELS).map(([value, label]) => ({ value, label }))} onChange={(v) => saveStudy({ lookFor: v })} />
+        <SettingRow label="What I look for" description="Silent and Talking allowed can’t both be on." labelId="lbl-look" stack>
+          <ChipSelect labelledBy="lbl-look" value={migrateFeatures(study.lookFor)} options={FEATURES.map((f) => ({ value: f.key, label: f.label }))} onChange={(v) => saveStudy({ lookFor: pickFeatures(migrateFeatures(study.lookFor), v) })} />
         </SettingRow>
         <SettingRow label="Preferred study time" labelId="lbl-times" stack>
           <ChipSelect labelledBy="lbl-times" value={study.times} options={Object.entries(TIME_LABELS).map(([value, label]) => ({ value, label }))} onChange={(v) => saveStudy({ times: v })} />

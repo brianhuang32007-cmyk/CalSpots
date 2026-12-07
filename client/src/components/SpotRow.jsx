@@ -1,15 +1,16 @@
-import { CATEGORY_LABELS, featureSentence } from '../lib/spots.js';
+import { categoryLabel, featureSentence, spotOpenState } from '../lib/spots.js';
 import { formatDistance } from '../lib/format.js';
 
 /** A plain list row. Pass onClick to make it a button, or meta to override the second line. */
 export default function SpotRow({ spot, distance, units = 'mi', selected = false, onClick, meta }) {
-  const line2 = meta ?? [CATEGORY_LABELS[spot.category], distance != null ? formatDistance(distance, units) : null, spot.hours].filter(Boolean).join(' · ');
+  // Second line: kind of place, distance, and what the hours mean now ("Open until 10pm", "Hours not listed").
+  const line2 = meta ?? [categoryLabel(spot.category, spot.categoryOther), distance != null ? formatDistance(distance, units) : null, spotOpenState(spot).label].filter(Boolean).join(' · ');
   const content = (
     <>
       <span className="spot-row__text">
         <span className="spot-row__name truncate">{spot.name}</span>
         <span className="spot-row__meta truncate">{line2}</span>
-        {spot.features.length > 0 && <span className="spot-row__features">{featureSentence(spot.features)}</span>}
+        {spot.features?.length > 0 && <span className="spot-row__features">{featureSentence(spot.features)}</span>}
       </span>
     </>
   );

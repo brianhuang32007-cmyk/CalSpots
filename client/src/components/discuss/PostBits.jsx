@@ -1,0 +1,215 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Images, Lock } from 'lucide-react';
+import { useToast } from '../Toast.jsx';
+import { ConfirmDialog } from '../Modal.jsx';
+import SpotPhoto from '../discover/SpotPhoto.jsx';
+import ReportDialog from '../posts/ReportDialog.jsx';
+import { Author, TimeAgo } from '../posts/bits.jsx';
+import { copyText } from '../posts/postsApi.js';
+import { OpenLine } from '../chat/study/SpotPicker.jsx';
+import { CATEGORY_LABELS, FEATURE_LABELS } from '../../lib/spots.js';
+import { clearApiCache } from '../../lib/api.js';
+import { TableIcon } from './tables/ui.jsx';
+import { absolute, compactCount, discussApi } from './discussApi.js';
+
+/* Pieces shared by the feed card (PostCard) and the post page (DiscussPost). */
+
+const BADGE_ORDER = ['pinned', 'new_spot', 'crosspost', 'answered', 'locked', 'removed', 'edited'];
+
+/** The labels a post earns: New spot, Pinned, Locked, Edited, Answered, Crosspost (and Removed for its author). */
+export function badgesOf(post, { edited = true } = {}) {
+  const list = post.badges?.length ? post.badges : [
+    post.type === 'new_spot' && { key: 'new_spot', name: 'New spot' },
+    post.pinned && { key: 'pinned', name: 'Pinned' },
+    post.locked && { key: 'locked', name: 'Locked' },
+    post.edited && { key: 'edited', name: 'Edited' },
+    post.answered && { key: 'answered', name: 'Answered' },
+    post.type === 'crosspost' && { key: 'crosspost', name: 'Crosspost' },
+    post.status === 'removed' && { key: 'removed', name: 'Removed' },
+  ].filter(Boolean);
+  return list.filter((b) => edited || b.key !== 'edited').sort((a, b) => BADGE_ORDER.indexOf(a.key) - BADGE_ORDER.indexOf(b.key));
+}
+
+export function Badges({ post, edited = true }) {
+  const list = badgesOf(post, { edited });
+  if (!list.length) return null;
+  return list.map((b) => (
+    <span key={b.key} className={`pc-badge pc-badge--${b.key}`}>
+      {b.key === 'locked' && <Lock aria-hidden="true" />}
+      {b.name}
+    </span>
+  ));
+}
+
+/** Table icon + t/handle (links to the Table), author (links to their profile), time. */
+export function PostByline({ post, showTable = true, showAuthor = true, size = 24 }) {
+  return (
+    <div className="pc__by">
+      {showTable && post.table && (
+        <Link to={`/t/${post.table.handle}`} className="pc__table" title={post.table.displayName}>
+          <TableIcon table={post.table} size={size} />
+          <span className="pc__handle">t/{post.table.handle}</span>
+        </Link>
+      )}
+      {showTable && post.table && showAuthor && <span className="pc__dot" aria-hidden="true">·</span>}
+      {showAuthor && (
+        post.author?.system
+          ? <span className="pc__system">Posted by CalSpots</span>
+          : <Author author={post.author} size={24} you={post.isMine && post.isAnonymous} className="pc__author" />
+      )}
+      <span className="pc__dot" aria-hidden="true">·</span>
+      <span className="pc__time"><TimeAgo value={post.createdAt} /></span>
+    </div>
+  );
+}
+
+/** Topic label and class tag. */
+export function LabelRow({ post, children }) {
+  if (!post.label && !post.classTag && !children) return null;
+  return (
+    <p className="pc__labels">
+      {post.label && <span className="pc__label">{post.label.name}</span>}
+      {post.classTag && <span className="tcard__class pc__class" title={`Class: ${post.classTag}`}>{post.classTag}</span>}
+      {children}
+    </p>
+  );
+}
+
+const featureName = (f) => FEATURE_LABELS[f] || String(f).replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+/**
+ * The spot on a New spot post: cover photo, name, kind of place, features, open or closed, and the poster's
+ * first review. A spot that was deleted or hidden says so instead.
+ */
+export function NewSpotCard({ spot, link = true }) {
+  if (!spot) return null;
+  if (spot.available === false) {
+    return <div className="pc-spot pc-spot--gone"><p className="body-14 secondary">{spot.unavailableText || 'This spot is no longer available.'}</p></div>;
+  }
+  const features = (spot.features || []).slice(0, 4);
+  const body = (
+    <>
+      <span className="pc-spot__photo">
+        <SpotPhoto photo={spot.photo} category={spot.category} ratio={0.62} credit={false} sizes="(max-width: 768px) 100vw, 560px" />
+      </span>
+      <span className="pc-spot__text">
+        <span className="pc-spot__name">{spot.name}</span>
+        <span className="label-12 secondary pc-spot__meta">
+          {CATEGORY_LABELS[spot.category] || 'Study spot'}
+          {spot.open?.status && spot.open.status !== 'unknown' && <> · <OpenLine open={spot.open} /></>}
+        </span>
+        {features.length > 0 && <span className="pc-spot__features">{features.map((f) => <span key={f} className="pc-spot__feature">{featureName(f)}</span>)}</span>}
+        {spot.review?.text && <span className="pc-spot__review body-14">“{spot.review.text}”</span>}
+      </span>
+    </>
+  );
+  return link ? <Link to={`/spots/${spot.id}`} className="pc-spot">{body}</Link> : <div className="pc-spot">{body}</div>;
+}
+
+/** The original of a crosspost as a small card linking back (or a note when it's gone or private). */
+export function CrosspostCard({ original }) {
+  if (!original) return null;
+  if (!original.available) return <div className="pc-xpost pc-xpost--gone"><p className="body-14 secondary">The original post isn’t available anymore.</p></div>;
+  return (
+    <Link to={original.url} className="pc-xpost">
+      <span className="pc-xpost__by label-12 secondary">
+        {original.table && <><TableIcon table={original.table} size={24} /><span className="pc__handle">t/{original.table.handle}</span><span aria-hidden="true"> · </span></>}
+        <span className="truncate">{original.author?.anonymous ? 'Anonymous student' : original.author?.name || 'Deleted user'}</span>
+      </span>
+      <span className="pc-xpost__title">{original.title}</span>
+      {original.bodyPreview && <span className="pc-xpost__text body-14 secondary">{original.bodyPreview}</span>}
+      <span className="label-12 secondary tabular">{compactCount(original.score)} points · {compactCount(original.commentCount)} {original.commentCount === 1 ? 'comment' : 'comments'}</span>
+    </Link>
+  );
+}
+
+/** First photo of a post, keeping its shape (very tall ones are capped), with "1 of 3" when there are more. */
+export function PhotoPreview({ photos }) {
+  const p = photos?.[0];
+  if (!p?.url) return null;
+  const ratio = p.width && p.height ? p.width / p.height : 4 / 3;
+  return (
+    <div className="pc-photo" style={{ aspectRatio: `${Math.max(ratio, 0.8)}` }}>
+      <img src={p.url} alt="" width={p.width || undefined} height={p.height || undefined} loading="lazy" decoding="async" />
+      {photos.length > 1 && <span className="pc-photo__count"><Images aria-hidden="true" />1 of {photos.length}</span>}
+    </div>
+  );
+}
+
+/**
+ * Save, Follow post, Hide, Copy link, Report, Delete for one post, all optimistic: the change shows at once and
+ * is put back with a toast when the server says no. patch(fields) updates the post where it is shown.
+ * Returns { actions, dialogs } — render `dialogs` somewhere inside the component.
+ */
+export function usePostActions(post, patch, { onDeleted } = {}) {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [dialog, setDialog] = useState(null); // 'report' | 'delete'
+  const [busy, setBusy] = useState(false);
+
+  const flip = async (key, call, on, done) => {
+    patch({ [key]: on });
+    try {
+      await call(post.id, on);
+      if (done) toast(done);
+    } catch (err) {
+      patch({ [key]: !on });
+      toast(err.status === 429 ? 'Slow down a little. Wait a minute and try again.' : err.message);
+    }
+  };
+  const actions = {
+    save: () => flip('saved', discussApi.save, !post.saved, post.saved ? 'Removed from saved' : 'Saved'),
+    follow: () => flip('following', discussApi.follow, !post.following, post.following ? 'You won’t get updates on this post' : 'You’ll be told about new comments'),
+    hide: () => flip('hidden', discussApi.hide, !post.hidden, post.hidden ? 'Post is back in your feeds' : null),
+    copy: () => copyText(absolute(post.url)).then((ok) => {
+      toast(ok ? 'Link copied' : 'Couldn’t copy the link');
+      if (ok) discussApi.share(post.id, 'link').then((r) => { if (typeof r?.shareCount === 'number') patch({ shareCount: r.shareCount }); }).catch(() => {});
+    }),
+    report: () => setDialog('report'),
+    edit: () => navigate(`/post/thread?edit=${post.id}`),
+    remove: () => setDialog('delete'),
+  };
+
+  const del = async () => {
+    setBusy(true);
+    try {
+      await discussApi.deletePost(post.id);
+      clearApiCache();
+      setDialog(null);
+      toast('Post deleted');
+      onDeleted?.();
+    } catch (err) {
+      setDialog(null);
+      toast(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const dialogs = (
+    <>
+      {dialog === 'report' && <ReportDialog targetType="thread" targetId={post.id} onClose={() => setDialog(null)} />}
+      {dialog === 'delete' && (
+        <ConfirmDialog title="Delete this post?" danger busy={busy} confirmLabel="Delete post" onConfirm={del} onCancel={() => setDialog(null)}>
+          It’s removed from every Table and feed. Comments stay, under a “[deleted]” post. This can’t be undone.
+        </ConfirmDialog>
+      )}
+    </>
+  );
+  return { actions, dialogs };
+}
+
+/** Items for the "…" menu (Hide, Report, Copy link, Follow post; Edit and Delete for the author). */
+export function postMenuItems(post, actions, { page = false } = {}) {
+  const canEdit = post.permissions ? post.permissions.canEdit : post.isMine && post.type !== 'new_spot' && post.status !== 'deleted';
+  const canDelete = post.permissions ? post.permissions.canDelete : post.isMine && post.type !== 'new_spot' && post.status !== 'deleted';
+  return [
+    !page && { label: 'Copy link', onSelect: actions.copy },
+    { label: post.following ? 'Unfollow post' : 'Follow post', onSelect: actions.follow },
+    !page && { label: post.hidden ? 'Unhide' : 'Hide', onSelect: actions.hide },
+    canEdit && { label: 'Edit', onSelect: actions.edit },
+    canDelete && { label: 'Delete', danger: true, onSelect: actions.remove },
+    !post.isMine && { label: 'Report', onSelect: actions.report },
+  ];
+}

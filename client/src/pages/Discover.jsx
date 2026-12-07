@@ -13,23 +13,21 @@ import TypePrompt from '../components/discover/TypePrompt.jsx';
 import { markOpened, useEventLog, useImpressions } from '../components/discover/useEventLog.js';
 import { getViewerPosition, knownPosition, locationAllowed } from '../components/discover/position.js';
 import { lastCollection, recallFeed, rememberFeed } from '../components/discover/feedMemory.js';
+import { CATEGORY_LABELS, COMPUTED_LABELS, DISCOVER_CHIPS, FEATURE_LABELS } from '../lib/spots.js';
+import { FILTER_KEYS, migrateFilter } from '@shared/taxonomy.js';
 import '../styles/discover.css';
 
-const CHIPS = [
-  { id: 'library', label: 'Libraries' },
-  { id: 'cafe', label: 'Cafés' },
-  { id: 'outdoor', label: 'Outdoor' },
-  { id: 'quiet', label: 'Quiet' },
-  { id: 'outlets', label: 'Outlets' },
-  { id: 'open_now', label: 'Open now' },
-  { id: 'open_late', label: 'Open late' },
-  { id: 'near_me', label: 'Near me' },
-];
-// Filters a collection can turn on that have no chip of their own. They show as an extra
-// removable chip while on, so the student can see and clear them.
-const EXTRA_FILTERS = { group: 'Group-friendly' };
+// All, Libraries, Cafes, Outdoor, Silent, Outlets, Open now, Open late, Near me (shared/taxonomy.js).
+const CHIPS = DISCOVER_CHIPS;
+// Filters a collection can turn on that have no chip of their own ("Room for a group" opens with Talking allowed).
+// They show as an extra removable chip while on, so the student can see and clear them.
+const EXTRA_FILTERS = Object.fromEntries(
+  FILTER_KEYS.filter((k) => !CHIPS.some((c) => c.id === k)).map((k) => [k, FEATURE_LABELS[k] || CATEGORY_LABELS[k] || COMPUTED_LABELS[k] || k])
+);
 const CHIP_IDS = [...CHIPS.map((c) => c.id), ...Object.keys(EXTRA_FILTERS)];
 const filterLabel = (id) => CHIPS.find((c) => c.id === id)?.label || EXTRA_FILTERS[id] || id;
+/** Filters from a URL or a collection: old names (quiet, group, late) become the new keys; unknown ones drop. */
+const knownFilters = (list) => [...new Set(list.map(migrateFilter))].filter((f) => CHIP_IDS.includes(f));
 const PAGE = 18;
 
 const round = (n) => Math.round(n * 1e4) / 1e4;
@@ -55,7 +53,7 @@ export default function Discover() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
 
-  const filters = useMemo(() => (params.get('f') || '').split(',').filter((f) => CHIP_IDS.includes(f)), [params]);
+  const filters = useMemo(() => knownFilters((params.get('f') || '').split(',')), [params]);
   const urlQ = params.get('q') || '';
   const [qInput, setQInput] = useState(urlQ);
   const [fromCollection, setFromCollection] = useState(() => (params.get('f') ? lastCollection() : ''));
@@ -74,7 +72,7 @@ export default function Discover() {
     const prev = new URLSearchParams(window.location.search);
     const p = new URLSearchParams(prev);
     if ('filters' in next) {
-      const cur = (prev.get('f') || '').split(',').filter((f) => CHIP_IDS.includes(f));
+      const cur = knownFilters((prev.get('f') || '').split(','));
       const list = typeof next.filters === 'function' ? next.filters(cur) : next.filters;
       if (list.length) p.set('f', list.join(',')); else p.delete('f');
     }
@@ -281,7 +279,7 @@ export default function Discover() {
   const clearAll = () => { setFromCollection(''); setLocMsg(''); setQInput(''); updateParams({ filters: [], q: '' }); };
 
   const applyCollection = (c) => {
-    const next = c.filters.filter((f) => CHIP_IDS.includes(f) && (f !== 'near_me' || pos));
+    const next = knownFilters(c.filters).filter((f) => f !== 'near_me' || pos);
     setQInput('');
     updateParams({ filters: next, q: '' });
     setFromCollection(c.title);
@@ -351,7 +349,7 @@ export default function Discover() {
               value={qInput}
               onChange={(e) => setQInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { setFromCollection(''); updateParams({ q: qInput.trim() }); } }}
-              placeholder="Search by name, or try “quiet”"
+              placeholder="Search by name, or try “silent”"
               autoComplete="off"
               enterKeyHint="search"
             />

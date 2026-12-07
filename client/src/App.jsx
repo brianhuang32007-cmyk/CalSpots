@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, createBrowserRouter, createRoutesFromElements } from 'react-router-dom';
+import { Navigate, Outlet, Route, createBrowserRouter, createRoutesFromElements, useParams } from 'react-router-dom';
 import { ProtectedRoute, PublicOnlyRoute } from './auth/AuthContext.jsx';
 import Landing from './pages/Landing.jsx';
 import SignIn from './pages/SignIn.jsx';
@@ -11,7 +11,21 @@ import { GuidelinesPage, HelpPage, PrivacyPage, ShortcutsPage, TermsPage, WhatsN
 import { ComingNext, DevInbox, NotFound } from './pages/Account.jsx';
 import Saved from './pages/Saved.jsx';
 import Friends from './pages/Friends.jsx';
+import Groups from './pages/Groups.jsx';
+import GroupsNew from './pages/GroupsNew.jsx';
+import GroupsJoin from './pages/GroupsJoin.jsx';
 import PostSpot from './pages/PostSpot.jsx';
+import PostSpotEdit from './pages/PostSpotEdit.jsx';
+import Discuss from './pages/Discuss.jsx';
+import DiscussPost from './pages/DiscussPost.jsx';
+import Table from './pages/Table.jsx';
+import TableMod from './pages/TableMod.jsx';
+import TableNew from './pages/TableNew.jsx';
+import BrowseTables from './pages/BrowseTables.jsx';
+import DiscussSearch from './pages/DiscussSearch.jsx';
+import PostThread from './pages/PostThread.jsx';
+import PostChooser from './pages/PostChooser.jsx';
+import AdminReports from './pages/AdminReports.jsx';
 import Discover from './pages/Discover.jsx';
 import SpotDetails from './pages/SpotDetails.jsx';
 import SettingsLayout from './pages/settings/SettingsLayout.jsx';
@@ -24,6 +38,12 @@ import MapSection from './pages/settings/MapSection.jsx';
 import AccessibilitySection from './pages/settings/AccessibilitySection.jsx';
 import HelpSection from './pages/settings/HelpSection.jsx';
 import KeyboardShortcuts from './components/KeyboardShortcuts.jsx';
+
+// Old /discussion/:id links: the post page settles on the post's real /t/<handle>/posts/<id> URL once it loads.
+function OldThreadRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/t/general/posts/${id}`} replace />;
+}
 
 const signedIn = (el) => <ProtectedRoute>{el}</ProtectedRoute>;
 const signedOut = (el) => <PublicOnlyRoute>{el}</PublicOnlyRoute>;
@@ -69,13 +89,31 @@ export const router = createBrowserRouter(
       <Route path="/shortcuts" element={<ShortcutsPage />} />
       <Route path="/search" element={signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>)} />
       <Route path="/discover" element={signedIn(<Discover />)} />
-      <Route path="/discussion" element={signedIn(<ComingNext title="Discussion">Ask where to study, trade tips on quiet spots, and answer other students’ questions.</ComingNext>)} />
+      <Route path="/discuss" element={signedIn(<Discuss />)} />
+      <Route path="/t/:handle/posts/:id" element={signedIn(<DiscussPost />)} />
+      <Route path="/t/:handle/posts/:id/comment/:cid" element={signedIn(<DiscussPost />)} />
+      <Route path="/discussion" element={<Navigate to="/discuss" replace />} />
+      <Route path="/t/:handle" element={signedIn(<Table />)} />
+      <Route path="/t/:handle/about" element={signedIn(<Table tab="about" />)} />
+      <Route path="/t/:handle/mod" element={signedIn(<TableMod />)} />
+      <Route path="/discuss/tables" element={signedIn(<BrowseTables />)} />
+      <Route path="/discuss/tables/new" element={signedIn(<TableNew />)} />
+      <Route path="/discuss/search" element={signedIn(<DiscussSearch />)} />
+      <Route path="/discussion/:id" element={<OldThreadRedirect />} />
       <Route path="/friends" element={signedIn(<Friends />)} />
-      <Route path="/groups" element={signedIn(<ComingNext title="Groups">Study groups for your classes and clubs, with a shared list of spots.</ComingNext>)} />
+      <Route path="/groups" element={signedIn(<Groups />)} />
+      <Route path="/groups/new" element={signedIn(<GroupsNew />)} />
+      <Route path="/groups/join/:code" element={signedIn(<GroupsJoin />)} />
+      <Route path="/groups/:id" element={signedIn(<Groups />)} />
+      <Route path="/groups/:id/info" element={signedIn(<Groups />)} />
       <Route path="/saved" element={signedIn(<Saved />)} />
-      <Route path="/feed" element={<Navigate to="/discussion" replace />} />
-      <Route path="/post" element={signedIn(<PostSpot />)} />
+      <Route path="/feed" element={<Navigate to="/discuss" replace />} />
+      <Route path="/post" element={signedIn(<PostChooser />)} />
+      <Route path="/post/thread" element={signedIn(<PostThread />)} />
+      <Route path="/post/spot" element={signedIn(<PostSpot />)} />
+      <Route path="/admin/reports" element={signedIn(<AdminReports />)} />
       <Route path="/spots/:id" element={signedIn(<SpotDetails />)} />
+      <Route path="/spots/:id/edit" element={signedIn(<PostSpotEdit />)} />
       {import.meta.env.DEV && <Route path="/dev/inbox" element={<DevInbox />} />}
       <Route path="*" element={<NotFound />} />
     </Route>

@@ -1,22 +1,25 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Bookmark, BookmarkCheck, MapPin, Star } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Bookmark, BookmarkCheck, MapPin, Pencil, Trash2 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
-import Avatar from '../components/Avatar.jsx';
+import { ConfirmDialog } from '../components/Modal.jsx';
 import { EmptyState, ErrorState } from '../components/States.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { api, cached } from '../lib/api.js';
-import { FEATURE_LABELS } from '../lib/spots.js';
-import { formatDate } from '../lib/format.js';
-import SpotPhoto, { PhotoCredit, creditName } from '../components/discover/SpotPhoto.jsx';
-import { RatingLine, placeLine } from '../components/discover/SpotCard.jsx';
+import { api, cached, clearApiCache } from '../lib/api.js';
+import { hasHours, relativeDay } from '../lib/spots.js';
 import { consumeOpened, useEventLog } from '../components/discover/useEventLog.js';
 import { knownPosition } from '../components/discover/position.js';
 import { discoverHref, patchRememberedSpot } from '../components/discover/feedMemory.js';
+import HoursSuggest from '../components/spots/HoursSuggest.jsx';
+// Posting Phase B (P-Spot UI): the details body is shared with the spot form's preview; fixes, edit/delete,
+// writing a review, Discussions and comments are added below.
+import SpotDetailsView, { ReviewList } from '../components/spots/SpotDetailsView.jsx';
+import { ClosedDialog, FeaturesFixDialog, LocationFixDialog, PhotosAddDialog, SuggestFixMenu } from '../components/spots/SuggestFix.jsx';
+import { SpotComments, SpotDiscussions } from '../components/spots/SpotTalk.jsx';
+import { StarPicker } from '../components/spots/FormSteps.jsx';
 import '../styles/discover.css';
-
-const FEATURE_ORDER = ['quiet', 'outlets', 'wifi', 'group', 'late'];
+import '../styles/spot-form.css';
 
 function spotPath(id) {
   const pos = knownPosition();
@@ -59,14 +62,17 @@ export default function SpotDetails() {
     return hit ? { status: 'ready', spot: hit.spot } : { status: 'loading', spot: null };
   });
   const [attempt, setAttempt] = useState(0);
-  const [shown, setShown] = useState(0); // which photo is large
+  const [fixing, setFixing] = useState(null); // 'hours' | 'photos' | 'features' | 'closed' | 'location'
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
 
   // Opening a spot from far down the feed shouldn't land halfway down this page.
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [id]);
 
   useEffect(() => {
     const ctrl = new AbortController();
-    setShown(0);
     if (!cached(spotPath(id))) setState({ status: 'loading', spot: null });
     api(spotPath(id), { signal: ctrl.signal })
       .then((d) => setState({ status: 'ready', spot: d.spot }))
@@ -99,6 +105,30 @@ export default function SpotDetails() {
     } catch (err) {
       setState((s) => ({ ...s, spot: { ...s.spot, saved: was } }));
       patchRememberedSpot(spot.id, { saved: was });
+      toast(err.message);
+    }
+  };
+
+  /** A fix went through: show the spot the server sent back, with "Updated by you just now" when it applied. */
+  const fixed = (field) => (d, message) => {
+    setFixing(null);
+    if (d?.edit?.status === 'applied' && d.spot) {
+      setState((s) => ({ ...s, spot: { ...s.spot, ...d.spot, photo: d.spot.photos?.[0] || s.spot.photo, open: undefined, updated: { field, at: new Date().toISOString(), by: { username: user.username } } } }));
+      clearApiCache();
+    }
+    toast(message);
+  };
+
+  const removeSpot = async () => {
+    setDeleting(true);
+    try {
+      const d = await api(`/spots/${spot.id}`, { method: 'DELETE' });
+      clearApiCache();
+      toast(d.hidden ? `${spot.name} is hidden. Other students’ reviews of it are kept.` : `${spot.name} is deleted.`);
+      navigate(discoverHref(), { replace: true });
+    } catch (err) {
+      setDeleting(false);
+      setConfirmDelete(false);
       toast(err.message);
     }
   };
@@ -143,61 +173,20 @@ export default function SpotDetails() {
     );
   }
 
-  const photos = spot.photos?.length ? spot.photos : spot.photo ? [spot.photo] : [];
-  const main = photos[shown] || null;
-  const features = FEATURE_ORDER.filter((f) => spot.features?.includes(f));
-  const place = placeLine(spot, units);
-  const ratio = main?.width && main?.height ? main.height / main.width : 0.6;
+  const structured = hasHours(spot.hours);
+  const wantsReview = params.get('review') === '1';
+  const myReview = spot.reviews?.find((r) => r.user?.username === user.username) || null;
 
   return (
     <AppShell>
       <article className="container container--narrow sd">
         {back}
 
-        <figure className="sd__figure">
-          <div className="sd__photo" style={{ '--r': Math.min(Math.max(ratio, 0.4), 1.5) }}>
-            <SpotPhoto photo={main} category={spot.category} ratio={main ? Math.min(Math.max(ratio, 0.4), 1.5) : 0.5} credit={false} eager />
-          </div>
-          {main && (
-            <figcaption className="sd__credit">
-              {main.isPlaceholder && <span className="sd__similar">Photo of a similar place, not this exact spot.</span>}
-              <span>
-                {main.credit ? `Photo: ${creditName(main.credit)}` : 'Photo'}
-                {main.license ? ` · ${main.license}` : ''}
-                {main.sourceUrl && (
-                  <>
-                    {' · '}
-                    <a href={main.sourceUrl} target="_blank" rel="noreferrer noopener">Source</a>
-                  </>
-                )}
-              </span>
-            </figcaption>
-          )}
-          {photos.length > 1 && (
-            <ul className="sd__strip" aria-label="More photos">
-              {photos.map((p, i) => (
-                <li key={p.url}>
-                  <button type="button" className="sd__thumb" aria-current={i === shown || undefined} aria-label={`Show photo ${i + 1} of ${photos.length}`} onClick={() => setShown(i)}>
-                    <SpotPhoto photo={p} category={spot.category} ratio={0.75} credit={false} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </figure>
+        {spot.status === 'hidden' && (
+          <p className="sd-hidden" role="status">Only you can see this spot. It’s hidden from everyone else because you deleted it after other students reviewed it, or a moderator is checking it.</p>
+        )}
 
-        <header className="sd__head">
-          <h1 className="display-28 break-anywhere">{spot.name}</h1>
-          <p className="sd__meta">
-            <RatingLine spot={spot} />
-            {place && <span>{place}</span>}
-          </p>
-          <p className="sd__hours">
-            <span className={`dstatus ${spot.open?.status === 'open' ? 'is-open' : 'is-closed'}`}>{spot.open?.label || 'Hours not listed'}</span>
-            {spot.hours && spot.open?.status !== 'unknown' && <span className="secondary"> · {spot.hours}</span>}
-            {spot.hours && spot.open?.status === 'unknown' && <span className="secondary"> · Listed as “{spot.hours}”</span>}
-          </p>
-        </header>
+        <SpotDetailsView spot={spot} units={units} onAddHours={() => setFixing('hours')} />
 
         <div className="row wrap sd__actions">
           <button type="button" className={`btn ${spot.saved ? 'btn--secondary' : 'btn--primary'}`} onClick={toggleSave}>
@@ -208,60 +197,125 @@ export default function SpotDetails() {
             <MapPin aria-hidden="true" />
             Show on map
           </Link>
+          {spot.isMine ? (
+            <Link to={`/spots/${spot.id}/edit`} className="btn btn--secondary">
+              <Pencil aria-hidden="true" />
+              Edit spot
+            </Link>
+          ) : null}
+          <SuggestFixMenu hasHours={structured} onPick={setFixing} />
+          {spot.isMine && (
+            <button type="button" className="btn btn--ghost sd__delete" onClick={() => setConfirmDelete(true)}>
+              <Trash2 aria-hidden="true" />
+              Delete
+            </button>
+          )}
         </div>
 
-        <dl className="sd__facts">
-          {features.length > 0 && (
-            <div>
-              <dt>Good for</dt>
-              <dd>
-                <ul className="dtags">
-                  {features.map((f) => <li key={f} className="dtag">{FEATURE_LABELS[f]}</li>)}
-                </ul>
-              </dd>
-            </div>
-          )}
-          {spot.address && (
-            <div>
-              <dt>Address</dt>
-              <dd className="break-anywhere">{spot.address}</dd>
-            </div>
-          )}
-          {spot.note && (
-            <div>
-              <dt>Note</dt>
-              <dd className="break-anywhere">{spot.note}</dd>
-            </div>
-          )}
-        </dl>
+        {spot.updated?.at && (
+          <p className="sd__updated">
+            Updated{spot.updated.by ? <> by <Link to={`/u/${spot.updated.by.username}`}>@{spot.updated.by.username}</Link></> : ''} {relativeDay(spot.updated.at)}
+          </p>
+        )}
 
-        <section className="sd__reviews" aria-labelledby="reviews-title">
-          <h2 id="reviews-title" className="display-20">
-            Reviews {spot.ratingCount > 0 && <span className="secondary sd__count">{spot.ratingCount}</span>}
-          </h2>
-          {spot.reviews?.length ? (
-            <ul className="sd__review-list">
-              {spot.reviews.map((r) => (
-                <li key={r.id} className="review">
-                  <Avatar person={r.user || { avatar: { color: 'slate', initials: '?' } }} size={32} />
-                  <div className="stack-1 sd__review-body">
-                    <p className="row wrap sd__review-head">
-                      {r.user ? <Link to={`/u/${r.user.username}`} className="medium sd__reviewer">{r.user.name}</Link> : <span className="medium">Anonymous student</span>}
-                      <span className="stars" role="img" aria-label={`${r.rating} out of 5 stars`}>
-                        {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= r.rating ? '' : 'is-empty'} aria-hidden="true" />)}
-                      </span>
-                      <time className="label-12 secondary" dateTime={r.at}>{formatDate(r.at, appearance)}</time>
-                    </p>
-                    {r.text && <p className="body-14 break-anywhere">{r.text}</p>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="body-14 secondary">No reviews yet.</p>
-          )}
+        <section className="sd__reviews" id="reviews" aria-labelledby="reviews-title">
+          <div className="sd-section-head">
+            <h2 id="reviews-title" className="display-20">
+              Reviews {spot.ratingCount > 0 && <span className="secondary sd__count">{spot.ratingCount}</span>}
+            </h2>
+          </div>
+          <ReviewComposer
+            key={`${spot.id}:${myReview?.id || 'new'}`}
+            spot={spot}
+            mine={myReview}
+            startOpen={wantsReview}
+            onDone={() => {
+              if (wantsReview) { params.delete('review'); setParams(params, { replace: true }); }
+              clearApiCache();
+              setAttempt((n) => n + 1);
+            }}
+          />
+          <ReviewList reviews={spot.reviews} appearance={appearance} empty="No reviews yet. Be the first to say what it’s like." />
         </section>
+
+        <SpotDiscussions spot={spot} />
+        <SpotComments spot={spot} />
+
+        {fixing === 'hours' && <HoursSuggest spot={spot} onClose={() => setFixing(null)} onSaved={(next) => fixed('hours')({ edit: { status: 'applied' }, spot: next }, 'Thanks. The hours are updated.')} />}
+        {fixing === 'features' && <FeaturesFixDialog spot={spot} onClose={() => setFixing(null)} onSent={fixed('features')} />}
+        {fixing === 'photos' && <PhotosAddDialog spot={spot} onClose={() => setFixing(null)} onSent={fixed('photos')} />}
+        {fixing === 'closed' && <ClosedDialog spot={spot} onClose={() => setFixing(null)} onSent={fixed('closed')} />}
+        {fixing === 'location' && <LocationFixDialog spot={spot} onClose={() => setFixing(null)} onSent={fixed('location')} />}
+        {confirmDelete && (
+          <ConfirmDialog
+            title={`Delete ${spot.name}?`}
+            confirmLabel="Delete spot"
+            danger
+            busy={deleting}
+            onConfirm={removeSpot}
+            onCancel={() => setConfirmDelete(false)}
+          >
+            <p>It comes off the map, Discover and search, along with your review.</p>
+            <p>If other students have reviewed it, it’s hidden instead of deleted, so their reviews aren’t lost. You’ll still be able to see it.</p>
+          </ConfirmDialog>
+        )}
       </article>
     </AppShell>
+  );
+}
+
+/**
+ * "Write a review" on Spot details (POST /api/spots/:id/reviews; one per student, sending again updates it).
+ * Opens by itself when the form's duplicate check sent the student here (?review=1).
+ */
+function ReviewComposer({ spot, mine, startOpen, onDone }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(startOpen);
+  const [rating, setRating] = useState(mine?.rating || 0);
+  const [text, setText] = useState(mine?.text || '');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const boxRef = useRef(null);
+  useEffect(() => {
+    if (startOpen) requestAnimationFrame(() => boxRef.current?.scrollIntoView({ block: 'center' }));
+  }, [startOpen]);
+
+  if (!open) {
+    return (
+      <div>
+        <button type="button" className="btn btn--secondary btn--sm" onClick={() => setOpen(true)}>{mine ? 'Edit your review' : 'Write a review'}</button>
+      </div>
+    );
+  }
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!rating) { setError('Pick 1 to 5 stars.'); return; }
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/spots/${spot.id}/reviews`, { method: 'POST', body: { rating, text: text.trim() } });
+      toast(mine ? 'Your review is updated.' : 'Thanks for the review.');
+      setOpen(false);
+      setBusy(false);
+      onDone();
+    } catch (err) {
+      setError(err.fields?.rating || err.fields?.text || err.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="sd-review-form" onSubmit={submit} noValidate ref={boxRef}>
+      <p className="label-14-strong" id="sd-rate-label">{mine ? 'Your review' : `Review ${spot.name}`}</p>
+      <StarPicker value={rating} onChange={(n) => { setRating(n); setError(''); }} labelledBy="sd-rate-label" invalid={!!error && !rating} />
+      <div className="field">
+        <label className="field__label" htmlFor="sd-review-text">Short review <span className="secondary">(optional)</span></label>
+        <textarea id="sd-review-text" className="textarea" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="How was it to study here?" />
+      </div>
+      {error && <p className="field__hint field__hint--error" role="alert">{error}</p>}
+      <div className="row wrap">
+        <button type="submit" className="btn btn--primary" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Posting…' : mine ? 'Update review' : 'Post review'}</button>
+        <button type="button" className="btn btn--ghost" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
+      </div>
+    </form>
   );
 }

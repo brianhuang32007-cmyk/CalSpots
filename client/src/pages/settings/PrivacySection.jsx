@@ -49,6 +49,17 @@ const SEARCH_HINT = {
   no_one: 'You don’t show up in search. Anyone with a link to your profile can still open it.',
 };
 
+const FOLLOW_OPTIONS = [
+  { value: 'everyone', label: 'Everyone' },
+  { value: 'friends', label: 'Friends only' },
+  { value: 'no_one', label: 'No one' },
+];
+const FOLLOW_HINT = {
+  everyone: 'Anyone can follow you and see your posts in their Home feed. People who already follow you stay.',
+  friends: 'Only your friends can follow you. People who already follow you stay.',
+  no_one: 'Nobody new can follow you. People who already follow you stay.',
+};
+
 function ToggleRow({ label, description, checked, onChange, id, disabled }) {
   return (
     <SettingRow label={label} description={description} labelId={id}>
@@ -156,6 +167,14 @@ export default function PrivacySection() {
         <SettingRow label="Show my friends list on my profile" labelId="lbl-showfriends" description={(p.showFriends ?? 'friends') === 'friends' ? 'Your friends can open the list from your profile.' : 'Nobody else sees who your friends are. Mutual friends still show.'}>
           <Segmented name="showfriends" labelledBy="lbl-showfriends" value={p.showFriends ?? 'friends'} options={[{ value: 'friends', label: 'Friends' }, { value: 'only_me', label: 'Only me' }]} onChange={(v) => save({ showFriends: v })} />
         </SettingRow>
+      </SettingGroup>
+
+      <SettingGroup title="Discussion">
+        <SettingRow label="Who can follow me" labelId="lbl-follow" description={FOLLOW_HINT[p.whoCanFollow ?? 'everyone']}>
+          <Segmented name="follow" labelledBy="lbl-follow" value={p.whoCanFollow ?? 'everyone'} options={FOLLOW_OPTIONS} onChange={(v) => save({ whoCanFollow: v })} />
+        </SettingRow>
+        <ToggleRow id="pd-tables" label="Show my Tables on my profile" description="Public and restricted Tables you’re in. Private Tables never show." checked={p.showTables ?? true} onChange={(v) => save({ showTables: v })} />
+        <ToggleRow id="pd-upvoted" label="Show my upvoted posts on my profile" description={(p.showUpvoted ?? false) ? 'Anyone who can see your profile can open your Upvoted tab.' : 'Only you see your Upvoted tab.'} checked={p.showUpvoted ?? false} onChange={(v) => save({ showUpvoted: v })} />
       </SettingGroup>
 
       <SettingGroup title="Activity">

@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import '../styles/live-location.css';
 import { useResolvedTheme } from '../lib/theme.js';
 import { prefersReducedMotion } from '../lib/prefs.js';
-import { CATEGORY_LABELS } from '../lib/spots.js';
+import { categoryLabel } from '../lib/spots.js';
 import { categoryIconSvg } from '../lib/categoryIcons.jsx';
 
 // OpenStreetMap's standard map tiles (full color; recolored for the Berkeley theme and dark map in app.css).
@@ -21,6 +21,12 @@ const pinIcon = (category, selected) =>
     html: `<span class="pin pin--icon${selected ? ' is-selected' : ''}">${categoryIconSvg(category)}</span>`,
     iconSize: null,
   });
+
+// Upcoming study sessions of public groups (sessionPins prop): a small label flag above the spot's pin.
+const CALENDAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>';
+const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const sessionIcon = (label) =>
+  L.divIcon({ className: 'pin-icon', html: `<span class="pin--session">${CALENDAR_SVG}<span>${escapeHtml(label)}</span></span>`, iconSize: null });
 
 const youIcon = L.divIcon({ className: 'pin-icon', html: '<span class="location-dot"></span>', iconSize: null });
 // Live location: a blue dot with a soft pulse, like a phone's maps app.
@@ -114,8 +120,10 @@ function Controls({ onLocate, locating }) {
  * Campus map of study spots; each pin shows what kind of place it is.
  * scrollZoom=false keeps the mouse wheel for page scrolling and zooms only on trackpad pinch.
  * interactive=false renders a still preview.
+ * sessionPins (optional): [{ id, lat, lng, label, title, popup }] extra markers for upcoming public
+ * study sessions (see components/chat/study/mapSessions.jsx); they never change the spot pins.
  */
-export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, livePos = null, flyTarget = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER, zoom = 17, scrollZoom = true, mapStyle = 'standard', onMoveEnd }) {
+export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, livePos = null, flyTarget = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER, zoom = 17, scrollZoom = true, mapStyle = 'standard', onMoveEnd, sessionPins = null }) {
   const theme = useResolvedTheme();
   const still = prefersReducedMotion();
   // Map style: "dark" always dark; "standard" follows the page theme (light, or navy for Berkeley);
@@ -134,6 +142,8 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
     () => Object.fromEntries(spots.map((s) => [s.id, pinIcon(s.category, s.id === selectedId)])),
     [spots, selectedId]
   );
+
+  const sessionIcons = useMemo(() => Object.fromEntries((sessionPins || []).map((p) => [p.id, sessionIcon(p.label)])), [sessionPins]);
 
   return (
     <MapContainer
@@ -167,12 +177,19 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
         <Circle center={[livePos.lat, livePos.lng]} radius={livePos.accuracy} pathOptions={{ className: 'live-accuracy', interactive: false }} />
       )}
       {livePos && <Marker position={[livePos.lat, livePos.lng]} icon={liveIcon} interactive={false} keyboard={false} zIndexOffset={2000} />}
+      {interactive && sessionPins?.map((p) => (
+        <Marker key={p.id} position={[p.lat, p.lng]} icon={sessionIcons[p.id]} title={p.title} alt={p.title} zIndexOffset={500}>
+          <Popup closeButton={false} offset={[0, -44]} autoPanPadding={[24, 24]} className="cs-popup" autoPan={!still}>
+            {p.popup}
+          </Popup>
+        </Marker>
+      ))}
       {spots.map((s) => (
         <Marker
           key={s.id}
           position={[s.lat, s.lng]}
           icon={icons[s.id]}
-          title={`${s.name} (${CATEGORY_LABELS[s.category] || 'Study spot'})`}
+          title={`${s.name} (${categoryLabel(s.category, s.categoryOther)})`}
           alt={s.name}
           interactive={interactive}
           keyboard={interactive}

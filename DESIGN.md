@@ -99,7 +99,7 @@ Button (primary coral pill, secondary white with border; default, hover, focus r
 - Settings that point at features not built yet (check-ins, feed, crowd alerts, accessibility data, structured hours) say so in their description instead of pretending to work.
 
 ### Spot categories
-Seven kinds of spot, each with one Lucide icon (shared by map pins and the landing legend, `client/src/lib/categoryIcons.jsx`): Library (book-open), Café (coffee), Tea & boba (cup-soda), Study lounge (armchair), Outdoor (tree-deciduous), Student center (building-complex), Coworking (laptop).
+Thirteen kinds of spot from the shared list (`shared/taxonomy.js`, used by client and server), each with one Lucide icon (shared by map pins and the landing legend, `client/src/lib/categoryIcons.jsx`): Library (book-open), Cafe (coffee), Boba shop (cup-soda), Lounge (armchair), Cafeteria (utensils), Office space (laptop), Study room (door-open), Residence hall (bed-double), Lab (flask-conical), Classroom (presentation), Courtyard (fence), Outdoor (tree-deciduous), Other (map-pin; the student says what kind of place). Features: Wi-Fi, Outlets, Food allowed, Silent, Talking allowed, Individual desks, Couches, Natural light, Scenic view, Cal ID required (Silent and Talking allowed never together). Open now, Closes soon, Open late and Open 24 hours are computed from structured hours and shown as tags, never tagged by hand; a spot without hours says "Hours not listed".
 
 ### Icons
 Lucide, 1.5–2px stroke, 14–18px. Used in nav, map controls and a few actions, never next to every label.

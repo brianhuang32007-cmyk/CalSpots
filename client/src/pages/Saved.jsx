@@ -4,7 +4,7 @@ import AppShell from '../components/AppShell.jsx';
 import SpotRow from '../components/SpotRow.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '../components/States.jsx';
 import { api, cached } from '../lib/api.js';
-import { CATEGORY_LABELS } from '../lib/spots.js';
+import { categoryLabel, spotOpenState } from '../lib/spots.js';
 
 /** Spots the student saved from the map. Collections (named lists) come later. */
 export default function Saved() {
@@ -42,7 +42,7 @@ export default function Saved() {
           <ul className="spot-list">
             {state.spots.map((s) => (
               <li key={s.id}>
-                <SpotRow spot={s} meta={[CATEGORY_LABELS[s.category], s.hours].filter(Boolean).join(' · ')} onClick={() => navigate(`/map?spot=${s.id}`)} />
+                <SpotRow spot={s} meta={[categoryLabel(s.category, s.categoryOther), spotOpenState(s).label].filter(Boolean).join(' · ')} onClick={() => navigate(`/map?spot=${s.id}`)} />
               </li>
             ))}
           </ul>

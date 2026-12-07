@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, BookmarkCheck, EyeOff, Star } from 'lucide-react';
 import SpotPhoto from './SpotPhoto.jsx';
-import { CATEGORY_LABELS, FEATURE_LABELS } from '../../lib/spots.js';
+import { FEATURE_LABELS, categoryLabel, hoursTags, spotOpenState } from '../../lib/spots.js';
 import { formatDistance } from '../../lib/format.js';
 
 const LONG_PRESS_MS = 500;
-const TAG_ORDER = ['quiet', 'outlets', 'group', 'late', 'wifi'];
+// Features worth a tag on a small card, most telling first.
+const TAG_ORDER = ['silent', 'talking', 'outlets', 'wifi', 'food', 'desks', 'couches', 'natural_light', 'view', 'cal_id'];
 
 export function RatingLine({ spot, className = '' }) {
   if (!spot.ratingCount) {
@@ -22,7 +23,7 @@ export function RatingLine({ spot, className = '' }) {
 }
 
 export const placeLine = (spot, units) =>
-  [CATEGORY_LABELS[spot.category], spot.distanceMi != null ? formatDistance(spot.distanceMi, units) : null].filter(Boolean).join(' · ');
+  [categoryLabel(spot.category, spot.categoryOther), spot.distanceMi != null ? formatDistance(spot.distanceMi, units) : null].filter(Boolean).join(' · ');
 
 export const topTags = (features, n = 3) => TAG_ORDER.filter((f) => features?.includes(f)).slice(0, n);
 
@@ -99,9 +100,12 @@ export default function SpotCard({ card, units, hidden, onSave, onHide, onUndoHi
     },
   };
 
-  const tags = topTags(spot.features);
+  // Hours tags (Closes soon, Open late, Open 24 hours) are computed from the hours; then the spot's features.
+  const state = spotOpenState(spot);
+  const timeTags = hoursTags(state);
+  const tags = topTags(spot.features, Math.max(0, 3 - timeTags.length));
   const place = placeLine(spot, units);
-  const openClass = spot.open?.status === 'open' ? 'is-open' : 'is-closed';
+  const openClass = state.status === 'open' ? 'is-open' : 'is-closed';
 
   return (
     <div ref={rootRef} className={`dcard ${revealed ? 'is-revealed' : ''} ${spot.saved ? 'is-saved' : ''}`} {...pointerHandlers}>
@@ -117,9 +121,10 @@ export default function SpotCard({ card, units, hidden, onSave, onHide, onUndoHi
           <RatingLine spot={spot} />
           {place && <span className="dcard__place">{place}</span>}
         </p>
-        {spot.open?.status && spot.open.status !== 'unknown' && <p className={`dstatus ${openClass}`}>{spot.open.label}</p>}
-        {tags.length > 0 && (
-          <ul className="dtags" aria-label="Features">
+        <p className={`dstatus ${openClass}`}>{state.label}</p>
+        {tags.length + timeTags.length > 0 && (
+          <ul className="dtags" aria-label="Hours and features">
+            {timeTags.map((t) => <li key={t.key} className="dtag">{t.label}</li>)}
             {tags.map((f) => <li key={f} className="dtag">{FEATURE_LABELS[f]}</li>)}
           </ul>
         )}

@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { Spot, ACTIVE } from '../models/Spot.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { isTest } from '../config.js';
-import { reverseGeocode } from '../lib/geocode.js';
+import { reverseGeocode, searchPlaces } from '../lib/geocode.js';
 import mongoose from 'mongoose';
 import { Review, SavedSpot } from '../models/Activity.js';
 import { HiddenSpot } from '../models/Discover.js';
@@ -34,6 +34,17 @@ spotsRouter.get('/address', requireAuth, lookupLimit, async (req, res) => {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return res.status(400).json({ error: 'Send lat and lng.' });
   if (!inArea(lat, lng)) return res.json({ address: '', inArea: false });
   res.json({ address: await reverseGeocode(lat, lng), inArea: true });
+});
+
+// Spot form (P-Spot UI): address search with autocomplete. The client waits ~400 ms after the last keystroke; the
+// lookup itself follows Nominatim's rules in lib/geocode.js (our User-Agent, 1 request a second, cached). Only
+// places inside the Berkeley box come back. → { results: [{ name, address, lat, lng }] }
+const searchLimit = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false, skip: () => isTest, message: { error: 'Too many searches. Wait a minute.' } });
+spotsRouter.get('/geocode', requireAuth, searchLimit, async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 120);
+  if (q.length < 3) return res.json({ results: [] });
+  const results = await searchPlaces(q, AREA);
+  res.json({ results: results.filter((r) => inArea(r.lat, r.lng)) });
 });
 
 // Posting, editing, deleting and suggesting fixes (Posting Phase B): GET /nearby, POST /, PATCH /:id, DELETE /:id,

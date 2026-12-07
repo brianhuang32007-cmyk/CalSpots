@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, MoreHorizontal, PenLine } from 'lucide-react';
 import { api, cached } from '../lib/api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -8,7 +8,10 @@ import AppShell from '../components/AppShell.jsx';
 import Avatar from '../components/Avatar.jsx';
 import Logo from '../components/Logo.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
-import ProfileTabs from '../components/ProfileTabs.jsx';
+import ProfileActivity from '../components/discuss/profile/ProfileActivity.jsx';
+import FollowButton from '../components/discuss/profile/FollowButton.jsx';
+import FollowList from '../components/discuss/profile/FollowList.jsx';
+import ReportDialog from '../components/posts/ReportDialog.jsx';
 import FriendButton from '../components/friends/FriendButton.jsx';
 import Menu from '../components/friends/Menu.jsx';
 import PersonRow, { PersonSkeleton } from '../components/friends/PersonRow.jsx';
@@ -16,7 +19,9 @@ import { friendsApi, firstName } from '../components/friends/friendsApi.js';
 import Modal, { ConfirmDialog } from '../components/Modal.jsx';
 import { EmptyState, ErrorState } from '../components/States.jsx';
 import { MessageForm } from './settings/HelpSection.jsx';
+import { groupsApi } from '../components/groups/groupsApi.js';
 import '../styles/profile.css';
+import '../styles/discuss-tables.css';
 
 const plural = (n, one, many = `${one}s`) => `${Number(n).toLocaleString()} ${n === 1 ? one : many}`;
 
@@ -52,6 +57,7 @@ export default function PublicProfile() {
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [people, setPeople] = useState(null); // 'mutual' | 'friends' | null
+  const [follows, setFollows] = useState(null); // 'followers' | 'following' | null
 
   // Each load and each local change (joining a group, a new relationship) bumps `version`. A load only
   // lands if nothing newer happened since it started, so a slow refresh can't undo a change made meanwhile.
@@ -71,6 +77,7 @@ export default function PublicProfile() {
     const ctrl = new AbortController();
     load(false, ctrl.signal);
     setPeople(null);
+    setFollows(null);
     return () => ctrl.abort();
   }, [load]);
 
@@ -110,18 +117,71 @@ export default function PublicProfile() {
 
   const signedInOther = user && profile && !profile.isSelf;
   const relStatus = profile?.relationship?.status;
+  // Message: friends, or anyone whose privacy lets everyone message them (profile.canMessage when the API sends it).
+  const navigate = useNavigate();
+  const [messaging, setMessaging] = useState(false);
+  const canMessage = !!signedInOther && !profile.viewerBlocked && relStatus !== 'blocked' && (profile.canMessage ?? relStatus === 'friends');
+  const openDm = async () => {
+    setMessaging(true);
+    try {
+      const d = await groupsApi.dm(profile.username);
+      navigate(`/groups/${d.group.id}`);
+    } catch (err) {
+      toast(err.message);
+      setMessaging(false);
+    }
+  };
+  // Follow is optimistic: the count moves at once, the server's counts settle it, a failure puts it back.
+  const onFollow = (r) => setProfile((p) => {
+    const delta = r.optimistic ? (r.isFollowing ? 1 : -1) : 0;
+    return {
+      ...p,
+      isFollowing: r.isFollowing,
+      followerCount: r.followerCount ?? Math.max(0, (p.followerCount || 0) + (r.isFollowing !== p.isFollowing ? delta : 0)),
+    };
+  });
+  const shareProfile = async () => {
+    const url = `${window.location.origin}/u/${profile.username}`;
+    try {
+      if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: `@${profile.username} on CalSpots`, url }); return; }
+      await navigator.clipboard.writeText(url);
+      toast('Profile link copied');
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast('Couldn’t copy the link. Copy it from the address bar.');
+    }
+  };
   // FriendButton already offers Block (when friends) and Unblock (when blocked); the "more" menu covers the rest.
   const moreItems = signedInOther ? [
+    { label: 'Share profile', onSelect: shareProfile },
     { label: 'Report', onSelect: () => setReporting(true) },
     profile.viewerBlocked && relStatus !== 'blocked' && { label: 'Unblock', onSelect: toggleBlock },
     !profile.viewerBlocked && relStatus !== 'friends' && relStatus !== 'blocked' && { label: 'Block', danger: true, onSelect: () => setConfirmBlock(true) },
   ] : [];
   const actions = profile && (
     profile.isSelf ? (
-      <Link to="/settings/profile" className="btn btn--secondary"><PenLine aria-hidden="true" /> Edit profile</Link>
+      <>
+        <Link to="/settings/profile" className="btn btn--secondary"><PenLine aria-hidden="true" /> Edit profile</Link>
+        <Menu
+          label="More options for your profile"
+          items={[{ label: 'Share profile', onSelect: shareProfile }]}
+          trigger={(props) => (
+            <button {...props} className="icon-btn pp__more" aria-label="More options for your profile">
+              <MoreHorizontal aria-hidden="true" />
+            </button>
+          )}
+        />
+      </>
     ) : signedInOther ? (
       <>
         {(!profile.viewerBlocked || relStatus === 'blocked') && <FriendButton person={personOf(profile)} onChange={onRelationship} size="md" />}
+        {!profile.viewerBlocked && relStatus !== 'blocked' && (
+          <FollowButton username={profile.username} name={profile.displayName || profile.name} isFollowing={!!profile.isFollowing} canFollow={!!profile.canFollow} onChange={onFollow} />
+        )}
+        {canMessage && (
+          <button type="button" className="btn btn--secondary pp__message" onClick={openDm} disabled={messaging} aria-busy={messaging || undefined}>
+            {messaging ? 'Opening…' : 'Message'}
+          </button>
+        )}
         <Menu
           label={`More options for @${profile.username}`}
           items={moreItems}
@@ -150,13 +210,14 @@ export default function PublicProfile() {
             {profile.viewerBlocked && (
               <p className="pp__notice body-14">You blocked @{profile.username}. You don’t see each other’s reviews, and they can’t open your profile.</p>
             )}
+            <FollowCounts profile={profile} onOpen={setFollows} />
             <PeopleLinks profile={profile} onOpen={setPeople} />
           </ProfileCard>
           <StudyingNow profile={profile} />
           {Array.isArray(profile.groups) && (
             <ProfileGroups profile={profile} canJoin={!!signedInOther} onGroups={(groups) => setProfile((p) => ({ ...p, groups }))} />
           )}
-          <ProfileTabs username={profile.username} isSelf={profile.isSelf} tabs={profile.tabs} appearance={user?.settings?.appearance} />
+          <ProfileActivity profile={profile} />
         </div>
       )}
       {people && profile && (
@@ -173,8 +234,30 @@ export default function PublicProfile() {
           <p>They won’t be able to see your profile or reviews, and you won’t see theirs. If you’re friends, that ends too. They aren’t told.</p>
         </ConfirmDialog>
       )}
-      {reporting && <MessageForm kind="report" subject={`@${profile.username}`} onClose={() => setReporting(false)} />}
+      {follows && profile && (
+        <FollowList username={profile.username} kind={follows} isSelf={profile.isSelf} count={follows === 'followers' ? profile.followerCount : profile.followingCount}
+          onClose={() => setFollows(null)} onMyFollowing={(r) => { if (profile.isSelf && r.followingCount != null) setProfile((p) => ({ ...p, followingCount: r.followingCount })); }} />
+      )}
+      {reporting && (profile.id
+        ? <ReportDialog targetType="user" targetId={profile.id} onClose={() => setReporting(false)} />
+        : <MessageForm kind="report" subject={`@${profile.username}`} onClose={() => setReporting(false)} />)}
     </Frame>
+  );
+}
+
+/** "41 followers · 18 following", each opening its list. Hidden on private / limited profiles (no counts sent). */
+function FollowCounts({ profile, onOpen }) {
+  if (profile.followerCount == null && profile.followingCount == null) return null;
+  const n = (v) => Number(v || 0).toLocaleString('en-US');
+  return (
+    <div className="pp__people pp__follows">
+      <button type="button" className="pp__mutual" onClick={() => onOpen('followers')}>
+        <span className="pp__mutual-text"><strong className="medium tabular">{n(profile.followerCount)}</strong> {profile.followerCount === 1 ? 'follower' : 'followers'}</span>
+      </button>
+      <button type="button" className="pp__mutual" onClick={() => onOpen('following')}>
+        <span className="pp__mutual-text"><strong className="medium tabular">{n(profile.followingCount)}</strong> following</span>
+      </button>
+    </div>
   );
 }
 

@@ -7,7 +7,19 @@ import { isTest } from '../config.js';
  */
 const cache = new Map(); // "lat,lng" rounded to ~11 m -> address
 const MAX_CACHE = 2000;
-let lastCall = 0;
+const USER_AGENT = 'CalSpots/1.0 (study spot finder for UC Berkeley students)';
+// One request a second across reverse lookups and searches: each call books the next free one-second slot,
+// so calls that arrive together queue up instead of firing at once.
+let nextSlot = 0;
+function bookSlot() {
+  const at = Math.max(Date.now(), nextSlot);
+  nextSlot = at + 1000;
+  return at - Date.now();
+}
+const remember = (map, key, value) => {
+  if (map.size >= MAX_CACHE) map.delete(map.keys().next().value);
+  map.set(key, value);
+};
 
 export function formatAddress(a = {}) {
   const street = [a.house_number, a.road].filter(Boolean).join(' ');
@@ -22,24 +34,70 @@ export async function reverseGeocode(lat, lng, { fetchImpl = fetch } = {}) {
   if (cache.has(key)) return cache.get(key);
   if (isTest && fetchImpl === fetch) return '';
 
-  const wait = lastCall + 1000 - Date.now();
+  const wait = bookSlot();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  lastCall = Date.now();
 
   const url = new URL('https://nominatim.openstreetmap.org/reverse');
   url.search = new URLSearchParams({ lat: String(lat), lon: String(lng), format: 'jsonv2', zoom: '18', addressdetails: '1' }).toString();
   try {
     const res = await fetchImpl(url, {
-      headers: { 'User-Agent': 'CalSpots/1.0 (study spot finder for UC Berkeley students)', 'Accept-Language': 'en' },
+      headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en' },
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return '';
     const data = await res.json();
     const address = formatAddress(data.address);
-    if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
-    cache.set(key, address);
+    remember(cache, key, address);
     return address;
   } catch {
     return '';
+  }
+}
+
+/*
+ * Address search for the spot form (GET /api/spots/geocode?q=): places and street addresses in the Berkeley box,
+ * from Nominatim's /search with the same rules as above (our User-Agent, one request a second shared with reverse
+ * lookups, results cached). Only the typed text is sent. Returns [{ name, address, lat, lng }] (at most 5), or []
+ * when nothing matches, the service is slow, or the queue is already long (the client just tries again as the
+ * student keeps typing).
+ */
+const searches = new Map(); // normalized query -> results
+const MAX_QUEUE_MS = 2500;
+
+export async function searchPlaces(query, box, { fetchImpl = fetch } = {}) {
+  const q = String(query || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (q.length < 3) return [];
+  const key = q.toLowerCase();
+  if (searches.has(key)) return searches.get(key);
+  if (isTest && fetchImpl === fetch) return [];
+  if (nextSlot - Date.now() > MAX_QUEUE_MS) return [];
+
+  const wait = bookSlot();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+
+  const url = new URL('https://nominatim.openstreetmap.org/search');
+  url.search = new URLSearchParams({
+    q, format: 'jsonv2', addressdetails: '1', limit: '5', countrycodes: 'us', bounded: '1',
+    viewbox: `${box.west},${box.north},${box.east},${box.south}`,
+  }).toString();
+  try {
+    const res = await fetchImpl(url, { headers: { 'User-Agent': USER_AGENT, 'Accept-Language': 'en' }, signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return [];
+    const rows = await res.json();
+    const seen = new Set();
+    const results = (Array.isArray(rows) ? rows : [])
+      .map((r) => {
+        const name = String(r.name || '').slice(0, 80);
+        const street = formatAddress(r.address) || String(r.display_name || '').split(',').slice(0, 3).join(',').trim();
+        // "Moffitt Library, University Drive, Berkeley": the place's own name first when the address leaves it out.
+        const address = (name && !street.toLowerCase().includes(name.toLowerCase()) ? `${name}, ${street}` : street).slice(0, 160);
+        return { name, address, lat: Number(r.lat), lng: Number(r.lon) };
+      })
+      .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng))
+      .filter((r) => { const k = `${r.name}|${r.address}`; if (seen.has(k)) return false; seen.add(k); return true; });
+    remember(searches, key, results);
+    return results;
+  } catch {
+    return [];
   }
 }

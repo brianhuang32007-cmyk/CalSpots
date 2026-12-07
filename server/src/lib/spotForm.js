@@ -98,7 +98,9 @@ export const newSpotSchema = z
 /** PATCH: any of the form's fields except the location (lat, lng, address). */
 export const LOCATION_KEYS = ['lat', 'lng', 'location', 'address'];
 export const editSpotSchema = z
-  .object(Object.fromEntries(Object.entries(spotFields).map(([k, s]) => [k, s.optional()])))
+  // Defaults are dropped here (P-Spot UI fix): with them, PATCH { name } also sent features [], hours null,
+  // building '' and photos [] ("Keep at least one photo"), so any partial edit failed or wiped fields.
+  .object(Object.fromEntries(Object.entries(spotFields).map(([k, s]) => [k, (s.def?.type === 'default' ? s.removeDefault() : s).optional()])))
   .strict()
   .superRefine((v, ctx) => {
     refineSpot(v, ctx);

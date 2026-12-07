@@ -1,0 +1,471 @@
+/* Study features in the group chat (client/src/components/chat/study/**) and the public session pins on
+   the Map page. Tokens only, so Light and Berkeley both work. Radius: 8 (small controls, rows, maps
+   inside cards), 14 (cards), pill (buttons, chips, RSVP). */
+
+/* ---------------------------------------------------------------- Modals */
+.study-modal--picker .modal { height: min(720px, calc(100dvh - 32px)); }
+.study-back { margin-right: auto; padding-left: var(--space-2); }
+.study-form { display: grid; gap: var(--space-5); }
+
+/* ---------------------------------------------------------------- Spot picker */
+.study-picker { display: grid; gap: var(--space-2); min-width: 0; }
+/* Search, tabs and chips stay put while the list scrolls inside the modal body. */
+.study-picker__controls {
+  position: sticky;
+  top: calc(var(--space-6) * -1);
+  z-index: 1;
+  display: grid;
+  gap: var(--space-3);
+  margin-top: calc(var(--space-6) * -1);
+  padding: var(--space-6) 0 var(--space-3);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  min-width: 0;
+}
+.study-chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* room for focus rings, which overflow-x would otherwise clip */
+  margin: -4px;
+  padding: 4px;
+}
+.study-chips::-webkit-scrollbar { display: none; }
+.study-chips .pill { flex: none; }
+.study-picker__list { min-width: 0; transition: opacity var(--duration) var(--ease-out); }
+.study-picker__list.is-refreshing { opacity: 0.55; }
+.study-picker__note { margin: var(--space-2) 0 0; }
+.study-picker__post {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+.study-picker__post a { color: var(--color-accent-text); font-weight: var(--weight-medium); }
+
+.study-rows { display: grid; }
+.study-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-3) var(--space-2);
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease-out);
+}
+button.study-row:hover { background: var(--color-bg-subtle); }
+button.study-row:hover .study-row__name { text-decoration: underline; text-underline-offset: 3px; }
+button.study-row:focus-visible { border-radius: var(--radius-sm); box-shadow: inset 0 0 0 3px var(--color-focus-ring); outline: none; }
+.study-row[aria-pressed='true'] { background: var(--color-accent-tint); }
+.study-row--skeleton { cursor: default; }
+.study-row__thumb {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-bg-subtle);
+  flex: none;
+}
+.study-row__thumb .sphoto { width: 100%; height: 100%; border-radius: 0; }
+.study-row__thumb.skeleton { height: 56px; }
+.study-row__text { display: grid; gap: 2px; min-width: 0; }
+.study-row__name {
+  font-size: calc(15px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.study-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  color: var(--color-text-secondary);
+}
+.study-row__check { width: 18px; height: 18px; color: var(--color-accent-text); }
+.study-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.study-rating svg { width: 12px; height: 12px; color: var(--color-accent); fill: currentColor; }
+.study-open { font-size: calc(12px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.study-open.is-open { color: var(--color-success); }
+
+/* ---------------------------------------------------------------- Message cards */
+.study-card {
+  width: min(340px, 100%);
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow: hidden;
+  text-align: left;
+}
+/* Inside a chat bubble the bubble is the frame (border, radius, 4px inset), so the card drops its own. */
+.chat-bubble__card > .study-card { width: 100%; border: 0; border-radius: var(--radius-sm); }
+.study-card--gone { padding: var(--space-3) var(--space-4); }
+.study-card--gone p { margin: 0; }
+.study-card__media .sphoto { border-radius: 0; }
+.study-card__credit {
+  display: block;
+  padding: var(--space-1) var(--space-4) 0;
+  font-size: calc(11px * var(--text-scale, 1));
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+a.study-card__credit:hover { text-decoration: underline; }
+.study-card__body { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4) var(--space-4); min-width: 0; }
+.study-card__title {
+  margin: 0;
+  font-size: calc(16px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.study-card__title a { color: inherit; text-decoration: none; }
+.study-card__title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.study-card__sub { margin: 0; font-size: calc(14px * var(--text-scale, 1)); color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.study-card__sub a { color: var(--color-accent-text); }
+.study-card__features { margin: 0; font-size: calc(13px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.study-card__note {
+  margin: var(--space-1) 0 0;
+  font-size: calc(14px * var(--text-scale, 1));
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.study-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.study-card__actions .btn { flex: 0 1 auto; }
+@media (pointer: coarse) {
+  .study-poll__spot { display: inline-flex; align-items: center; min-height: var(--control-height); }
+  .study-card .btn--sm,
+  .study-chosen .btn--sm,
+  .study-poll__foot .btn--sm,
+  .study-live-banner .btn--sm { min-height: var(--control-height); }
+}
+.study-eyebrow {
+  margin: 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  color: var(--color-blue-text);
+}
+.study-eyebrow.is-cancelled { color: var(--color-danger-text); }
+
+/* Small still maps in location cards */
+.study-still-map {
+  position: relative;
+  height: 148px;
+  background: var(--color-bg-subtle);
+  border-bottom: 1px solid var(--color-border);
+}
+.study-still-map .leaflet-container { position: absolute; inset: 0; height: 100%; cursor: default; }
+.study-still-map .leaflet-control-attribution { font-size: 10px; }
+.pin.pin--icon.study-pin { width: 34px; height: 34px; background: var(--color-accent-strong); color: var(--color-on-accent); }
+.pin-icon > .study-ended-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #ffffff;
+  border-radius: var(--radius-pill);
+  background: var(--color-text-secondary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+/* Live location */
+.study-live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  color: var(--color-text-secondary);
+}
+.study-live-status.is-live { color: var(--color-success); }
+.study-live-dot {
+  position: relative;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: #1a73e8; /* the same "you are here" blue as the map's live dot */
+}
+.study-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: study-live-pulse 1.8s var(--ease-out) infinite;
+}
+@keyframes study-live-pulse {
+  from { transform: scale(1); opacity: 0.5; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+.study-live-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-subtle);
+}
+.study-live-banner__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.study-live-banner__group { font-weight: var(--weight-medium); }
+
+/* Location share choices */
+.study-choices { display: grid; margin: calc(var(--space-2) * -1) 0; }
+.study-choice {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-4) var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease-out);
+}
+.study-choice:last-child { border-bottom: 0; }
+.study-choice:hover { background: var(--color-bg-subtle); }
+.study-choice:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 3px var(--color-focus-ring); }
+.study-choice svg { width: 18px; height: 18px; margin-top: 2px; color: var(--color-accent-text); }
+.study-choice__text { display: grid; gap: 2px; min-width: 0; }
+.study-choice__title { font-size: calc(15px * var(--text-scale, 1)); font-weight: var(--weight-medium); }
+.study-choice__desc { font-size: calc(13px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.study-pin-picker__frame {
+  height: clamp(240px, 48dvh, 380px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.study-pin-picker__frame .leaflet-container { height: 100%; cursor: crosshair; }
+.study-modal .study-still-map { height: 200px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow: hidden; }
+
+/* ---------------------------------------------------------------- Session creator and card */
+.study-when { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.study-when .input { min-width: 0; }
+@media (max-width: 480px) {
+  .study-when { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .study-when > :first-child { grid-column: 1 / -1; }
+}
+.study-choose { justify-self: start; }
+.study-chosen {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+.study-chosen .study-row__thumb { width: 44px; height: 44px; }
+.study-chosen { grid-template-columns: 44px minmax(0, 1fr) auto auto; }
+.study-icon-btn { flex: none; }
+
+.study-session__when { font-family: var(--font-display); font-weight: 400; font-size: calc(18px * var(--text-scale, 1)); letter-spacing: -0.01em; }
+.study-session__when s { text-decoration-thickness: 1px; color: var(--color-text-secondary); }
+.study-session__spot {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.study-session__spot .study-row__thumb { width: 44px; height: 44px; }
+.study-session__spot:hover .study-row__name { text-decoration: underline; text-underline-offset: 3px; }
+.study-card--session.is-closed .study-session__spot { opacity: 0.7; }
+/* Equal widths when they fit; never narrower than the label, so a tight card wraps instead of cutting "Can’t go". */
+.study-rsvp { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-3); }
+.study-rsvp__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: fit-content;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease-out), border-color var(--duration) var(--ease-out), transform var(--duration) var(--ease-out);
+}
+.study-rsvp__btn > span:first-child { white-space: nowrap; }
+.study-rsvp__btn:hover { background: var(--color-bg-subtle); }
+.study-rsvp__btn:active { transform: scale(0.96); transition-duration: 60ms; }
+.study-rsvp__btn[aria-pressed='true'] { background: var(--color-accent-tint); border-color: var(--color-accent-line); }
+.study-rsvp__count { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+/* Narrow cards (phones): the labels need the room; counts stay in the line below and for screen readers. */
+@media (max-width: 400px) {
+  .study-rsvp__count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.study-going { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); min-width: 0; }
+.study-going p { margin: 0; min-width: 0; }
+.study-going__faces { display: inline-flex; flex: none; }
+.study-going__faces .av { box-shadow: 0 0 0 2px var(--color-surface); }
+.study-going__faces .av + .av { margin-left: -6px; }
+
+/* ---------------------------------------------------------------- Poll creator and card */
+.study-options { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.study-options legend { padding: 0; margin-bottom: 6px; }
+.study-option-edit { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.study-option-edit .input { flex: 1; min-width: 0; }
+.study-option-edit .study-chosen { flex: 1; }
+.study-add { justify-self: start; padding-left: var(--space-2); }
+
+.study-poll__q { font-size: calc(16px * var(--text-scale, 1)); }
+.study-poll__options { display: grid; gap: 6px; margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.study-poll__option { display: grid; gap: 2px; min-width: 0; }
+.study-poll__btn {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  isolation: isolate;
+}
+button.study-poll__btn { cursor: pointer; }
+button.study-poll__btn:hover { border-color: var(--color-text-secondary); }
+.study-poll__btn > * { position: relative; z-index: 1; }
+.study-poll__btn > .study-poll__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 0;
+  background: var(--color-bg-subtle);
+  transition: width 200ms var(--ease-out);
+}
+.is-mine .study-poll__btn { border-color: var(--color-accent-line); }
+.is-mine .study-poll__fill { background: var(--color-accent-tint); }
+.study-poll__mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+.study-poll__mark.is-box { border-radius: 4px; }
+.is-mine .study-poll__mark { border-color: var(--color-control); background: var(--color-control); color: #ffffff; }
+.study-poll__mark svg { width: 12px; height: 12px; stroke-width: 3; }
+.study-poll__text { font-size: calc(14px * var(--text-scale, 1)); line-height: 1.35; overflow-wrap: anywhere; }
+.is-leader .study-poll__text { font-weight: var(--weight-medium); }
+.study-poll__count { font-size: calc(13px * var(--text-scale, 1)); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
+.study-poll__spot {
+  justify-self: start;
+  margin-left: calc(18px + var(--space-3) + var(--space-2));
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--color-accent-text);
+}
+.study-poll__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); }
+.study-poll__foot p { margin: 0; }
+.study-card--poll.is-closed .study-poll__btn { border-color: var(--color-border); }
+
+/* ---------------------------------------------------------------- Map page: upcoming sessions of public groups */
+.pin-icon > .pin--session {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% calc(-100% - 18px); /* floats just above the spot's own pin instead of covering it */
+}
+.pin--session {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px 0 6px;
+  border: 2px solid var(--color-pin);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+}
+.pin--session svg { width: 13px; height: 13px; color: var(--color-pin); flex: none; }
+.pin-icon:focus-visible > .pin--session { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.study-map-popup {
+  display: grid;
+  gap: var(--space-3);
+  width: min(272px, calc(100vw - 72px));
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+.study-map-popup > .stack-1 { padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.study-map-popup > .stack-1:first-of-type { padding-top: 0; border-top: 0; }
+.study-map-popup p { margin: 0; overflow-wrap: anywhere; }
+.study-map-popup .btn { justify-self: start; margin-top: var(--space-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .study-live-dot::after { animation: none; }
+  .study-poll__btn > .study-poll__fill { transition: none; }
+}
+html[data-reduce-motion] .study-live-dot::after { animation: none; }

@@ -1,5 +1,13 @@
 import { useEffect } from 'react';
-import { FEATURE_LABELS } from '../../lib/spots.js';
+import { COMPUTED_LABELS, FEATURES, pickFeatures } from '../../lib/spots.js';
+import { migrateFilter } from '@shared/taxonomy.js';
+
+// Default map filters: Open now and Open late (from the hours), then every feature.
+const FILTER_OPTIONS = [
+  { value: 'open_now', label: COMPUTED_LABELS.open_now },
+  { value: 'open_late', label: COMPUTED_LABELS.open_late },
+  ...FEATURES.map((f) => ({ value: f.key, label: f.label })),
+];
 import { ChipSelect, SectionHeader, Segmented, SettingGroup, SettingRow, Toggle, useSettingsSave } from '../../components/settings/ui.jsx';
 
 const ZOOMS = [
@@ -31,12 +39,12 @@ export default function MapSection() {
           <Segmented name="units" labelledBy="lbl-units" value={m.units} options={[{ value: 'mi', label: 'Miles' }, { value: 'km', label: 'Kilometers' }]} onChange={(v) => save({ units: v })} />
         </SettingRow>
         <SettingRow label="Default filters" description="Turned on every time the map opens." labelId="lbl-filters" stack>
-          <ChipSelect labelledBy="lbl-filters" value={m.defaultFilters} options={Object.entries(FEATURE_LABELS).map(([value, label]) => ({ value, label }))} onChange={(v) => save({ defaultFilters: v })} />
+          <ChipSelect labelledBy="lbl-filters" value={[...new Set(m.defaultFilters.map(migrateFilter))]} options={FILTER_OPTIONS} onChange={(v) => save({ defaultFilters: pickFeatures([...new Set(m.defaultFilters.map(migrateFilter))], v) })} />
         </SettingRow>
       </SettingGroup>
 
       <SettingGroup title="Which spots to show">
-        <SettingRow label="Hide spots that are closed right now" description="Most spots don’t have machine-readable hours yet, so this hides nothing for now." labelId="lbl-closed">
+        <SettingRow label="Hide spots that are closed right now" description="Uses each spot’s listed hours. Spots without hours stay on the map." labelId="lbl-closed">
           <Toggle labelledBy="lbl-closed" checked={m.hideClosed} onChange={(v) => save({ hideClosed: v })} />
         </SettingRow>
         <SettingRow label="Sort spots by" htmlFor="sortby" description="Rating and most reviewed use student reviews as they come in.">

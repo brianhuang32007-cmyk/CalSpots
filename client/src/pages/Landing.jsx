@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Campanile from '../components/Campanile.jsx';
 import SpotMap from '../components/SpotMap.jsx';
-import { CATEGORY_LABELS, CATEGORY_ORDER, featureSentence, relativeDay, useSpots } from '../lib/spots.js';
+import { CATEGORY_LABELS, CATEGORY_ORDER, categoryLabel, featureSentence, relativeDay, spotOpenState, useSpots } from '../lib/spots.js';
 import { CategoryIcon } from '../lib/categoryIcons.jsx';
 
 const STEPS = [
@@ -76,10 +76,10 @@ export default function Landing() {
 
   const preview = (s) => (
     <div className="spot-preview">
-      <span className="label-12 secondary">{[CATEGORY_LABELS[s.category], s.hours].filter(Boolean).join(' · ')}</span>
+      <span className="label-12 secondary">{[categoryLabel(s.category, s.categoryOther), spotOpenState(s).label].filter(Boolean).join(' · ')}</span>
       <p className="display-20">{s.name}</p>
       {s.features.length > 0 && <span className="body-14 secondary">{featureSentence(s.features)}</span>}
-      {s.note && <span className="body-14 secondary">{s.note}</span>}
+      {(s.description || s.note) && <span className="body-14 secondary">{s.description || s.note}</span>}
       <Link to="/signup" className="btn btn--primary btn--sm">Sign up to see more</Link>
     </div>
   );
@@ -184,7 +184,7 @@ export default function Landing() {
               {recent.map((s) => (
                 <li key={s.id}>
                   <span className="body-14 medium truncate">{s.name}</span>
-                  <span className="label-12 secondary">{CATEGORY_LABELS[s.category]} · added {relativeDay(s.createdAt)}</span>
+                  <span className="label-12 secondary">{categoryLabel(s.category, s.categoryOther)} · added {relativeDay(s.createdAt)}</span>
                 </li>
               ))}
             </ul>

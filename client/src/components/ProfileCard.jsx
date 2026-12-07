@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import Avatar from './Avatar.jsx';
 import SpotPhoto, { PhotoCredit } from './discover/SpotPhoto.jsx';
-import { CATEGORY_LABELS, FEATURE_LABELS } from '../lib/spots.js';
+import { CATEGORY_LABELS, FEATURE_LABELS, categoryLabel } from '../lib/spots.js';
+import { migrateCategory, migrateFeatures } from '@shared/taxonomy.js';
 import { formatDate } from '../lib/format.js';
 import '../styles/profile.css';
 
@@ -12,7 +13,8 @@ export const NOISE_LABELS = { silent: 'Likes it silent', low: 'Likes low chatter
 // Same wording as the chips in Settings › Profile ('classroom' is an older category shown there as Classroom).
 // Joins "a · b · c" so a wrapped line ends with the dot instead of starting with it.
 const DOT = '\u00a0· ';
-const spotTypeLabel = (t) => (t === 'classroom' ? 'Classroom' : CATEGORY_LABELS[t]);
+// Study tags use the shared lists; old keys (tea, quiet…) still read right until the migration has run.
+const spotTypeLabel = (t) => CATEGORY_LABELS[migrateCategory(t)];
 
 /**
  * How a profile looks to other students. Takes the public-profile shape from GET /api/users/:username
@@ -52,7 +54,7 @@ export default function ProfileCard({ profile, appearance, actions, children, he
   const s = p.study;
   const favorite = p.favoriteSpot ?? s?.favoriteSpot ?? null;
   const spotTypes = (s?.spotTypes || []).map(spotTypeLabel).filter(Boolean);
-  const lookFor = (s?.lookFor || []).map((f) => FEATURE_LABELS[f]).filter(Boolean);
+  const lookFor = migrateFeatures(s?.lookFor || []).map((f) => FEATURE_LABELS[f]).filter(Boolean);
   const habits = s
     ? [s.times?.length ? s.times.map((t, i) => (i ? TIME_LABELS[t].toLowerCase() : TIME_LABELS[t])).join(', ') : null, s.mode ? MODE_LABELS[s.mode] : null, s.noise ? NOISE_LABELS[s.noise] : null].filter(Boolean)
     : [];
@@ -72,12 +74,7 @@ export default function ProfileCard({ profile, appearance, actions, children, he
         </div>
         {academic && <p className="body-14 pcard__academic">{academic}</p>}
         {p.bio && <p className="body-14 pcard__bio">{p.bio}</p>}
-        {stats && (
-          <p className="pcard__stats body-14">
-            <span><strong>{stats.spotsPosted.toLocaleString()}</strong> {stats.spotsPosted === 1 ? 'spot posted' : 'spots posted'}</span>
-            <span><strong>{stats.reviewsWritten.toLocaleString()}</strong> {stats.reviewsWritten === 1 ? 'review written' : 'reviews written'}</span>
-          </p>
-        )}
+        {stats && <Stats stats={stats} />}
         {children}
 
         {hasStudy && (
@@ -102,9 +99,25 @@ export default function ProfileCard({ profile, appearance, actions, children, he
           </section>
         )}
 
-        {p.memberSince && <p className="label-12 secondary">Member since {formatDate(p.memberSince, appearance)}</p>}
+        {(p.joinedAt || p.memberSince) && <p className="label-12 secondary">Joined {formatDate(p.joinedAt || p.memberSince, appearance)}</p>}
       </div>
     </article>
+  );
+}
+
+/**
+ * Activity numbers. Discussion profiles send { posts, comments, spots, score } (plus the older spot stats); the
+ * settings preview only has spotsPosted / reviewsWritten.
+ */
+function Stats({ stats }) {
+  const n = (v) => Number(v || 0).toLocaleString('en-US');
+  const items = stats.posts != null
+    ? [[stats.posts, 'post', 'posts'], [stats.comments, 'comment', 'comments'], [stats.spots ?? stats.spotsPosted, 'spot posted', 'spots posted'], [stats.score, 'point', 'points']]
+    : [[stats.spotsPosted, 'spot posted', 'spots posted'], [stats.reviewsWritten, 'review written', 'reviews written']];
+  return (
+    <p className="pcard__stats body-14">
+      {items.map(([v, one, many]) => <span key={many}><strong>{n(v)}</strong> {Number(v) === 1 ? one : many}</span>)}
+    </p>
   );
 }
 
@@ -119,7 +132,7 @@ function Banner({ banner }) {
 /** The favorite spot as a small photo card. No photo: a neutral block with the spot's category icon. */
 function FavoriteSpot({ spot }) {
   const photo = typeof spot.photo === 'string' ? { url: spot.photo } : spot.photo || null;
-  const category = CATEGORY_LABELS[spot.category];
+  const category = spot.category ? categoryLabel(spot.category, spot.categoryOther) : '';
   return (
     <div className="pcard__fav">
       <h2 className="pcard__label">Favorite spot</h2>

@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { CATEGORY_LABELS } from '../../lib/spots.js';
+import { CATEGORY_LABELS, CATEGORY_ORDER } from '../../lib/spots.js';
+import { migrateCategory } from '@shared/taxonomy.js';
 import { api } from '../../lib/api.js';
 
-const TYPES = ['library', 'cafe', 'tea', 'lounge', 'outdoor', 'student_center', 'coworking'];
+// Every kind of place from the shared list except Other.
+const TYPES = CATEGORY_ORDER.filter((c) => c !== 'other');
 
 /**
  * For students with no history yet: pick the kinds of places they like, saved to their study
  * preferences (the same list as Settings › Profile › Study preferences), then the feed reloads.
  */
 export default function TypePrompt({ initial = [], onSaved, onDismiss, toast }) {
-  const [picked, setPicked] = useState(() => initial.filter((t) => TYPES.includes(t)));
+  const [picked, setPicked] = useState(() => [...new Set(initial.map(migrateCategory))].filter((t) => TYPES.includes(t)));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 

@@ -228,7 +228,7 @@
   /* Text color flips as the white highlight arrives, not before it */
   transition: background-color var(--duration) var(--ease-out), color 120ms var(--ease-out) 90ms;
 }
-:root[data-theme="berkeley"] :is(.sidebar, .topbar) :is(.nav-item[aria-current="page"], .sidebar__account.active, .notif__button.is-open) {
+:root[data-theme="berkeley"] :is(.sidebar, .topbar) :is(.nav-item[aria-current="page"], .nav-item.active, .sidebar__account.active, .notif__button.is-open) {
   /* Inside the white selected tab: navy text, dark secondary text */
   --color-text: #002676;
   --color-text-secondary: #3d4a66;
@@ -457,7 +457,8 @@ p {
   text-decoration: none;
 }
 
-.nav-item[aria-current="page"] {
+.nav-item[aria-current="page"],
+.nav-item.active {
   color: var(--color-text);
   background: var(--color-surface);
   border-color: var(--color-border);
