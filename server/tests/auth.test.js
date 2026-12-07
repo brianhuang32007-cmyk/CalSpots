@@ -210,3 +210,16 @@ describe('forgot and reset password', () => {
     expect(identity.body.fields.password).toMatch(/username or email/);
   });
 });
+
+describe('sender address', async () => {
+  const { senderFrom } = await import('../src/lib/mailer.js');
+  it.each([
+    ['CalCorners <me@gmail.com>', 'me@gmail.com', '"CalCorners" <me@gmail.com>'],
+    ['CalSpots me@gmail.com', 'me@gmail.com', '"CalSpots" <me@gmail.com>'],
+    ['me@gmail.com', 'me@gmail.com', '"CalCorners" <me@gmail.com>'],
+    ['CalCorners <other@x.com>', 'me@gmail.com', '"CalCorners" <me@gmail.com>'],
+    ['', 'me@gmail.com', '"CalCorners" <me@gmail.com>'],
+  ])('turns %j into a valid sender', (from, user, expected) => {
+    expect(senderFrom(from, user)).toBe(expected);
+  });
+});
