@@ -16,7 +16,6 @@ import { Friendship } from '../models/Discover.js';
 import { leaveAllGroups } from '../lib/groups.js';
 import { deletePostsOf } from './threads.js';
 import { blockUser, unblockUser } from '../lib/friends.js';
-import { removeAllFollowsOf } from '../lib/follows.js';
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -308,7 +307,6 @@ export async function deleteAccount(user, { keepContent }) {
     Feedback.updateMany({ user: id }, { user: null }),
     User.updateMany({ blocked: id }, { $pull: { blocked: id } }),
     Friendship.deleteMany({ $or: [{ requester: id }, { recipient: id }] }),
-    removeAllFollowsOf(id), // Discussion follows, with the other side's counts fixed
   ]);
   await leaveAllGroups(id, { deleteMessages: !keepContent }); // ownership passes on; DMs and emptied groups are deleted
   await deletePostsOf(id, { keepContent }); // threads, comments, votes, saves (kept as 'Deleted user' when keepContent)
