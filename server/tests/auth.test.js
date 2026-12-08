@@ -240,6 +240,22 @@ describe('starter spots', async () => {
       expect(s.lng).toBeLessThan(-122.245);
     }
   });
+  it('renames replaced starter spots in place and hides closed ones', async () => {
+    const { syncSeedSpots: sync, SEED_RENAMES, SEED_REMOVED } = await import('../src/seed.js');
+    await Spot.deleteMany({});
+    const at = { type: 'Point', coordinates: [-122.2595, 37.86905] };
+    const old = await Spot.create({ name: 'Equator Coffee', category: 'cafe', location: at, source: 'official' });
+    const closed = await Spot.create({ name: SEED_REMOVED[0], category: 'office', location: at, source: 'official' });
+    const theirs = await Spot.create({ name: 'Equator Coffee', category: 'cafe', location: at, source: 'community', createdBy: closed._id });
+    await sync();
+    const renamed = await Spot.findById(old._id).lean();
+    expect(renamed.name).toBe(SEED_RENAMES['Equator Coffee']);
+    expect(await Spot.countDocuments({ name: SEED_RENAMES['Equator Coffee'] })).toBe(1); // no duplicate added
+    expect((await Spot.findById(closed._id).lean()).status).toBe('removed');
+    expect((await Spot.findById(theirs._id).lean()).name).toBe('Equator Coffee'); // a person's own spot is never renamed
+    await sync();
+    expect(await Spot.countDocuments({ name: SEED_RENAMES['Equator Coffee'] })).toBe(1);
+  });
   it('adds missing spots once, keeps starter spots current and never touches student spots', async () => {
     await Spot.deleteMany({});
     await Spot.syncIndexes();

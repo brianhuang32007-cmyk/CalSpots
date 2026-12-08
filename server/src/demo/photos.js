@@ -71,7 +71,7 @@ export const DEMO_PHOTOS = {
   "Environmental Design Library": [
     {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/9416_Wurster_%2828087873641%29.jpg/1280px-9416_Wurster_%2828087873641%29.jpg", "width": 1280, "height": 851, "credit": "Photo: mliu92", "sourceUrl": "https://commons.wikimedia.org/wiki/File:9416_Wurster_(28087873641).jpg", "license": "CC BY-SA 2.0", "isPlaceholder": true},
   ],
-  "Equator Coffee": [
+  "Goldie’s Coffee": [
     {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Latte_art_and_laptop_%28Unsplash%29.jpg/1280px-Latte_art_and_laptop_%28Unsplash%29.jpg", "width": 1280, "height": 720, "credit": "Photo: Nafinia Putra on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Latte_art_and_laptop_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
   ],
   "Eshleman Hall": [
@@ -118,7 +118,7 @@ export const DEMO_PHOTOS = {
   "Jacobs Hall": [
     {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Jacobs%27_Hall.JPG/1280px-Jacobs%27_Hall.JPG", "width": 1280, "height": 853, "credit": "Photo: Radiolarian", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jacobs%27_Hall.JPG", "license": "CC BY-SA 4.0", "isPlaceholder": false},
   ],
-  "Kresge Engineering Library": [
+  "Engineering & Mathematical Sciences Library": [
     {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/View_of_the_study_area_in_the_FIMS_graduate_library.jpg/1280px-View_of_the_study_area_in_the_FIMS_graduate_library.jpg", "width": 1280, "height": 960, "credit": "Photo: Gogerr", "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_of_the_study_area_in_the_FIMS_graduate_library.jpg", "license": "CC BY 4.0", "isPlaceholder": true},
     {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Deichman_5th_floor_history.jpg/1280px-Deichman_5th_floor_history.jpg", "width": 1280, "height": 1851, "credit": "Photo: Åshild Telle", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Deichman_5th_floor_history.jpg", "license": "CC BY-SA 4.0", "isPlaceholder": true},
   ],

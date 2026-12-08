@@ -101,7 +101,7 @@ export const DEMO_THREADS = [
   {
     by: 'Lucas', topic: 'group_study', hours: 26, votes: 12, classTag: 'ME 40', title: 'ME 40 thermo problem session, Kresge Wednesday nights',
     body: 'A few of us have been meeting at Kresge on Wednesdays around 7. Anyone in ME 40 is welcome. We take the tables on the main floor by the windows.',
-    spots: ['Kresge Engineering Library'],
+    spots: ['Engineering & Mathematical Sciences Library'],
     comments: [
       c('Ryan', 'Is this the Tuesday/Thursday lecture or the other one?', [
         c('Lucas', 'Either. The problem sets are the same.'),
@@ -230,8 +230,8 @@ export const DEMO_THREADS = [
   },
   {
     by: 'Leo', topic: 'general', hours: 140, votes: 6, title: 'Coworking spaces downtown that give student discounts?',
-    body: 'Thinking of getting a day pass somewhere downtown for a long writing day. Anyone tried Impact Hub?',
-    spots: ['Impact Hub Berkeley'],
+    body: 'Thinking of getting a day pass somewhere downtown for a long writing day. Anyone tried NextSpace?',
+    spots: ['NextSpace Berkeley'],
     comments: [
       c('Daniel', 'They had a student rate last semester, ask at the desk. Worth it for a full day.'),
     ],
@@ -246,11 +246,11 @@ export const DEMO_THREADS = [
     ],
   },
   {
-    by: 'Chloe', topic: 'review', hours: 52, votes: 15, title: 'Blue Bottle vs Equator for a long reading session',
-    body: 'Tried both this week. Equator had more seats and outlets, Blue Bottle had better light and was quieter. Neither loves you staying past 2 hours on weekends.',
-    spots: ['Blue Bottle Coffee', 'Equator Coffee'],
+    by: 'Chloe', topic: 'review', hours: 52, votes: 15, title: 'Blue Bottle vs Goldie’s for a long reading session',
+    body: 'Tried both this week. Goldie’s had more seats and outlets, Blue Bottle had better light and was quieter. Neither loves you staying past 2 hours on weekends.',
+    spots: ['Blue Bottle Coffee', 'Goldie’s Coffee'],
     comments: [
-      c('Mateo', 'Equator for me, I need outlets more than vibes.'),
+      c('Mateo', 'Goldie’s for me, I need outlets more than vibes.'),
       c('Sofia', 'Caffe Strada beats both for staying all day, if you can find a seat.', [
         c('Chloe', 'That is a big if.'),
       ]),

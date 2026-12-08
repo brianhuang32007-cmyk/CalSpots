@@ -1,4 +1,5 @@
 import { Spot } from './models/Spot.js';
+import { Thread } from './models/Post.js';
 import { hoursFromText } from './lib/hours.js';
 import { hashOf, bootJobDone, markBootJob, clearBootJob } from './lib/bootState.js';
 import { FEATURED_INFO, FEATURED_CHECKED } from './featured/index.js';
@@ -22,7 +23,7 @@ const range = (open, close) => ({ mode: 'hours', ranges: [{ open, close }] });
 /*
  * Which building a starter spot is in, and where in it (shown as "Spots inside" when the map's place card is for
  * that building). Only what the spot's own name or description already says: "Doe Library North Reading Room",
- * "Morrison Library ... inside Doe", "Gardner Main Stacks ... below Doe", "Kresge ... In Bechtel Engineering Center".
+ * "Morrison Library ... inside Doe", "Gardner Main Stacks ... below Doe", "Engineering & Mathematical Sciences Library ... B120 Grimes Engineering Center".
  */
 const SEED_PLACES = {
   'Moffitt Library, 4th floor': { building: 'Moffitt Library', floorOrRoom: '4th floor' },
@@ -30,7 +31,7 @@ const SEED_PLACES = {
   'Gardner Main Stacks, level C': { building: 'Doe Library', floorOrRoom: 'Gardner Main Stacks, level C' },
   'Morrison Library': { building: 'Doe Library', floorOrRoom: 'Morrison Library' },
   'Social Research Library': { building: 'Haviland Hall' },
-  'Kresge Engineering Library': { building: 'Bechtel Engineering Center' },
+  'Engineering & Mathematical Sciences Library': { building: 'Grimes Engineering Center', floorOrRoom: 'B120' },
   'Chemistry, Astronomy & Physics Library': { building: 'Hildebrand Hall' },
   'Earth Sciences & Map Library': { building: 'McCone Hall' },
   'Environmental Design Library': { building: 'Wurster Hall' },
@@ -41,7 +42,7 @@ const SEED_PLACES = {
   'Free Speech Movement Café': { building: 'Moffitt Library' },
   'Qualcomm Cafe': { building: 'Sutardja Dai Hall' },
   'Café Zeb': { building: 'Berkeley Law' },
-  'Equator Coffee': { building: 'Martin Luther King Jr. Student Union' },
+  'Goldie’s Coffee': { building: 'Martin Luther King Jr. Student Union' },
   'Wurster Hall, 2nd floor lounge': { building: 'Wurster Hall', floorOrRoom: '2nd floor lounge' },
   'Sutardja Dai Hall (CITRIS)': { building: 'Sutardja Dai Hall' },
   'Soda Hall': { building: 'Soda Hall' },
@@ -61,7 +62,7 @@ export const SEED_SPOTS = [
   spot('Bancroft Library Reading Room', 'library', 37.87224, -122.25888, ['silent', 'wifi'], { description: 'Pencils only. Free lockers for bags.' }),
   spot('C.V. Starr East Asian Library', 'library', 37.87354, -122.26034, ['silent', 'wifi']),
   spot('Social Research Library', 'library', 37.87361, -122.26112, ['silent', 'wifi'], { description: 'In Haviland Hall.' }),
-  spot('Kresge Engineering Library', 'library', 37.874, -122.25819, ['outlets', 'wifi', 'talking'], { description: 'In Bechtel Engineering Center.' }),
+  spot('Engineering & Mathematical Sciences Library', 'library', 37.87424, -122.25819, ['outlets', 'wifi', 'talking'], { description: 'In Grimes Engineering Center (formerly Bechtel).' }),
   spot('Chemistry, Astronomy & Physics Library', 'library', 37.8725, -122.25577, ['silent', 'wifi'], { description: 'In Hildebrand Hall.' }),
   spot('Earth Sciences & Map Library', 'library', 37.87403, -122.25966, ['silent', 'wifi'], { description: 'In McCone Hall.' }),
   spot('Hargrove Music Library', 'library', 37.87045, -122.25614, ['silent', 'wifi']),
@@ -82,7 +83,7 @@ export const SEED_SPOTS = [
   spot('Yali’s Cafe', 'cafe', 37.87344, -122.26638, ['wifi'], { hours: 'Weekdays 8am–4pm', description: 'On Oxford Street, across from campus.' }),
   spot('Abe’s Cafe', 'cafe', 37.87548, -122.26037, [], { hours: 'Weekdays 7:30am–4pm', description: 'On Holy Hill.' }),
   spot('Café Zeb', 'cafe', 37.86968, -122.25315, ['wifi'], { description: 'Inside Berkeley Law.' }),
-  spot('Equator Coffee', 'cafe', 37.86905, -122.2595, ['wifi', 'talking'], { description: 'In the MLK Jr. Student Union.' }),
+  spot('Goldie’s Coffee', 'cafe', 37.86905, -122.2595, ['wifi', 'talking'], { description: 'In the MLK Jr. Student Union.' }),
   spot('Romeo’s Coffee', 'cafe', 37.86526, -122.25834, ['wifi']),
   spot('1951 Coffee Company', 'cafe', 37.86659, -122.26001, ['wifi'], { description: 'On Channing Way.' }),
   spot('Blue Bottle Coffee', 'cafe', 37.87207, -122.26761, ['wifi'], { hours: 'Closes 6pm' }),
@@ -117,7 +118,6 @@ export const SEED_SPOTS = [
   spot('Cherry Tree Grove', 'outdoor', 37.87192, -122.26444, ['silent'], { hours: 'Open 24 hours', description: 'Japanese American Alumni Cherry Tree Grove, west campus.' }),
 
   // Office space (paid coworking)
-  spot('Impact Hub Berkeley', 'office', 37.86936, -122.26662, ['outlets', 'wifi', 'silent'], { description: 'Paid coworking space downtown.' }),
   spot('NextSpace Berkeley', 'office', 37.87033, -122.26888, ['outlets', 'wifi', 'silent'], { description: 'Paid coworking space downtown.' }),
 ].map((s) => ({ ...s, ...(SEED_PLACES[s.name] || {}) })).map((s, i) => ({ ...s, createdAt: daysAgo(((i * 37) % 89) + 1) })); // spread out so "recently added" shows a mix
 
@@ -152,7 +152,33 @@ export function seedDetails(s) {
  * Once a student has updated a starter spot's hours or features (communityEditedAt), those details stay theirs.
  * Returns how many spots were added.
  */
+/*
+ * Featured spots whose real-world place was renamed or replaced (research 2026-12-08). The existing spot is renamed in
+ * place, so its saves, reviews and Discussion post carry over instead of a duplicate being added.
+ */
+export const SEED_RENAMES = {
+  'Equator Coffee': 'Goldie’s Coffee', // the Student Union café is now Goldie's
+  'Kresge Engineering Library': 'Engineering & Mathematical Sciences Library', // moved to Grimes Engineering Center
+};
+/** Featured spots that closed: hidden (status removed), never deleted. */
+export const SEED_REMOVED = ['Impact Hub Berkeley'];
+
+const OWNED = { source: { $in: ['official', 'seed', null] }, createdBy: null };
+
+/** Renames and removals, run before the normal sync (part of the sync fingerprint through seedOps). */
+function lifecycleOps() {
+  return [
+    ...Object.entries(SEED_RENAMES).map(([from, to]) => ({ updateMany: { filter: { ...OWNED, name: from }, update: { $set: { name: to } } } })),
+    ...SEED_REMOVED.map((name) => ({ updateMany: { filter: { ...OWNED, name, status: { $ne: 'removed' } }, update: { $set: { status: 'removed' } } } })),
+  ];
+}
+
 export async function syncSeedSpots() {
+  await Spot.bulkWrite(lifecycleOps(), { ordered: true });
+  // Their 'New spot' posts keep the old name in the title: follow the rename.
+  for (const [from, to] of Object.entries(SEED_RENAMES)) {
+    await Thread.collection.updateMany({ type: 'new_spot', title: `New spot: ${from}` }, { $set: { title: `New spot: ${to}` } });
+  }
   const res = await Spot.bulkWrite(seedOps(), { ordered: true });
   return res.upsertedCount;
 }
@@ -164,7 +190,7 @@ export async function syncSeedSpots() {
  */
 export async function syncSeedSpotsIfChanged() {
   // createdAt is only set on insert and is relative to now, so it stays out of the hash
-  const hash = hashOf(JSON.stringify(seedOps(), (k, v) => (k === 'createdAt' || k === 'updatedAt' ? undefined : v)));
+  const hash = hashOf(JSON.stringify([...lifecycleOps(), ...seedOps()], (k, v) => (k === 'createdAt' || k === 'updatedAt' ? undefined : v)));
   if (await bootJobDone('seedSpots', hash)) return 0;
   const added = await syncSeedSpots();
   await clearBootJob('migrations');

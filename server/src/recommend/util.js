@@ -83,7 +83,7 @@ export const coverFirst = (photos = []) => {
 
 /*
  * Building keys for diversity. Several spots sit in one building (Doe's reading rooms and Gardner's
- * stacks; the MLK Student Union and Equator Coffee inside it). Known campus buildings are matched by
+ * stacks; the MLK Student Union and Goldie’s Coffee inside it). Known campus buildings are matched by
  * keyword in the name or note; otherwise "In Haviland Hall." style notes give the building; otherwise
  * the spot is its own building. diversity.js also joins spots within ~40 m of each other.
  */

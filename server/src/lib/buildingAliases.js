@@ -16,7 +16,9 @@ const ALIASES = {
   'soda': 'soda hall',
   'sutardja dai': 'sutardja dai hall',
   'citris': 'sutardja dai hall',
-  'bechtel': 'bechtel engineering center',
+  'bechtel': 'grimes engineering center', // renamed: Grimes Engineering Center, formerly Bechtel
+  'bechtel engineering center': 'grimes engineering center',
+  'grimes': 'grimes engineering center',
   'valley life sciences': 'valley life sciences building',
   'vlsb': 'valley life sciences building',
   'mlk student union': 'martin luther king jr student union',

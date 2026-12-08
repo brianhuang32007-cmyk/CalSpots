@@ -291,7 +291,7 @@ export const DEMO_DISCUSS_POSTS = [
   // ---------------------------------------------------------------- Late Night Study
   {
     table: 'latenight', by: 'Ethan', label: 'late_night', hours: 48, votes: [33, 1], pinned: true,
-    spots: ['Moffitt Library, 4th floor', 'Doe Library North Reading Room', 'Kresge Engineering Library'],
+    spots: ['Moffitt Library, 4th floor', 'Doe Library North Reading Room', 'Engineering & Mathematical Sciences Library'],
     title: 'What closes when this week (keeping this updated)',
     body: 'From what I’ve checked in person:\n\n- Moffitt: open late, 4th floor quiet after 11\n- Doe North: closes at 5 on Saturdays\n- Kresge: open until 1am on weeknights\n\nComment if something changes and I’ll edit.',
     comments: [
@@ -300,7 +300,7 @@ export const DEMO_DISCUSS_POSTS = [
     ],
   },
   {
-    table: 'latenight', by: 'Ryan', label: 'late_night', hours: 11, votes: [14, 0], photo: 'Kresge Engineering Library', spots: ['Kresge Engineering Library'],
+    table: 'latenight', by: 'Ryan', label: 'late_night', hours: 11, votes: [14, 0], photo: 'Engineering & Mathematical Sciences Library', spots: ['Engineering & Mathematical Sciences Library'],
     title: 'Kresge at 1am is a different place',
     body: 'Six people on the whole floor. Every outlet free.',
     comments: [c('Lucas', 'Shh, don’t tell everyone.')],
