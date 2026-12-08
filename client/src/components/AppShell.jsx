@@ -68,7 +68,7 @@ export default function AppShell({ children, flush = false }) {
             <NavLink
               key={to}
               to={to}
-              className={({ isActive }) => `nav-item ${gap ? 'nav-item--gap' : ''} ${isActive || (to === '/discuss' && inTable) ? 'active' : ''}`}
+              className={({ isActive }) => `nav-item ${gap && isOn('navDividers') ? 'nav-item--gap' : ''} ${isActive || (to === '/discuss' && inTable) ? 'active' : ''}`}
               // Table and post pages (/t/…) belong to Discussion, so its item stays selected there ('active').
             >
               <Icon aria-hidden="true" />

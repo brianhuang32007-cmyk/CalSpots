@@ -27,6 +27,8 @@ export const FEATURES = {
   editorPreview: false, // the Preview / Edit switch in the text editor (off = edit only)
   chooseTable: false, // choosing a Table: the thread form's "Post to" picker and "Crosspost to a Table" (off = new threads go to t/general)
   nameSuggestion: false, // the spot form's suggested name (placeholder + 'Use “…”' button) from the chosen place
+  navDividers: false, // the divider lines between nav groups (e.g. between Map and Discussion)
+  leaveConfirm: false, // the spot form's 'Leave this spot?' / 'Leave without saving?' prompt and the browser's leave warning
   spotDrafts: false, // the Post a spot draft: autosave ('Draft saved on this device') and 'Picked up your draft from …' (off = nothing is saved until you post)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored
@@ -42,6 +44,7 @@ export const FEATURES = {
   showOnMap: false, // "Show on map" / "View on map" links and buttons
   spotFormSteps: false, // the step-by-step Post/Edit spot wizard (step bar, Next/Back, review, preview). Off = the whole form is ONE scrolling page with a single Post spot button; no review step, no Also share to, no feature picker while spotLabels is off
   dropPin: false, // every "drop a pin" interaction: thread form Drop a pin/pin map, Map tap/right-click/long-press place card + temporary pin + Near pin, spot form tap-to-place and dragging the pin. Off = location comes only from Use my current location or the address search; maps show the point as a static marker
+  placeSuggestions: false, // as-you-type results dropdown in the spot form's address search (components/spots/AddressSearch.jsx). Off = type an address and press Enter or Search; the best match sets the location
   settings: false, // /settings/*; the account row then offers Sign out only
 };
 

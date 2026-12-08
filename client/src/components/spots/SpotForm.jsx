@@ -124,10 +124,10 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
 
   // ---------------------------------------------------------------- leaving
   const dirty = !posted && (edit ? Object.keys(editBody(draft, original)).length > 0 || photosBusy(photoItems) : draftHasContent(draft) || photoItems.length > 0);
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !leaving.current && currentLocation.pathname !== nextLocation.pathname);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => isOn('leaveConfirm') && dirty && !leaving.current && currentLocation.pathname !== nextLocation.pathname);
   useEffect(() => {
     // A new spot's draft survives a reload; only unfinished uploads or edit-mode changes need the browser's warning.
-    if (!(edit ? dirty : photosBusy(photoItems))) return undefined;
+    if (!isOn('leaveConfirm') || !(edit ? dirty : photosBusy(photoItems))) return undefined;
     const onUnload = (e) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', onUnload);
     return () => window.removeEventListener('beforeunload', onUnload);
