@@ -87,7 +87,7 @@ export const router = createBrowserRouter(
         <Route path="*" element={<Navigate to="/settings" replace />} />
       </Route>
       <Route path="/profile" element={gated('settings', <Navigate to="/settings/profile" replace />)} />
-      <Route path="/u/:username" element={<PublicProfile />} />
+      <Route path="/u/:username" element={isOn('profileLinks') ? <PublicProfile /> : <Navigate to="/discuss" replace />} />
       <Route path="/help" element={<HelpPage />} />
       <Route path="/guidelines" element={<GuidelinesPage />} />
       <Route path="/terms" element={<TermsPage />} />

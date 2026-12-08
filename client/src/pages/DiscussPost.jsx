@@ -22,6 +22,7 @@ import { TableIcon } from '../components/discuss/tables/ui.jsx';
 import { commentUrl, compactCount, discussApi, postPath } from '../components/discuss/discussApi.js';
 import '../styles/discuss.css';
 import '../styles/discuss-tables.css';
+import { isOn } from '../lib/features.js';
 
 function PostSkeleton() {
   return (
@@ -212,7 +213,7 @@ export default function DiscussPost() {
 
                   <div className="dp__actions">
                     <span className="dp__vote-row"><VoteControl targetType="thread" targetId={p.id} score={p.score} myVote={p.myVote} layout="row" label={p.title} onChange={patch} /></span>
-                    <ShareMenu post={p} onPatch={patch} variant="button" />
+                    {isOn('share') && <ShareMenu post={p} onPatch={patch} variant="button" />}
                     <SaveButton type="post" id={p.id} name={p.title} initialSaved={p.isSaved ?? p.saved} size="sm" variant="label" bare className="btn btn--secondary btn--sm" placement="post-page" />
                     <button type="button" className="btn btn--secondary btn--sm dp__follow" onClick={actions.follow} aria-pressed={!!p.following}
                       title={p.following ? 'You’re told about new comments' : 'Get told about new comments'}>
@@ -228,7 +229,7 @@ export default function DiscussPost() {
                     <p className="label-12 secondary dp__stats tabular">
                       {p.upvoteRatio != null && (p.score !== 0 || p.myVote) ? <span>{Math.round(p.upvoteRatio * 100)}% upvoted</span> : null}
                       {p.crosspostCount > 0 && <span>Crossposted {compactCount(p.crosspostCount)} {p.crosspostCount === 1 ? 'time' : 'times'}</span>}
-                      {p.shareCount > 0 && <span>Shared {compactCount(p.shareCount)} {p.shareCount === 1 ? 'time' : 'times'}</span>}
+                      {isOn('share') && p.shareCount > 0 && <span>Shared {compactCount(p.shareCount)} {p.shareCount === 1 ? 'time' : 'times'}</span>}
                     </p>
                   )}
                 </div>

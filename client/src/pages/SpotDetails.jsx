@@ -203,7 +203,7 @@ export default function SpotDetails() {
 
         {spot.updated?.at && (
           <p className="sd__updated">
-            Updated{spot.updated.by ? <> by <Link to={`/u/${spot.updated.by.username}`}>@{spot.updated.by.username}</Link></> : ''} {relativeDay(spot.updated.at)}
+            Updated{spot.updated.by ? <> by {isOn('profileLinks') ? <Link to={`/u/${spot.updated.by.username}`}>@{spot.updated.by.username}</Link> : `@${spot.updated.by.username}`}</> : ''} {relativeDay(spot.updated.at)}
           </p>
         )}
 

@@ -159,7 +159,7 @@ export function ReviewList({ reviews, appearance = {}, empty = 'No reviews yet.'
           <Avatar person={r.user || { avatar: { color: 'slate', initials: '?' } }} size={32} />
           <div className="stack-1 sd__review-body">
             <p className="row wrap sd__review-head">
-              {r.user ? <Link to={`/u/${r.user.username}`} className="medium sd__reviewer">{r.user.name}</Link> : <span className="medium">Anonymous student</span>}
+              {r.user ? (isOn('profileLinks') ? <Link to={`/u/${r.user.username}`} className="medium sd__reviewer">{r.user.name}</Link> : <span className="medium sd__reviewer">{r.user.name}</span>) : <span className="medium">Anonymous student</span>}
               <Stars value={r.rating} />
               <time className="label-12 secondary" dateTime={r.at}>{formatDate(r.at, appearance)}</time>
             </p>

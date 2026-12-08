@@ -10,6 +10,7 @@ import { TableIcon } from './tables/ui.jsx';
 import { compactCount } from './discussApi.js';
 import SaveButton from '../saves/SaveButton.jsx';
 import '../../styles/discuss.css';
+import { isOn } from '../../lib/features.js';
 
 // Clicks on these never open the post: they do their own thing.
 const INTERACTIVE = 'a, button, input, select, textarea, label, [role="menu"], [role="dialog"], .modal-backdrop';
@@ -121,7 +122,7 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
             <span className="tabular">{compactCount(post.commentCount)}</span>
             <span className="pc__action-label">{post.commentCount === 1 ? 'comment' : 'comments'}</span>
           </Link>
-          <ShareMenu post={post} onPatch={patch} />
+          {isOn('share') && <ShareMenu post={post} onPatch={patch} />}
           <SaveButton type="post" id={post.id} name={post.title} initialSaved={post.isSaved ?? post.saved} size="sm" variant="label" bare className="pc__action" placement="post-card" />
           {menu}
         </div>

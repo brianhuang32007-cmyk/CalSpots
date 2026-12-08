@@ -352,12 +352,12 @@ function Node({ c, depth }) {
               {t.canComment && (
                 <button type="button" className="cmt__action" onClick={() => setReplying((r) => !r)} aria-expanded={replying}>Reply</button>
               )}
-              <button type="button" className="cmt__action ct__share" onClick={share}><Share2 aria-hidden="true" /><span>Share</span></button>
+              {isOn('share') && <button type="button" className="cmt__action ct__share" onClick={share}><Share2 aria-hidden="true" /><span>Share</span></button>}
               <Menu
                 label="Comment options"
                 trigger={(p) => <button {...p} onClick={(e) => { if (isOn('saved')) saveMenuItem.warm(); p.onClick(e); }} className="cmt__action cmt__more" aria-label={`More options for the comment by ${name}`}><MoreHorizontal aria-hidden="true" /></button>}
                 items={[
-                  narrow() && { label: 'Share', onSelect: share },
+                  narrow() && isOn('share') && { label: 'Share', onSelect: share },
                   { label: 'Copy link', onSelect: () => copyText(link).then((ok) => t.toast(ok ? 'Link to the comment copied' : 'Couldn’t copy the link')) },
                   isOn('saved') && !c.pending && saveMenuItem,
                   t.canPickBest && c.status === 'active' && { label: isBest ? 'Remove best answer' : 'Mark as best answer', onSelect: pickBest },
@@ -456,6 +456,7 @@ function AuthorName({ author, you }) {
   if (isAnon(author) || !author?.username) {
     return <span className="ct__name">{authorName(author)}{you && <span className="secondary"> (you)</span>}</span>;
   }
+  if (!isOn('profileLinks')) return <span className="ct__name">{authorName(author)}{you && <span className="secondary"> (you)</span>}</span>;
   return <Link to={`/u/${encodeURIComponent(author.username)}`} className="ct__name ct__name--link">{authorName(author)}</Link>;
 }
 

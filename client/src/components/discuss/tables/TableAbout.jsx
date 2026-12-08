@@ -7,6 +7,7 @@ import { SpotLinkCard } from '../../posts/bits.jsx';
 import { cached } from '../../../lib/api.js';
 import { CATEGORY_LABEL, createdOn, tablesApi } from './tablesApi.js';
 import { TableHandle, TableIcon, TableCounts } from './ui.jsx';
+import { isOn } from '../../../lib/features.js';
 
 /**
  * Everything about a Table besides its posts: the long description, created date and category, rules, home study
@@ -45,7 +46,7 @@ export default function TableAbout({ table, rail = false }) {
           <ul className="tb-mods">
             {table.moderators.slice(0, rail ? 5 : 50).map((m) => (
               <li key={m.id}>
-                <Link to={`/u/${encodeURIComponent(m.username)}`} className="tb-mods__link">
+                <Link to={isOn('profileLinks') ? `/u/${encodeURIComponent(m.username)}` : '#'} onClick={isOn('profileLinks') ? undefined : (e) => e.preventDefault()} className="tb-mods__link" tabIndex={isOn('profileLinks') ? undefined : -1}>
                   <Avatar person={m} size={24} />
                   <span className="truncate">{m.name || m.username}</span>
                   {m.id === table.owner?.id && <span className="label-12 secondary tb-mods__role">Owner</span>}

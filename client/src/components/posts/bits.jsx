@@ -7,6 +7,7 @@ import { CATEGORY_LABELS } from '../../lib/spots.js';
 import { TOPIC_LABEL, ago, fullDate } from './postsApi.js';
 import SpotBadge from '../spots/SpotBadge.jsx';
 import { SpotName } from '../spots/SpotBadge.jsx';
+import { isOn } from '../../lib/features.js';
 
 /** Gray avatar for "Anonymous student": no initials, no color, nothing that hints at who it is. */
 export function AnonAvatar({ size = 32 }) {
@@ -26,7 +27,7 @@ export function Author({ author, size = 24, you = false, op = false, className =
   return (
     <span className={`post-author ${className}`}>
       {anon ? <AnonAvatar size={size} /> : <Avatar person={author} size={size} />}
-      {anon ? (
+      {anon || !isOn('profileLinks') ? (
         <span className="post-author__name">{authorName(author)}{you && <span className="secondary"> (you)</span>}</span>
       ) : (
         <Link to={`/u/${encodeURIComponent(author.username)}`} className="post-author__name post-author__link">{authorName(author)}</Link>

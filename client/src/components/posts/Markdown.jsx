@@ -41,7 +41,7 @@ function inline(text, { links = true, mentions = false, keyBase = 'i' } = {}) {
     } else if (bare) {
       out.push(<a key={key} href={bare} target="_blank" rel="noopener noreferrer nofollow ugc" className="md__url">{bare}</a>);
     } else if (mention) {
-      out.push(<Link key={key} to={`/u/${encodeURIComponent(mention)}`} className="md__mention">@{mention}</Link>);
+      out.push(isOn('profileLinks') ? <Link key={key} to={`/u/${encodeURIComponent(mention)}`} className="md__mention">@{mention}</Link> : <span key={key} className="md__mention">@{mention}</span>);
     }
     last = m.index + all.length;
   }
