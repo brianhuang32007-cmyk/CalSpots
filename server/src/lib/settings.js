@@ -4,7 +4,7 @@ import { FEATURE_KEYS, migrateFilter } from '../../../shared/taxonomy.js';
 /** Every notification a student can control. Keys are stable; labels live in the client. */
 export const NOTIFICATION_TYPES = [
   'review_reply', 'spot_reviewed', 'review_helpful', 'mentioned',
-  'new_spots_near', 'saved_spot_changed', 'finals_reminders',
+  'new_spots_near', 'saved_spot_changed', 'saved_spot_closed', 'finals_reminders',
   'weekly_digest', 'product_updates', 'getting_started',
   'friend_request', 'friend_accepted', 'new_message',
   'group_session', 'group_invite', // study group session reminders; invites to a group
@@ -50,6 +50,7 @@ export const DEFAULT_SETTINGS = {
       mentioned: channel(true, true),
       new_spots_near: channel(false, true),
       saved_spot_changed: channel(false, true),
+      saved_spot_closed: channel(false, true),
       finals_reminders: channel(false, true),
       weekly_digest: channel(true, false),
       product_updates: channel(false, false),

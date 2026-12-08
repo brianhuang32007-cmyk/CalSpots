@@ -6,7 +6,8 @@ import { isTest } from '../config.js';
 import { reverseGeocode, searchPlaces } from '../lib/geocode.js';
 import mongoose from 'mongoose';
 import { Review } from '../models/Activity.js';
-import { isSavedMap } from '../lib/saves.js';
+import { isSavedMap, friendsSavedMap } from '../lib/saves.js';
+import { decorateSpots, savedTargetIds } from '../lib/spotSaves.js';
 import { HiddenSpot } from '../models/Discover.js';
 import { openStatus } from '../lib/hours.js';
 import { logEvent } from '../lib/events.js';
@@ -22,10 +23,26 @@ export { AREA };
 
 const lookupLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, skip: () => isTest, message: { error: 'Too many lookups. Wait a minute.' } });
 
-/** Every active spot (hidden and removed ones are left out). */
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Every active spot (hidden and removed ones are left out), newest first, up to 500. Each spot also carries
+ * isSaved, saveCount and friendsSaved (docs/saved-plan.md 3.3).
+ *   ?q=      name, building or address contains the text
+ *   ?saved=1 only spots the signed-in viewer saved ("Saved by me"; empty when signed out)
+ */
 spotsRouter.get('/', async (req, res) => {
-  const spots = await Spot.find(ACTIVE).sort({ createdAt: -1 }).limit(500);
-  res.json({ spots: spots.map((s) => s.toPublic()) });
+  const filter = { ...ACTIVE };
+  const q = String(req.query.q || '').trim().slice(0, 80);
+  if (q) {
+    const re = new RegExp(escapeRe(q), 'i');
+    filter.$or = [{ name: re }, { building: re }, { address: re }];
+  }
+  if (req.query.saved === '1' || req.query.saved === 'true') {
+    filter._id = { $in: req.user ? await savedTargetIds(req.user, 'spot') : [] };
+  }
+  const spots = await Spot.find(filter).sort({ createdAt: -1 }).limit(500);
+  res.json({ spots: await decorateSpots(req.user, spots.map((s) => s.toPublic())) });
 });
 
 /** Street address for a pin, so students don't have to type one. Empty when none is found. */
@@ -76,10 +93,11 @@ spotsRouter.get('/:id', async (req, res) => {
   if (!spot || spot.status === 'removed' || (spot.status === 'hidden' && !isMine && viewer?.role !== 'admin')) {
     return res.status(404).json({ error: 'That spot doesn’t exist.' });
   }
-  const [reviews, saved, updated] = await Promise.all([
+  const [reviews, saved, updated, friends] = await Promise.all([
     Review.find({ spot: spot._id }).sort({ createdAt: -1 }).limit(50).populate('user', 'username firstName lastName displayName avatar blocked'),
     viewer ? isSavedMap(viewer._id, 'spot', [spot._id]).then((m) => m.get(String(spot._id)) || null) : null,
     lastUpdate(spot._id, viewer, personOf),
+    viewer ? friendsSavedMap(viewer, [spot._id]) : new Map(),
   ]);
   const blockedEither = (u) => viewer && u && (viewer.blocked?.some((b) => b.equals(u._id)) || u.blocked?.some((b) => b.equals(viewer._id)));
   const visible = reviews.filter((r) => !blockedEither(r.user));
@@ -100,6 +118,7 @@ spotsRouter.get('/:id', async (req, res) => {
       saved: !!saved,
       isSaved: !!saved,
       saveCount: spot.saveCount || 0,
+      friendsSaved: friends.get(String(spot._id)) || null,
       mySave: saved ? { note: saved.note, collectionIds: saved.collectionIds, savedAt: saved.savedAt } : null, // the viewer's own note ("Your note")
       isMine,
       updated,

@@ -10,7 +10,7 @@ import {
 /*
  * Discussion search (docs/discussion-plan.md 2.7). Mounted at /api/discuss. Sign-in required.
  *
- *   GET    /api/discuss/search?q=&type=tables|posts|comments|people&table=&sort=relevance|new|top&time=&cursor=
+ *   GET    /api/discuss/search?q=&type=tables|posts|comments|people&table=&sort=relevance|new|top&time=&saved=1&cursor=
  *          → { q, type, table: TableRef|null, items, nextCursor }   ("t/…" forces tables, "@…" people)
  *          The first page of a search is added to the student's recent searches.
  *   GET    /api/discuss/search/suggest?q=&table=  → { q, table, tables[≤3], posts[≤3], people[≤3], recent[] } (recent when q
@@ -31,7 +31,7 @@ discussSearchRouter.get('/search', requireAuth, searchLimit, async (req, res) =>
   const time = TIME_WINDOWS.includes(req.query.time) ? req.query.time : 'all';
   const body = await searchDiscuss({
     viewer: req.user, q, type, table: req.query.table ? String(req.query.table) : null, sort, time,
-    cursor: req.query.cursor ? String(req.query.cursor).slice(0, 500) : null, now: new Date(),
+    cursor: req.query.cursor ? String(req.query.cursor).slice(0, 500) : null, now: new Date(), saved: req.query.saved === '1' || req.query.saved === 'true',
   });
   if (!req.query.cursor && !parseSearch(q).tooShort) await recordSearch(req.user._id, q);
   res.json(body);

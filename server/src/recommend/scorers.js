@@ -7,7 +7,7 @@
  *   3. diversityScorer: repeated-category / same-building decay (like author diversity), re-sorted.
  * Every step is written to candidate.breakdown for explain().
  */
-import { ACTION_WEIGHTS, DIVERSITY, IGNORED_FULL, MODEL, MULTIPLIERS, OPENED_FULL, OPEN_UNKNOWN, PROXIMITY } from './params.js';
+import { ACTION_WEIGHTS, POPULAR_SAVES_FULL, DIVERSITY, IGNORED_FULL, MODEL, MULTIPLIERS, OPENED_FULL, OPEN_UNKNOWN, PROXIMITY } from './params.js';
 import { berkeleyDate, hash01, MI_TO_M, milesBetween, norm, spotPoint } from './util.js';
 import { featureMatch } from './sources.js';
 import { searchTokens } from './filters.js';
@@ -34,6 +34,8 @@ export function signalsFor(query, c) {
     group: h.groupHere ? 1 : 0,
     ignored: clamp01(ignoredCount / IGNORED_FULL),
     saved: h.saved ? 1 : 0,
+    friendSaves: clamp01(1 - Math.exp(-0.8 * (h.friendSaves || 0))),
+    popularSaves: clamp01(Math.log1p(c.spot.saveCount || 0) / Math.log1p(POPULAR_SAVES_FULL)),
     rated: h.myRating != null ? 1 : 0,
     opened: clamp01((h.opens || 0) / OPENED_FULL),
   };

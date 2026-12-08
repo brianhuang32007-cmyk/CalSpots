@@ -107,6 +107,8 @@ export const RATING = {
  *  group      1 when one of the viewer's study groups meets here
  *  ignored    impressions in the last 14 days without an open/save/rate, / ignoredFull
  *  saved      the viewer already saved it
+ *  friendSaves  friends who (visibly) saved it, saturating: a small extra on top of `friends`, which already counts saves
+ *  popularSaves   Spot.saveCount, log-scaled and capped at POPULAR_SAVES_FULL saves (campus-wide interest; recommendCount is skipped)
  *  rated      the viewer already rated it
  *  opened     viewer's opens, / openedFull
  */
@@ -114,16 +116,17 @@ export const PROXIMITY = { scaleMi: 0.5, unknown: 0.3 };
 export const OPEN_UNKNOWN = 0.4;
 export const IGNORED_FULL = 6; // this many unanswered impressions = ignored signal 1.0
 export const OPENED_FULL = 3;
+export const POPULAR_SAVES_FULL = 25; // this many saves = popularSaves signal 1.0
 
 /** Per-action logistic models. bias = intercept (log-odds with every signal at 0). */
 export const MODEL = {
   open: {
     bias: -2.2,
-    coef: { category: 1.2, features: 0.9, mismatch: -0.8, proximity: 0.8, quality: 0.8, popular: 0.9, friends: 1.2, openNow: 0.3, group: 0.8, ignored: -1.6, opened: 0.4 },
+    coef: { category: 1.2, features: 0.9, mismatch: -0.8, proximity: 0.8, quality: 0.8, popular: 0.9, friends: 1.2, openNow: 0.3, group: 0.8, ignored: -1.6, opened: 0.4, friendSaves: 0.2, popularSaves: 0.2 },
   },
   save: {
     bias: -3.2,
-    coef: { category: 1.3, features: 1.1, mismatch: -0.8, proximity: 0.5, quality: 1.2, popular: 0.6, friends: 1.0, group: 0.8, ignored: -1.2, saved: -4.0 },
+    coef: { category: 1.3, features: 1.1, mismatch: -0.8, proximity: 0.5, quality: 1.2, popular: 0.6, friends: 1.0, group: 0.8, ignored: -1.2, saved: -4.0, friendSaves: 0.3, popularSaves: 0.3 },
   },
   rate: {
     bias: -3.6,
@@ -131,7 +134,7 @@ export const MODEL = {
   },
   visit: {
     bias: -2.4,
-    coef: { category: 0.8, features: 0.6, mismatch: -0.6, proximity: 1.6, quality: 0.6, friends: 0.6, openNow: 0.8, timeFit: 0.6, group: 1.5, saved: 1.0, ignored: -0.8 },
+    coef: { category: 0.8, features: 0.6, mismatch: -0.6, proximity: 1.6, quality: 0.6, friends: 0.6, openNow: 0.8, timeFit: 0.6, group: 1.5, saved: 1.0, ignored: -0.8, friendSaves: 0.2, popularSaves: 0.15 },
   },
   hide: {
     bias: -4.0,

@@ -61,7 +61,9 @@ export const friendActivityHydrator = each('friend_activity', (q, c, h) => {
     users.add(idOf(r.user));
     if (!best || r.rating > best.rating) best = { userId: idOf(r.user), rating: r.rating };
   }
-  for (const s of f.saves) if (idOf(s.spot) === c.id) users.add(idOf(s.user));
+  const savers = new Set();
+  for (const s of f.saves) if (idOf(s.spot) === c.id) { users.add(idOf(s.user)); savers.add(idOf(s.user)); }
+  h.friendSaves = savers.size;
   h.friendActivity = { count: users.size, users: [...users], best };
 });
 

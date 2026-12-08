@@ -1,3 +1,4 @@
+import { decorateSpots } from '../lib/spotSaves.js';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { User } from '../models/User.js';
@@ -235,7 +236,7 @@ usersRouter.get('/:username/:tab', async (req, res) => {
     // E2E fix (flow 8): a spot hidden because others reviewed it (or removed) only shows on its poster's own
     // profile, the same rule as the activity Spots tab (lib/profileActivity.js) and profile stats.
     const spots = await Spot.find({ createdBy: owner._id, ...(isSelf ? {} : { status: { $nin: ['hidden', 'removed'] } }) }).sort({ createdAt: -1 }).limit(100);
-    return res.json({ items: spots.map((s) => s.toPublic()) });
+    return res.json({ items: await decorateSpots(req.user, spots.map((s) => s.toPublic())) });
   }
   if (tab === 'reviews') {
     if (!isSelf && !privacy.showReviews) return res.status(403).json({ error: 'Reviews are hidden on this profile.' });
@@ -248,7 +249,7 @@ usersRouter.get('/:username/:tab', async (req, res) => {
     const saved = await Save.find({ user: owner._id, targetType: 'spot' }, { target: 1 }).sort({ createdAt: -1 }).limit(100).lean();
     const spots = await Spot.find({ _id: { $in: saved.map((s) => s.target) }, ...(isSelf ? {} : { status: { $nin: ['hidden', 'removed'] }, hiddenAt: null }) });
     const byId = new Map(spots.map((s) => [String(s._id), s]));
-    return res.json({ items: saved.filter((s) => byId.has(String(s.target))).map((s) => byId.get(String(s.target)).toPublic()) });
+    return res.json({ items: await decorateSpots(req.user, saved.filter((s) => byId.has(String(s.target))).map((s) => byId.get(String(s.target)).toPublic())) });
   }
   res.status(404).json({ error: 'Not found.' });
 });

@@ -1,3 +1,4 @@
+import { decorateSpots } from './spotSaves.js';
 import mongoose from 'mongoose';
 import { Thread, Comment, Vote, TOPIC_LABELS } from '../models/Post.js';
 import { savedIdSet } from './saves.js';
@@ -321,7 +322,11 @@ export async function postCards(posts, viewer, opts = {}) {
   const visible = list.filter((p) => canSeePost(p, ctx));
   if (!visible.length) return [];
   const h = await hydrate(visible, viewer, ctx);
-  return visible.map((p) => buildCard(p, ctx, h, opts));
+  const out = visible.map((p) => buildCard(p, ctx, h, opts));
+  // Saved (plan 3.3): the spots a card shows (its New spot card, linked spots) get isSaved / saveCount / friendsSaved,
+  // read once for the whole page.
+  await decorateSpots(viewer, out.flatMap((c) => [c.spot, ...(c.spots || [])]).filter((x) => x && x.available !== false));
+  return out;
 }
 
 async function hydrate(posts, viewer, ctx) {

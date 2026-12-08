@@ -1,3 +1,4 @@
+import { decorateSpots } from '../lib/spotSaves.js';
 import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
@@ -574,6 +575,7 @@ r.get('/groups/:id/shared', requireAuth, async (req, res) => {
     if (tab === 'photos') (m.attachments || []).filter((a) => a.kind === 'photo').forEach((a) => items.push({ ...head, url: a.url, width: a.width ?? null, height: a.height ?? null, name: a.name }));
     if (tab === 'files') (m.attachments || []).filter((a) => a.kind === 'file').forEach((a) => items.push({ ...head, url: a.url, name: a.name, size: a.size, contentType: a.contentType }));
   }
+  if (tab === 'spots') await decorateSpots(req.user, items.map((i) => i.spot));
   res.json({ items, nextCursor: rows.length > limit ? idStr(page[page.length - 1]) : null });
 });
 

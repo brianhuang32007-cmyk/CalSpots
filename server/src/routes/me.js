@@ -1,8 +1,9 @@
+import { decorateSpots } from '../lib/spotSaves.js';
 import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { User, AVATAR_COLORS, BANNER_COLORS, RESIDENCES, SPOT_TYPES, LOOK_FOR, STUDY_TIMES } from '../models/User.js';
-import { Spot } from '../models/Spot.js';
+import { Spot, ACTIVE } from '../models/Spot.js';
 import { Session, LoginEvent, Image, Review, Notification, Feedback } from '../models/Activity.js';
 import { Save } from '../models/Save.js';
 import { Collection } from '../models/Collection.js';
@@ -445,7 +446,7 @@ meRouter.get('/saved', async (req, res) => {
   const spots = await Spot.find({ _id: { $in: saved.map((s) => s.target) } });
   const byId = new Map(spots.map((s) => [String(s._id), s]));
   res.json({
-    spots: saved.filter((s) => byId.has(String(s.target))).map((s) => ({ ...byId.get(String(s.target)).toPublic(), savedAt: s.createdAt, note: s.note || '', isSaved: true })),
+    spots: await decorateSpots(req.user, saved.filter((s) => byId.has(String(s.target))).map((s) => ({ ...byId.get(String(s.target)).toPublic(), savedAt: s.createdAt, note: s.note || '', isSaved: true }))),
   });
 });
 
@@ -466,7 +467,18 @@ meRouter.get('/notifications', async (req, res) => {
     Notification.find({ user: req.user._id }).sort({ createdAt: -1, _id: -1 }).limit(30),
     unreadCount(req.user._id),
   ]);
-  res.json({ unread, notifications: list.map((n) => ({ id: n._id.toString(), type: n.type, title: n.title, body: n.body, link: n.link, readAt: n.readAt, createdAt: n.createdAt })) });
+  const items = list.map((n) => ({ id: n._id.toString(), type: n.type, title: n.title, body: n.body, link: n.link, readAt: n.readAt, createdAt: n.createdAt }));
+  // Notifications about a spot (link /spots/:id) carry a small spot card so the bell can offer Save: isSaved, saveCount,
+  // friendsSaved. One batch for the whole list.
+  const spotIds = [...new Set(items.map((n) => /^\/spots\/([a-f0-9]{24})/.exec(n.link || '')?.[1]).filter(Boolean))];
+  const cards = new Map();
+  if (spotIds.length) {
+    const spots = await Spot.find({ _id: { $in: spotIds }, ...ACTIVE }, { name: 1, category: 1 }).lean();
+    spots.forEach((s) => cards.set(String(s._id), { id: String(s._id), name: s.name, category: s.category }));
+    await decorateSpots(req.user, [...cards.values()]);
+  }
+  for (const n of items) n.spot = cards.get(/^\/spots\/([a-f0-9]{24})/.exec(n.link || '')?.[1]) || null; // null when it isn't about a spot, or the spot is gone
+  res.json({ unread, notifications: items });
 });
 
 /** Just the number for the bell badge: cheap enough to ask for every minute. */

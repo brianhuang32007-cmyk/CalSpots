@@ -1,3 +1,4 @@
+import { decorateSpots } from './spotSaves.js';
 import mongoose from 'mongoose';
 import { Group, GroupMember, Message, StudySession, Poll, REACTION_EMOJI } from '../models/Group.js';
 import { User } from '../models/User.js';
@@ -295,7 +296,11 @@ export async function messageViews(msgs, viewer, opts = {}) {
   if (!list.length) return [];
   const blockedIds = opts.blockedIds || (viewer ? await blockedEitherWay(viewer) : new Set());
   const ctx = await loadContext(list, viewer, { blockedIds, now: opts.now || new Date() });
-  return list.map((m) => renderMessage(m, ctx));
+  const views = list.map((m) => renderMessage(m, ctx));
+  // Saved (plan 3.3): spot cards in chat (shared spots, study sessions) carry isSaved / saveCount / friendsSaved, read
+  // once for the page. The viewer-neutral copy sent over sockets (no viewer) is left alone: clients seed from the REST list.
+  if (viewer?._id) await decorateSpots(viewer, views.flatMap((v) => [v.spot, v.session?.spot]).filter(Boolean));
+  return views;
 }
 
 /** The one MessageView serializer (single message). */
@@ -309,7 +314,9 @@ export async function sessionView(session, viewer, opts = {}) {
   const blockedIds = opts.blockedIds || (viewer ? await blockedEitherWay(viewer) : new Set());
   const ctx = await loadContext([{ session: s._id }], viewer, { blockedIds, now: opts.now || new Date() });
   if (!ctx.sessions.has(idStr(s))) ctx.sessions.set(idStr(s), s);
-  return renderSession(ctx.sessions.get(idStr(s)), ctx);
+  const view = renderSession(ctx.sessions.get(idStr(s)), ctx);
+  if (viewer?._id && view?.spot) await decorateSpots(viewer, [view.spot]);
+  return view;
 }
 
 /** PollView for one poll. */

@@ -23,6 +23,7 @@ import { Review } from '../models/Activity.js';
 import { HiddenSpot } from '../models/Discover.js';
 import { fieldErrors } from '../lib/validation.js';
 import { notify } from '../lib/notify.js';
+import { notifySavedSpotChanged, notifySavedSpotClosed } from '../lib/savedNotify.js';
 import { HttpError } from '../lib/groups.js';
 import {
   LIMITS, LOCATION_KEYS, OUTSIDE, inArea, newSpotSchema, editSpotSchema, suggestionSchema,
@@ -170,8 +171,11 @@ export function spotWriteRoutes(router) {
       if (v.photos.length > LIMITS.maxPhotos) return res.status(400).json({ error: `A spot can have up to ${LIMITS.maxPhotos} photos.` });
       set.photos = await resolvePhotos(v.photos, { user: req.user, existing: spot.photos });
     }
+    const hoursBefore = JSON.stringify(spot.hours ?? null);
     spot.set(set);
     await spot.save();
+    // Saved (plan 3.3): people who saved it hear about changed hours (never the editor).
+    if (v.hours !== undefined && JSON.stringify(spot.hours ?? null) !== hoursBefore) await notifySavedSpotChanged(spot, { editorId: req.user._id, what: 'hours' });
     res.json({ spot: spot.toPublic() });
   });
 
@@ -185,6 +189,7 @@ export function spotWriteRoutes(router) {
       spot.status = 'hidden';
       await spot.save();
       if (typeof hooks.onSpotHidden === 'function') await hooks.onSpotHidden(spot._id, { hidden: true });
+      await notifySavedSpotClosed(spot, { editorId: req.user._id });
       return res.json({ hidden: true, deleted: false });
     }
     await Promise.all([
@@ -194,6 +199,7 @@ export function spotWriteRoutes(router) {
       SpotEdit.deleteMany({ spot: spot._id }),
     ]);
     if (typeof hooks.onSpotDeleted === 'function') await hooks.onSpotDeleted(spot._id);
+    await notifySavedSpotClosed(spot, { editorId: req.user._id });
     res.json({ deleted: true, hidden: false });
   });
 
@@ -250,6 +256,7 @@ export function spotWriteRoutes(router) {
     if (what && spot.createdBy && !spot.createdBy.equals(req.user._id)) {
       await notify(spot.createdBy, 'spot_edit', { title: `${firstName(req.user)} ${what}`, body: '', link: `/spots/${spot._id}` });
     }
+    if (edit.status === 'applied' && (field === 'hours' || field === 'features')) await notifySavedSpotChanged(spot, { editorId: req.user._id, what: field === 'hours' ? 'hours' : 'details' });
     res.status(201).json({ edit: { id: String(edit._id), field, status: edit.status }, spot: spot.toPublic() });
   });
 }

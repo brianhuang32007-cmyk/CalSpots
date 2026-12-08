@@ -1,3 +1,4 @@
+import { decorateSpots } from './spotSaves.js';
 import mongoose from 'mongoose';
 import { Post, Comment, Vote } from '../models/Post.js';
 import { Save } from '../models/Save.js';
@@ -348,6 +349,8 @@ async function serialize(ctx, entries) {
       if (table) items.push({ ...base, table, role: e.role });
     }
   }
+  // Saved (plan 3.3): the spot refs on spot and review items get isSaved / saveCount / friendsSaved in one batch.
+  await decorateSpots(viewer, items.flatMap((i) => [i.spot, i.review?.spot]).filter(Boolean));
   return items;
 }
 

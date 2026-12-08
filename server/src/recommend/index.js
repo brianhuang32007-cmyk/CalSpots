@@ -21,6 +21,8 @@ import { SCORERS, seedFor } from './scorers.js';
 import { topKSelector, decodeCursor, encodeCursor, paginate, requestKey } from './selector.js';
 import { blender } from './blender.js';
 import { SELECT } from './params.js';
+import { friendsSavedMap } from '../lib/saves.js';
+import { Spot } from '../models/Spot.js';
 
 export * as params from './params.js';
 export { runPipeline } from './pipeline.js';
@@ -34,9 +36,25 @@ export * from './reasons.js';
 export * from './blender.js';
 
 /** Drops spots hidden after the page-1 snapshot from later pages without moving anything else. */
-function finalize(query, items) {
+async function finalize(query, items) {
   const { page, nextOffset } = paginate(items, query.offset, query.limit);
   const cards = page.filter((card) => card.type !== 'spot' || !query.history.hiddenLater.has(card.spot.id));
+  // Saved (docs/saved-plan.md 3.3): isSaved comes from the history snapshot; saveCount and the privacy-checked
+  // "friends saved" line are read once for the whole page (2 batch queries plus the friends lookups, never per card).
+  const spotCards = cards.filter((c) => c.type === 'spot');
+  if (spotCards.length) {
+    const ids = spotCards.map((c) => c.spot.id);
+    const [friends, counts] = await Promise.all([
+      friendsSavedMap({ _id: query.viewerId }, ids),
+      Spot.find({ _id: { $in: ids } }, { saveCount: 1 }).lean(),
+    ]);
+    const countOf = new Map(counts.map((s) => [String(s._id), s.saveCount || 0]));
+    for (const c of spotCards) {
+      c.spot.isSaved = !!c.spot.saved;
+      c.spot.saveCount = countOf.get(c.spot.id) || 0;
+      c.spot.friendsSaved = friends.get(c.spot.id) || null;
+    }
+  }
   const nextCursor = nextOffset == null
     ? null
     : encodeCursor({ offset: nextOffset, now: query.now, snapshotAt: query.snapshotAt, seed: query.seed, key: query.requestKey, location: query.location });

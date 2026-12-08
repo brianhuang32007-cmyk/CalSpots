@@ -9,6 +9,7 @@ import { searchUsers, closeSpelling } from './userSearch.js';
 import { tableRef, timeWindowStart } from '../discuss/contract.js';
 import { cardsForPosts } from '../recommend/posts/cards.js';
 import { commentItems, notBlockedFilter } from './discussPosts.js';
+import { savedTargetIds } from './spotSaves.js';
 
 /*
  * Discussion search (docs/discussion-plan.md 2.7 and 4): Tables, posts, comments and people.
@@ -183,9 +184,10 @@ function postBase(access, table) {
 }
 
 /** Ranked posts (lean, ≤ RESULT_CAP) for a query. */
-export async function rankPosts(viewer, q, access, { table = null, sort = 'relevance', time = 'all', now = new Date(), limit = RESULT_CAP } = {}) {
+export async function rankPosts(viewer, q, access, { table = null, sort = 'relevance', time = 'all', now = new Date(), limit = RESULT_CAP, only = null } = {}) {
   if (q.tooShort) return [];
   const and = postBase(access, table);
+  if (only) and.push({ _id: { $in: only } }); // "Saved by me": only posts the viewer saved
   const start = timeWindowStart(time, now);
   if (start) and.push({ createdAt: { $gte: start } });
   const titleRe = new RegExp(`(^|[^a-z0-9])${escapeRe(q.text)}`, 'i'); // word start; accents are the text index's job
@@ -228,9 +230,10 @@ export async function rankPosts(viewer, q, access, { table = null, sort = 'relev
 // ------------------------------------------------------------------ comments
 
 /** Ranked comments with their (visible) posts: [{ comment, post }] (≤ RESULT_CAP). */
-export async function rankComments(viewer, q, access, { table = null, sort = 'relevance', time = 'all', now = new Date(), limit = RESULT_CAP } = {}) {
+export async function rankComments(viewer, q, access, { table = null, sort = 'relevance', time = 'all', now = new Date(), limit = RESULT_CAP, only = null } = {}) {
   if (q.tooShort) return [];
   const match = { status: 'active', post: { $ne: null }, $text: { $search: q.text }, ...notBlockedFilter(access.blocked) };
+  if (only) match._id = { $in: only }; // "Saved by me": only comments the viewer saved
   const start = timeWindowStart(time, now);
   if (start) match.createdAt = { $gte: start };
   const comments = await Comment.find(match, { editHistory: 0, _ts: { $meta: 'textScore' } }).sort({ _ts: { $meta: 'textScore' } }).limit(CANDIDATE_CAP * 2).lean();
@@ -272,10 +275,10 @@ function pageOffset(cursor, key) {
 // ------------------------------------------------------------------ entry points
 
 /**
- * GET /api/discuss/search. Returns { q, type, table: TableRef|null, items, nextCursor }; items are TableCard[],
+ * GET /api/discuss/search (saved: true = only posts / comments the viewer saved; Tables and people ignore it). Returns { q, type, table: TableRef|null, items, nextCursor }; items are TableCard[],
  * PostCard[], comment results (see commentResults) or PersonCard[] by type. "t/" forces tables, "@" forces people.
  */
-export async function searchDiscuss({ viewer, q: raw, type, table: tableHandle = null, sort = 'relevance', time = 'all', cursor = null, now = new Date() }) {
+export async function searchDiscuss({ viewer, q: raw, type, table: tableHandle = null, sort = 'relevance', time = 'all', cursor = null, now = new Date(), saved = false }) {
   const q = parseSearch(raw);
   const kind = q.mode || (SEARCH_TYPES.includes(type) ? type : 'posts');
   const sortBy = SEARCH_SORTS.includes(sort) ? sort : 'relevance';
@@ -289,7 +292,7 @@ export async function searchDiscuss({ viewer, q: raw, type, table: tableHandle =
   const table = kind === 'tables' ? null : await scopeTable(tableHandle, access);
   if (table) base.table = tableRef(table);
   if (q.tooShort) return base;
-  const key = `${kind}|${q.text}|${table ? idStr(table) : ''}|${sortBy}|${time}`;
+  const key = `${kind}|${q.text}|${table ? idStr(table) : ''}|${sortBy}|${time}${saved ? '|saved' : ''}`;
   const offset = pageOffset(cursor, key);
   const next = (total) => (offset + SEARCH_PAGE_SIZE < total ? pageCursor(key, offset + SEARCH_PAGE_SIZE) : null);
 
@@ -299,10 +302,12 @@ export async function searchDiscuss({ viewer, q: raw, type, table: tableHandle =
     return { ...base, items: await tableCards(viewer, page.map((r) => r.table)), nextCursor: next(ranked.length) };
   }
   if (kind === 'comments') {
-    const ranked = await rankComments(viewer, q, access, { table, sort: sortBy, time, now });
+    const only = saved ? await savedTargetIds(viewer, 'comment') : null;
+    const ranked = await rankComments(viewer, q, access, { table, sort: sortBy, time, now, only });
     return { ...base, items: await commentResults(viewer, ranked.slice(offset, offset + SEARCH_PAGE_SIZE)), nextCursor: next(ranked.length) };
   }
-  const ranked = await rankPosts(viewer, q, access, { table, sort: sortBy, time, now });
+  const only = saved ? await savedTargetIds(viewer, 'post') : null;
+  const ranked = await rankPosts(viewer, q, access, { table, sort: sortBy, time, now, only });
   return { ...base, items: await cardsForPosts(viewer, ranked.slice(offset, offset + SEARCH_PAGE_SIZE)), nextCursor: next(ranked.length) };
 }
 
