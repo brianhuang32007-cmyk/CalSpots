@@ -5,7 +5,7 @@ import Menu from '../friends/Menu.jsx';
 import VoteControl from '../posts/VoteControl.jsx';
 import { SpotChip } from '../posts/bits.jsx';
 import ShareMenu from './ShareMenu.jsx';
-import { Badges, CrosspostCard, LabelRow, NewSpotCard, PhotoPreview, PostByline, postMenuItems, usePostActions } from './PostBits.jsx';
+import { Badges, CrosspostCard, LabelRow, DeletePostButton, NewSpotCard, PhotoPreview, PostByline, SpotPostRating, postMenuItems, usePostActions } from './PostBits.jsx';
 import { TableIcon } from './tables/ui.jsx';
 import { compactCount } from './discussApi.js';
 import SaveButton from '../saves/SaveButton.jsx';
@@ -13,7 +13,7 @@ import '../../styles/discuss.css';
 import { isOn } from '../../lib/features.js';
 
 // Clicks on these never open the post: they do their own thing.
-const INTERACTIVE = 'a, button, input, select, textarea, label, [role="menu"], [role="dialog"], .modal-backdrop';
+const INTERACTIVE = '.pc-rate, a, button, input, select, textarea, label, [role="menu"], [role="dialog"], .modal-backdrop';
 
 /**
  * One post in a feed, a Table or search results (spec Part 2). Vote column; Table and author; label and class;
@@ -56,33 +56,35 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
   const sameTable = context === 'table' && viewing && post.table?.id === viewing.id && (post.tables?.length || 1) <= 1;
   const removed = post.status === 'removed' || post.status === 'hidden';
   const titleId = `pc-${post.id}`;
-  const menu = (
+  const menuItems = postMenuItems(post, actions).filter(Boolean);
+  const menu = !menuItems.length ? null : (
     <Menu
       label="Post options"
       trigger={(p) => <button {...p} className="pc__action pc__more" aria-label={`More options for ${post.title}`}><MoreHorizontal aria-hidden="true" /></button>}
-      items={postMenuItems(post, actions)}
+      items={menuItems}
     />
   );
 
   if (view === 'compact') {
     return (
       <article className={`pc pc--compact ${removed ? 'is-removed' : ''}`} aria-labelledby={titleId} onClick={open}>
-        <VoteControl targetType="thread" targetId={post.id} score={post.score} myVote={post.myVote} layout="row" label={post.title} onChange={patch} />
+        {isOn('postVotes') && <VoteControl targetType="thread" targetId={post.id} score={post.score} myVote={post.myVote} layout="row" label={post.title} onChange={patch} />}
         <div className="pc__line">
           <h2 className="pc__title pc__title--compact" id={titleId}>
             <Link to={post.url} state={{ from: 'discuss' }} className="pc__link">{post.title}</Link>
           </h2>
           <p className="pc__sub label-12 secondary">
-            {!sameTable && post.table && (
+            {isOn('postByline') && !sameTable && post.table && (
               <Link to={`/t/${post.table.handle}`} className="pc__table pc__table--plain"><TableIcon table={post.table} size={24} /><span className="pc__handle">t/{post.table.handle}</span></Link>
             )}
-            {post.label && <span className="pc__label">{post.label.name}</span>}
-            <Badges post={post} edited={false} />
+            {isOn('postLabels') && post.label && <span className="pc__label">{post.label.name}</span>}
+            {isOn('postLabels') && <Badges post={post} edited={false} />}
             <span className="pc__meta-item tabular"><MessageSquare aria-hidden="true" />{compactCount(post.commentCount)}<span className="visually-hidden"> comments</span></span>
           </p>
         </div>
         <div className="pc__end">
           <SaveButton type="post" id={post.id} name={post.title} initialSaved={post.isSaved ?? post.saved} size="sm" variant="icon" bare className="pc__action pc__icon-only" placement="post-card-compact" />
+          <DeletePostButton post={post} actions={actions} className="pc__action pc__icon-only" />
           {menu}
         </div>
         {dialogs}
@@ -93,7 +95,7 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
   const hasMedia = post.type === 'new_spot' || post.type === 'crosspost' || post.photos?.length > 0;
   return (
     <article className={`pc ${removed ? 'is-removed' : ''}`} aria-labelledby={titleId} onClick={open}>
-      <VoteControl targetType="thread" targetId={post.id} score={post.score} myVote={post.myVote} label={post.title} onChange={patch} />
+      {isOn('postVotes') && <VoteControl targetType="thread" targetId={post.id} score={post.score} myVote={post.myVote} label={post.title} onChange={patch} />}
       <div className="pc__main">
         <PostByline post={post} showTable={!sameTable} />
         {post.reason && <p className="pc__reason label-12 secondary">{post.reason}</p>}
@@ -102,7 +104,10 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
           <Link to={post.url} state={{ from: 'discuss' }} className="pc__link">{post.title}</Link>
         </h2>
         {post.type === 'new_spot' ? (
-          <NewSpotCard spot={post.spot} />
+          <>
+            <NewSpotCard spot={post.spot} />
+            <SpotPostRating spot={post.spot} />
+          </>
         ) : post.type === 'crosspost' ? (
           <CrosspostCard original={post.crosspostOf} />
         ) : post.photos?.length ? (
@@ -124,6 +129,7 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
           </Link>
           {isOn('share') && <ShareMenu post={post} onPatch={patch} />}
           <SaveButton type="post" id={post.id} name={post.title} initialSaved={post.isSaved ?? post.saved} size="sm" variant="label" bare className="pc__action" placement="post-card" />
+          <DeletePostButton post={post} actions={actions} />
           {menu}
         </div>
       </div>

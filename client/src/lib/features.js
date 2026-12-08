@@ -40,8 +40,17 @@ export const FEATURES = {
   followPosts: false, // 'Follow post' / 'Unfollow post' (incl. on New spot posts, i.e. following a study spot)
   reports: false, // every 'Report' action: posts, comments, Tables, profiles
   sorting: false, // every remaining sort control: comments 'Sort by', profile activity, Browse Tables (Map sort is under filters, Discussion feed under discussSort). Off = fixed order
+  editPosts: false, // 'Edit' on Discussion posts (the … menu); /post/thread?edit= is only reachable by typing the URL
+  modActions: false, // moderator/admin actions on other people's posts (e.g. Delete as admin). Off = only the author can delete their own post
+  postVotes: false, // up/down vote control and score on Discussion posts and comments (components/posts/VoteControl.jsx usages)
+  spotPostRating: true, // star rating (average + count) and a 'Rate' half-star control on posts about a study spot (New spot posts, post page); signed-out viewers see the stars only
+  postByline: false, // the byline row on posts: Table chip (t/general), author avatar/name, 'Posted by CalSpots'; also the original's Table/author on a crosspost card
+  commentDates: false, // the relative time ('2h') on comments (posts have postDates)
+  postLabels: false, // the label pills on posts: 'New spot', Spot review, class tag, Pinned, etc.
   share: false, // Share on Discussion posts and comments
   profileLinks: false, // clicking a person (names, avatars, @mentions) to open their profile; /u/:username redirects to /discuss while off
+  avatars: false, // profile pictures / initials circles everywhere (Avatar, AnonAvatar); off = names only
+  updateHours: false, // 'Add hours' / 'Update hours' on spot details (community hours edits)
   spotDrafts: false, // the Post a spot draft: autosave ('Draft saved on this device') and 'Picked up your draft from …' (off = nothing is saved until you post)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored

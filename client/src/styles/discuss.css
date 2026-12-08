@@ -469,3 +469,12 @@ a.ct__name--link:hover { text-decoration: underline; text-underline-offset: 3px;
   .pv__stage { padding: 0; }
   .pv__nav { display: none; }
 }
+
+/* Rating of the spot a post is about (feed card and post page), under the spot card */
+.pc-rate { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-2); }
+.pc-rate p { margin: 0; }
+.pc-rate__summary { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pc-rate__mine { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.pc-rate__mine .sf-stars__word { display: none; }
+.pc .pc__delete .pc__action-label { display: inline; } /* Delete keeps its word on phones */
+.pc .pc__delete.pc__icon-only { width: auto; padding: 0 8px; }

@@ -30,7 +30,7 @@ export default function TableHeader({ table, onChange, onSettled, tab }) {
   const tabs = [
     { to: base, label: 'Posts', id: 'posts', end: true },
     { to: `${base}/about`, label: 'About', id: 'about' },
-    table.permissions?.canModerate && { to: `${base}/mod`, label: 'Mod tools', id: 'mod' },
+    table.permissions?.canModerate && isOn('modActions') && { to: `${base}/mod`, label: 'Mod tools', id: 'mod' },
   ].filter(Boolean);
 
   return (

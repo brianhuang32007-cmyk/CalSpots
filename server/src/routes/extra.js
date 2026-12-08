@@ -60,9 +60,13 @@ reviewsRouter.post('/spots/:id/reviews', requireAuth, async (req, res) => {
   const parsed = reviewSchema.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ error: 'Check the highlighted fields.', fields: fieldErrors(parsed.error) });
   const anonymous = parsed.data.anonymous ?? req.user.resolvedSettings().privacy.anonymousReviews;
+  const hasText = typeof req.body?.text === 'string';
   const review = await Review.findOneAndUpdate(
     { spot: spot._id, user: req.user._id },
-    { rating: parsed.data.rating, text: parsed.data.text, anonymous },
+    // A body without `text` is a rating-only update (star picker on posts): keep the viewer's existing text and anonymity.
+    hasText || parsed.data.anonymous !== undefined
+      ? { rating: parsed.data.rating, text: parsed.data.text, anonymous }
+      : { $set: { rating: parsed.data.rating }, $setOnInsert: { text: '', anonymous } },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
   await logEvent(req.user._id, spot._id, 'rate', { surface: 'details' });

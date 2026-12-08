@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Images, Lock } from 'lucide-react';
+import { Images, Lock, Trash2 } from 'lucide-react';
 import { useToast } from '../Toast.jsx';
 import { ConfirmDialog } from '../Modal.jsx';
 import SpotPhoto from '../discover/SpotPhoto.jsx';
@@ -14,6 +14,11 @@ import { clearApiCache } from '../../lib/api.js';
 import { TableIcon } from './tables/ui.jsx';
 import { absolute, compactCount, discussApi } from './discussApi.js';
 import { SpotName } from '../spots/SpotBadge.jsx';
+import '../../styles/spot-form.css';
+import Stars from '../Stars.jsx';
+import { StarPicker } from '../spots/FormSteps.jsx';
+import { useAuth } from '../../auth/AuthContext.jsx';
+import { api } from '../../lib/api.js';
 
 /* Pieces shared by the feed card (PostCard) and the post page (DiscussPost). */
 
@@ -46,6 +51,7 @@ export function Badges({ post, edited = true }) {
 
 /** Table icon + t/handle (links to the Table), author (links to their profile), time. */
 export function PostByline({ post, showTable = true, showAuthor = true, size = 24 }) {
+  if (!isOn('postByline')) return null;
   return (
     <div className="pc__by">
       {showTable && post.table && (
@@ -68,6 +74,7 @@ export function PostByline({ post, showTable = true, showAuthor = true, size = 2
 
 /** Topic label and class tag. */
 export function LabelRow({ post, children }) {
+  if (!isOn('postLabels')) return null;
   if (!post.label && !post.classTag && !children) return null;
   return (
     <p className="pc__labels">
@@ -109,19 +116,66 @@ export function NewSpotCard({ spot, link = true }) {
   return link ? <Link to={`/spots/${spot.id}`} className="pc-spot">{body}</Link> : <div className="pc-spot">{body}</div>;
 }
 
+/**
+ * Rating of the spot a post is about: stars + average + count, and (signed in) a half-star picker that saves the
+ * viewer's rating through the spot review endpoint (creates or updates their review, keeping any text).
+ * Lives outside the spot card's link, so tapping stars never opens the spot.
+ */
+export function SpotPostRating({ spot }) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [stats, setStats] = useState({ avg: spot?.avgRating ?? null, n: spot?.ratingCount || 0, mine: spot?.myRating ?? null });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setStats({ avg: spot?.avgRating ?? null, n: spot?.ratingCount || 0, mine: spot?.myRating ?? null }); }, [spot?.id, spot?.avgRating, spot?.ratingCount, spot?.myRating]);
+  if (!isOn('spotPostRating') || !spot || spot.available === false) return null;
+  const rate = async (value) => {
+    if (!value || busy) return; // picking the same star again would clear it; reviews can't be deleted, so ignore
+    const before = stats;
+    const total = (stats.avg || 0) * stats.n - (stats.mine || 0) + value;
+    const n = stats.mine ? stats.n : stats.n + 1;
+    setStats({ avg: Math.round((total / n) * 10) / 10, n, mine: value });
+    setBusy(true);
+    try {
+      await api(`/spots/${spot.id}/reviews`, { method: 'POST', body: { rating: value } });
+      toast('Thanks for rating.');
+    } catch (err) {
+      setStats(before);
+      toast(err.message || 'Couldn’t save your rating.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const id = `pc-rate-${spot.id}`;
+  return (
+    <div className="pc-rate" onClick={(e) => e.stopPropagation()}>
+      <p className="pc-rate__summary label-13">
+        {stats.n > 0 ? (
+          <><Stars value={stats.avg} /><span className="medium tabular">{Number(stats.avg).toFixed(1)}</span><span className="secondary tabular">({stats.n} {stats.n === 1 ? 'rating' : 'ratings'})</span></>
+        ) : <span className="secondary">No ratings yet</span>}
+      </p>
+      {user && (
+        <div className="pc-rate__mine">
+          <span className="label-13 medium" id={id}>{stats.mine ? `You rated ${stats.mine}` : 'Rate'}</span>
+          <StarPicker value={stats.mine || 0} onChange={rate} labelledBy={id} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The original of a crosspost as a small card linking back (or a note when it's gone or private). */
 export function CrosspostCard({ original }) {
   if (!original) return null;
   if (!original.available) return <div className="pc-xpost pc-xpost--gone"><p className="body-14 secondary">The original post isn’t available anymore.</p></div>;
   return (
     <Link to={original.url} className="pc-xpost">
-      <span className="pc-xpost__by label-12 secondary">
+      {isOn('postByline') && <span className="pc-xpost__by label-12 secondary">
         {original.table && <><TableIcon table={original.table} size={24} /><span className="pc__handle">t/{original.table.handle}</span><span aria-hidden="true"> · </span></>}
         <span className="truncate">{original.author?.anonymous ? 'Anonymous student' : original.author?.name || 'Deleted user'}</span>
-      </span>
+      </span>}
       <span className="pc-xpost__title">{original.title}</span>
       {original.bodyPreview && <span className="pc-xpost__text body-14 secondary">{original.bodyPreview}</span>}
-      <span className="label-12 secondary tabular">{compactCount(original.score)} points · {compactCount(original.commentCount)} {original.commentCount === 1 ? 'comment' : 'comments'}</span>
+      <span className="label-12 secondary tabular">{isOn('postVotes') && <>{compactCount(original.score)} points · </>}{compactCount(original.commentCount)} {original.commentCount === 1 ? 'comment' : 'comments'}</span>
     </Link>
   );
 }
@@ -192,8 +246,8 @@ export function usePostActions(post, patch, { onDeleted } = {}) {
     <>
       {dialog === 'report' && <ReportDialog targetType="thread" targetId={post.id} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
-        <ConfirmDialog title="Delete this post?" danger busy={busy} confirmLabel="Delete post" onConfirm={del} onCancel={() => setDialog(null)}>
-          It’s removed from every Table and feed. Comments stay, under a “[deleted]” post. This can’t be undone.
+        <ConfirmDialog title="Delete this post?" danger busy={busy} confirmLabel="Delete" onConfirm={del} onCancel={() => setDialog(null)}>
+          This can’t be undone.
         </ConfirmDialog>
       )}
     </>
@@ -203,8 +257,9 @@ export function usePostActions(post, patch, { onDeleted } = {}) {
 
 /** Items for the "…" menu (Hide, Report, Copy link, Follow post; Edit and Delete for the author). */
 export function postMenuItems(post, actions, { page = false } = {}) {
-  const canEdit = post.permissions ? post.permissions.canEdit : post.isMine && post.type !== 'new_spot' && post.status !== 'deleted';
-  const canDelete = post.permissions ? post.permissions.canDelete : post.isMine && post.type !== 'new_spot' && post.status !== 'deleted';
+  const canEdit = isOn('editPosts') && (post.permissions ? post.permissions.canEdit : post.isMine && post.type !== 'new_spot' && post.status !== 'deleted');
+  // The author's Delete is the visible button (DeletePostButton); the menu only keeps moderator deletes while modActions is on.
+  const canDelete = isOn('modActions') && !post.isMine && !!post.permissions?.canDelete;
   return [
     !page && { label: 'Copy link', onSelect: actions.copy },
     isOn('followPosts') && { label: post.following ? 'Unfollow post' : 'Follow post', onSelect: actions.follow },
@@ -212,5 +267,17 @@ export function postMenuItems(post, actions, { page = false } = {}) {
     canEdit && { label: 'Edit', onSelect: actions.edit },
     canDelete && { label: 'Delete', danger: true, onSelect: actions.remove },
     !post.isMine && isOn('reports') && { label: 'Report', onSelect: actions.report },
-  ];
+  ].filter(Boolean);
+}
+
+/** Simple Delete button for the author's own post (not New spot posts, which are deleted from their spot page). */
+export function DeletePostButton({ post, actions, className = 'pc__action' }) {
+  if (!post.isMine || post.type === 'new_spot' || post.status === 'deleted') return null;
+  if (post.permissions && post.permissions.canDelete === false) return null;
+  return (
+    <button type="button" className={`${className} pc__delete`} onClick={actions.remove}>
+      <Trash2 aria-hidden="true" />
+      <span className="pc__action-label">Delete</span>
+    </button>
+  );
 }

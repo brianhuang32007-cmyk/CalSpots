@@ -205,11 +205,12 @@ const spotRef = (s) => {
 export const spotAvailable = (s) => !!s && !s.hiddenAt && !s.inactive && (!s.status || s.status === 'active');
 
 /** contract SpotCardRef for a new_spot post, live from the Spot doc. review: the poster's own review, if any. */
-export function spotCardRef(post, spot, review = null) {
+export function spotCardRef(post, spot, review = null, rating = null) {
   if (!spotAvailable(spot)) {
     return {
       id: idStr(post.spot), name: String(post.title || '').replace(/^New spot:\s*/, ''), category: null, isOfficial: false, photo: null,
       features: [], lat: null, lng: null, address: '', hours: '', open: null, available: false, unavailableText: SPOT_UNAVAILABLE, review: null,
+      avgRating: null, ratingCount: 0, myRating: null,
     };
   }
   const [lng, lat] = spot.location?.coordinates || [null, null];
@@ -226,6 +227,9 @@ export function spotCardRef(post, spot, review = null) {
     available: true,
     unavailableText: null,
     review: review ? { rating: review.rating, text: review.text || '' } : null,
+    avgRating: rating?.avg ?? null, // live average of the spot's reviews (one decimal), null when unrated
+    ratingCount: rating?.n || 0,
+    myRating: rating?.mine ?? null, // the viewer's own star rating, null when signed out or not rated
   };
 }
 
@@ -338,7 +342,8 @@ async function hydrate(posts, viewer, ctx) {
   await extendContext(ctx, originals);
   const spotPosts = posts.filter((p) => p.type === 'new_spot' && p.spot);
   const authorIds = [...posts, ...originals].filter((p) => !p.isAnonymous && p.author && p.status !== 'deleted').map((p) => p.author);
-  const [cards, linked, liveSpots, reviews, votes, saved, hidden, following] = await Promise.all([
+  const spotOids = uniqIds(spotPosts.map((p) => p.spot)).map(oid);
+  const [cards, linked, liveSpots, reviews, votes, saved, hidden, following, ratingAgg, myReviews] = await Promise.all([
     cardsById(viewer, authorIds, ctx),
     Spot.find({ _id: { $in: uniqIds(posts.flatMap((p) => p.spots || [])).map(oid) } }, { name: 1, category: 1, source: 1, photos: { $slice: 1 }, hiddenAt: 1, status: 1, inactive: 1 }).lean(),
     spotPosts.length ? Spot.find({ _id: { $in: uniqIds(spotPosts.map((p) => p.spot)).map(oid) } }, { name: 1, category: 1, source: 1, photos: { $slice: 1 }, features: 1, location: 1, address: 1, hours: 1, hoursText: 1, hiddenAt: 1, status: 1, inactive: 1 }).lean() : [],
@@ -347,12 +352,17 @@ async function hydrate(posts, viewer, ctx) {
     vid ? savedIdSet(vid, 'post', ids) : new Set(),
     vid ? idSet(PostHide, { user: oid(vid), post: { $in: ids } }, 'post') : new Set(),
     vid ? idSet(PostFollow, { user: oid(vid), post: { $in: ids } }, 'post') : new Set(),
+    spotOids.length ? Review.aggregate([{ $match: { spot: { $in: spotOids } } }, { $group: { _id: '$spot', n: { $sum: 1 }, sum: { $sum: '$rating' } } }]) : [],
+    vid && spotOids.length ? Review.find({ spot: { $in: spotOids }, user: oid(vid) }, { spot: 1, rating: 1 }).lean() : [],
   ]);
+  const ratings = new Map(ratingAgg.map((r) => [idStr(r._id), { n: r.n, avg: Math.round((r.sum / r.n) * 10) / 10, mine: null }]));
+  for (const r of myReviews) { const x = ratings.get(idStr(r.spot)) || { n: 0, avg: null, mine: null }; x.mine = r.rating; ratings.set(idStr(r.spot), x); }
   return {
     cards,
     originals: new Map(originals.map((o) => [idStr(o), o])),
     linked: new Map(linked.filter(spotAvailable).map((s) => [idStr(s), spotRef(s)])),
     liveSpots: new Map(liveSpots.map((s) => [idStr(s), s])),
+    ratings,
     reviews: new Map(reviews.filter((r) => !r.anonymous).map((r) => [`${idStr(r.spot)}:${idStr(r.user)}`, r])),
     votes,
     saved,
@@ -416,7 +426,7 @@ function buildCard(p, ctx, h, opts = {}) {
     classTag: v.status === 'deleted' ? '' : p.classTag || '',
     photos: (v.photos || []).map(photoView),
     spots: v.status === 'deleted' ? [] : (p.spots || []).map((s) => h.linked.get(idStr(s))).filter(Boolean),
-    spot: p.type === 'new_spot' && p.spot ? spotCardRef(p, h.liveSpots.get(idStr(p.spot)), p.author ? h.reviews.get(`${idStr(p.spot)}:${idStr(p.author)}`) : null) : null,
+    spot: p.type === 'new_spot' && p.spot ? spotCardRef(p, h.liveSpots.get(idStr(p.spot)), p.author ? h.reviews.get(`${idStr(p.spot)}:${idStr(p.author)}`) : null, h.ratings.get(idStr(p.spot))) : null,
     location: v.status !== 'deleted' && p.location?.lat != null ? { lat: p.location.lat, lng: p.location.lng, label: p.location.label || '' } : null,
     crosspostOf: crosspostRef(p, ctx, h),
     author: authorViewOf(p, v, h.cards, { system: p.type === 'new_spot' }),

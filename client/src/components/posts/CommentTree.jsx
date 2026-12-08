@@ -260,7 +260,7 @@ function Node({ c, depth }) {
         <button type="button" className="ct__expand" onClick={() => t.toggle(c.id)} aria-expanded="false" aria-label={`Expand comment by ${name}${total ? `, ${plural(total, 'reply', 'replies')}` : ''}`}>
           <span className="ct__bracket" aria-hidden="true">[+]</span>
           <span className="ct__expand-name">{name}</span>
-          <span className="secondary">· {total ? plural(total, 'reply', 'replies') : <TimeAgo value={c.createdAt} />}</span>
+          <span className="secondary">{total ? <>· {plural(total, 'reply', 'replies')}</> : isOn('commentDates') ? <>· <TimeAgo value={c.createdAt} /></> : null}</span>
         </button>
       </li>
     );
@@ -324,7 +324,7 @@ function Node({ c, depth }) {
           {!gone && c.isOP && <span className="post-op" title="Wrote the post">OP</span>}
           {!gone && c.isModerator && <span className="post-op ct__mod" title="Moderator of this Table">Mod</span>}
           {!gone && isBest && <span className="ct__best">Best answer</span>}
-          <span className="ct__time label-12 secondary">{c.pending ? 'Posting…' : <TimeAgo value={c.createdAt} edited={!gone && (c.editedAt || c.edited)} />}</span>
+          {(isOn('commentDates') || c.pending) && <span className="ct__time label-12 secondary">{c.pending ? 'Posting…' : <TimeAgo value={c.createdAt} edited={!gone && (c.editedAt || c.edited)} />}</span>}
           {c.status === 'removed' && !gone && <span className="tcard__hidden">Removed by a moderator</span>}
           {c.status === 'hidden' && !gone && <span className="tcard__hidden">Hidden for review</span>}
         </div>
@@ -348,7 +348,7 @@ function Node({ c, depth }) {
 
           {!gone && !editing && !c.pending && (
             <div className="ct__actions">
-              <VoteControl targetType="comment" targetId={c.id} score={c.score} myVote={c.myVote} layout="row" label={`comment by ${name}`} />
+              {isOn('postVotes') && <VoteControl targetType="comment" targetId={c.id} score={c.score} myVote={c.myVote} layout="row" label={`comment by ${name}`} />}
               {t.canComment && (
                 <button type="button" className="cmt__action" onClick={() => setReplying((r) => !r)} aria-expanded={replying}>Reply</button>
               )}

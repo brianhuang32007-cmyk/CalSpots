@@ -11,6 +11,7 @@ import { isOn } from '../../lib/features.js';
 
 /** Gray avatar for "Anonymous student": no initials, no color, nothing that hints at who it is. */
 export function AnonAvatar({ size = 32 }) {
+  if (!isOn('avatars')) return null;
   return (
     <span className={`av av--${size} post-anon-av`} aria-hidden="true">
       <UserRound />

@@ -14,7 +14,7 @@ import { SpotLinkCard } from '../components/posts/bits.jsx';
 import DiscussLayout from '../components/discuss/DiscussLayout.jsx';
 import PhotoViewer from '../components/discuss/PhotoViewer.jsx';
 import ShareMenu from '../components/discuss/ShareMenu.jsx';
-import { Badges, CrosspostCard, LabelRow, NewSpotCard, PostByline, postMenuItems, usePostActions } from '../components/discuss/PostBits.jsx';
+import { Badges, CrosspostCard, DeletePostButton, LabelRow, NewSpotCard, PostByline, SpotPostRating, postMenuItems, usePostActions } from '../components/discuss/PostBits.jsx';
 import TableAbout from '../components/discuss/tables/TableAbout.jsx';
 import JoinButton from '../components/discuss/tables/JoinButton.jsx';
 import { tablesApi } from '../components/discuss/tables/tablesApi.js';
@@ -165,7 +165,7 @@ export default function DiscussPost() {
           <>
             <article className="dp" aria-labelledby="dp-title">
               <div className="dp__layout">
-                <VoteControl targetType="thread" targetId={p.id} score={p.score} myVote={p.myVote} label={p.title} onChange={patch} />
+                {isOn('postVotes') && <VoteControl targetType="thread" targetId={p.id} score={p.score} myVote={p.myVote} label={p.title} onChange={patch} />}
                 <div className="dp__main">
                   <PostByline post={p} />
                   {p.tables?.length > 1 && (
@@ -177,7 +177,7 @@ export default function DiscussPost() {
                   )}
                   <LabelRow post={p}><Badges post={p} edited={false} /></LabelRow>
                   <h1 id="dp-title" className="display-28 dp__title">{p.title}</h1>
-                  {p.edited && <p className="label-12 secondary dp__edited" title={p.editedAt ? new Date(p.editedAt).toLocaleString() : undefined}>Edited</p>}
+                  {isOn('postLabels') && p.edited && <p className="label-12 secondary dp__edited" title={p.editedAt ? new Date(p.editedAt).toLocaleString() : undefined}>Edited</p>}
 
                   {p.removed && (
                     <p className="dp__notice" role="note">
@@ -186,7 +186,7 @@ export default function DiscussPost() {
                   )}
                   {p.status === 'hidden' && <p className="dp__notice" role="note">This post is hidden while a moderator reviews reports about it.</p>}
 
-                  {p.type === 'new_spot' && <NewSpotCard spot={p.spot} />}
+                  {p.type === 'new_spot' && <><NewSpotCard spot={p.spot} /><SpotPostRating spot={p.spot} /></>}
                   {p.type === 'crosspost' && <CrosspostCard original={p.crosspostOf} />}
                   {p.body && (
                     <div className={`dp__body ${longBody && !moreBody ? 'is-clamped' : ''}`}>
@@ -212,22 +212,23 @@ export default function DiscussPost() {
                   )}
 
                   <div className="dp__actions">
-                    <span className="dp__vote-row"><VoteControl targetType="thread" targetId={p.id} score={p.score} myVote={p.myVote} layout="row" label={p.title} onChange={patch} /></span>
+                    {isOn('postVotes') && <span className="dp__vote-row"><VoteControl targetType="thread" targetId={p.id} score={p.score} myVote={p.myVote} layout="row" label={p.title} onChange={patch} /></span>}
                     {isOn('share') && <ShareMenu post={p} onPatch={patch} variant="button" />}
                     <SaveButton type="post" id={p.id} name={p.title} initialSaved={p.isSaved ?? p.saved} size="sm" variant="label" bare className="btn btn--secondary btn--sm" placement="post-page" />
                     <button type="button" className="btn btn--secondary btn--sm dp__follow" onClick={actions.follow} aria-pressed={!!p.following}
                       title={p.following ? 'You’re told about new comments' : 'Get told about new comments'}>
                       {p.following ? 'Following' : 'Follow'}
                     </button>
-                    <Menu
+                    <DeletePostButton post={p} actions={actions} className="btn btn--secondary btn--sm" />
+                    {postMenuItems(p, actions, { page: true }).length > 0 && <Menu
                       label="Post options"
                       trigger={(m) => <button {...m} className="btn btn--secondary btn--sm dp__menu" aria-label="More options for this post"><MoreHorizontal aria-hidden="true" /></button>}
                       items={postMenuItems(p, actions, { page: true })}
-                    />
+                    />}
                   </div>
                   {(p.crosspostCount > 0 || p.shareCount > 0 || p.upvoteRatio != null) && (
                     <p className="label-12 secondary dp__stats tabular">
-                      {p.upvoteRatio != null && (p.score !== 0 || p.myVote) ? <span>{Math.round(p.upvoteRatio * 100)}% upvoted</span> : null}
+                      {isOn('postVotes') && p.upvoteRatio != null && (p.score !== 0 || p.myVote) ? <span>{Math.round(p.upvoteRatio * 100)}% upvoted</span> : null}
                       {p.crosspostCount > 0 && <span>Crossposted {compactCount(p.crosspostCount)} {p.crosspostCount === 1 ? 'time' : 'times'}</span>}
                       {isOn('share') && p.shareCount > 0 && <span>Shared {compactCount(p.shareCount)} {p.shareCount === 1 ? 'time' : 'times'}</span>}
                     </p>

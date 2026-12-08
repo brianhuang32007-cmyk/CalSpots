@@ -49,6 +49,8 @@ function OldThreadRedirect() {
 }
 
 // An inactive section (lib/features.js): its routes stay defined, but visiting them goes to Discover.
+// Editing posted spots is off in simpler mode: /spots/:id/edit goes back to the spot.
+function EditOff() { const { id } = useParams(); return <Navigate to={`/spots/${id}`} replace />; }
 const gated = (key, el) => (isOn(key) ? el : <Navigate to="/discover" replace />);
 
 const signedIn = (el) => <ProtectedRoute>{el}</ProtectedRoute>;
@@ -121,7 +123,7 @@ export const router = createBrowserRouter(
       <Route path="/post/spot" element={signedIn(<PostSpot />)} />
       <Route path="/admin/reports" element={signedIn(<AdminReports />)} />
       <Route path="/spots/:id" element={signedIn(<SpotDetails />)} />
-      <Route path="/spots/:id/edit" element={signedIn(<PostSpotEdit />)} />
+      <Route path="/spots/:id/edit" element={isOn('editPosts') ? signedIn(<PostSpotEdit />) : <EditOff />} />
       {import.meta.env.DEV && <Route path="/dev/inbox" element={<DevInbox />} />}
       <Route path="*" element={<NotFound />} />
     </Route>

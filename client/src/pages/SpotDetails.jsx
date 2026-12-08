@@ -176,7 +176,7 @@ export default function SpotDetails() {
           <p className="sd-hidden" role="status">Only you can see this spot. It’s hidden from everyone else because you deleted it after other students reviewed it, or a moderator is checking it.</p>
         )}
 
-        <SpotDetailsView spot={spot} units={units} onAddHours={() => setFixing('hours')} />
+        <SpotDetailsView spot={spot} units={units} onAddHours={isOn('updateHours') ? () => setFixing('hours') : undefined} />
 
         <div className="row wrap sd__actions">
           <SaveButton type="spot" id={spot.id} name={spot.name} initialSaved={spot.isSaved ?? spot.saved} size="md" variant="label" cta placement="spot-details" />
@@ -186,7 +186,7 @@ export default function SpotDetails() {
               Show on map
             </Link>
           )}
-          {spot.isMine ? (
+          {spot.isMine && isOn('editPosts') ? (
             <Link to={`/spots/${spot.id}/edit`} className="btn btn--secondary">
               <Pencil aria-hidden="true" />
               Edit spot
@@ -244,8 +244,10 @@ export default function SpotDetails() {
             onConfirm={removeSpot}
             onCancel={() => setConfirmDelete(false)}
           >
-            <p>It comes off the map, Discover and search, along with your review.</p>
-            <p>If other students have reviewed it, it’s hidden instead of deleted, so their reviews aren’t lost. You’ll still be able to see it.</p>
+            {isOn('editPosts') ? <>
+              <p>It comes off the map, Discover and search, along with your review.</p>
+              <p>If other students have reviewed it, it’s hidden instead of deleted, so their reviews aren’t lost. You’ll still be able to see it.</p>
+            </> : <p>It comes off the map and Discover. This can’t be undone.</p>}
           </ConfirmDialog>
         )}
       </article>

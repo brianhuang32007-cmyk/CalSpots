@@ -529,6 +529,12 @@ describe('spot ↔ Discussion (standalone server: sequential writes with compens
       spot: { id: String(r.spot._id), name: 'Moffitt Library 4th floor', category: 'library', features: ['silent', 'outlets'], available: true, review: { rating: 5, text: 'Outlets at every desk' } },
       permissions: { canDelete: false },
     });
+    // Live rating summary on the card: average + count over all reviews, and the viewer's own rating.
+    await Review.create({ spot: r.spot._id, user: jonah.user._id, rating: 3, text: '' });
+    const rated = (await jonah.agent.get(`/api/posts/${r.post._id}`)).body.post.spot;
+    expect(rated).toMatchObject({ avgRating: 4, ratingCount: 2, myRating: 3 });
+    const others = (await maya.agent.get(`/api/posts/${r.post._id}`)).body.post.spot;
+    expect(others).toMatchObject({ avgRating: 4, ratingCount: 2, myRating: 5 });
     // Spot edits show on the card (it's read live).
     await Spot.updateOne({ _id: r.spot._id }, { $set: { name: 'Moffitt 4' } });
     expect((await jonah.agent.get(`/api/posts/${r.post._id}`)).body.post.spot.name).toBe('Moffitt 4');
