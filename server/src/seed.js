@@ -1,6 +1,7 @@
 import { Spot } from './models/Spot.js';
 import { hoursFromText } from './lib/hours.js';
 import { hashOf, bootJobDone, markBootJob, clearBootJob } from './lib/bootState.js';
+import { FEATURED_INFO, FEATURED_CHECKED } from './featured/index.js';
 
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 
@@ -53,7 +54,7 @@ const SEED_PLACES = {
 
 export const SEED_SPOTS = [
   // Libraries
-  spot('Moffitt Library, 4th floor', 'library', 37.8728, -122.2607, ['silent', 'outlets', 'wifi'], { description: 'The undergraduate library, next to Memorial Glade.' }),
+  spot('Moffitt Library, 4th floor', 'library', 37.8728, -122.2607, ['talking', 'outlets', 'wifi'], { description: 'The undergraduate library, next to Memorial Glade.' }),
   spot('Doe Library North Reading Room', 'library', 37.87244, -122.2595, ['silent', 'outlets', 'wifi'], { description: 'Long tables under a skylit ceiling.' }),
   spot('Gardner Main Stacks, level C', 'library', 37.87284, -122.25948, ['silent', 'outlets'], { description: 'Underground floors below Doe; very quiet.' }),
   spot('Morrison Library', 'library', 37.87246, -122.25995, ['silent'], { hours: 'Weekdays noon–5pm', description: 'Reading room with armchairs inside Doe. No laptops.' }),
@@ -125,7 +126,7 @@ export const seedHours = (s) => s.structured || (s.hours ? hoursFromText(s.hours
 
 /** What a seed spot's editable details look like (students can change these through POST /api/spots/:id/edits). */
 export function seedDetails(s) {
-  return {
+  const base = {
     features: s.features,
     description: s.description || '',
     building: s.building || '',
@@ -134,6 +135,15 @@ export function seedDetails(s) {
     hoursText: s.hours || '',
     hoursCheckedAt: s.hours ? HOURS_CHECKED : null,
   };
+  // Researched details (server/src/featured) win wherever an official source confirmed them.
+  const info = FEATURED_INFO[s.name];
+  if (!info) return base;
+  if (info.hours) Object.assign(base, { hours: info.hours, hoursText: '', hoursCheckedAt: FEATURED_CHECKED });
+  if (info.description) base.description = info.description;
+  if (info.address) base.address = info.address;
+  if (info.accessNotes) base.accessNotes = info.accessNotes;
+  if (info.website) base.website = info.website;
+  return base;
 }
 
 /**

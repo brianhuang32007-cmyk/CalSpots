@@ -613,7 +613,7 @@ describe('forYou end to end', () => {
     expect(openNow.map((s) => s.name)).toContain('Faculty Glade'); // open 24 hours
 
     const late = await all(['open_late']);
-    expect(spotsOf(late).map((s) => s.name)).not.toContain('Moffitt Library, 4th floor'); // no hours, so never open late
+    expect(spotsOf(late).map((s) => s.name)).not.toContain('Soda Hall'); // no hours, so never open late
     expect(spotsOf(late).map((s) => s.name)).toEqual(expect.arrayContaining(['Sharetea', 'Faculty Glade']));
     expect(late.filter((c) => c.type !== 'spot').every((c) => c.type === 'collection' && c.collection.key === 'late_night')).toBe(true);
 

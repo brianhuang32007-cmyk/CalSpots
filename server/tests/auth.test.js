@@ -225,7 +225,7 @@ describe('sender address', async () => {
 });
 
 describe('starter spots', async () => {
-  const { syncSeedSpots, SEED_SPOTS } = await import('../src/seed.js');
+  const { syncSeedSpots, SEED_SPOTS, seedDetails } = await import('../src/seed.js');
   const { Spot } = await import('../src/models/Spot.js');
   it('has at least 30 real spots across all categories', () => {
     expect(SEED_SPOTS.length).toBeGreaterThanOrEqual(30);
@@ -249,7 +249,7 @@ describe('starter spots', async () => {
     await Spot.create({ name: 'A student’s secret spot', category: 'outdoor', location: { type: 'Point', coordinates: [-122.26, 37.87] }, description: 'mine', source: 'student' });
     await syncSeedSpots();
     const strada = await Spot.findOne({ name: 'Caffe Strada' });
-    expect(strada.description).toBe('Big patio at College and Bancroft.');
+    expect(strada.description).toBe(seedDetails(SEED_SPOTS.find((x) => x.name === 'Caffe Strada')).description);
     expect(strada.location.coordinates).toEqual([-122.25486, 37.86911]);
     expect((await Spot.findOne({ name: 'A student’s secret spot' })).description).toBe('mine');
     expect(await Spot.countDocuments()).toBe(SEED_SPOTS.length + 1);
