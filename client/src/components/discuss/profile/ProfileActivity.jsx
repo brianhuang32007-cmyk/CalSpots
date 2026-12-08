@@ -56,7 +56,7 @@ export default function ProfileActivity({ profile }) {
   const allowed = profile.activityTabs || { overview: true, posts: true, comments: true, spots: true };
   const tabs = TABS.filter((t) => (t.id === 'saved' || t.id === 'collections') && !isOn('saved') ? false : (t.id === 'collections' ? allowed.collections !== false : allowed[t.id]));
   const tab = tabs.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'overview';
-  const sorts = SORTS[tab];
+  const sorts = isOn('sorting') ? SORTS[tab] : null; // simpler mode: newest first, no sort control
   const sort = sorts?.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'new';
   const path = `/users/${encodeURIComponent(profile.username)}/activity?type=${tab}${sorts && sort !== 'new' ? `&sort=${sort}` : ''}`;
   const paged = usePaged(tab === 'collections' ? null : path);

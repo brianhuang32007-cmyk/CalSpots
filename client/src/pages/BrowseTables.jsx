@@ -11,6 +11,7 @@ import TableRow from '../components/discuss/tables/TableRow.jsx';
 import { TableIcon, TableRowSkeleton } from '../components/discuss/tables/ui.jsx';
 import { CATEGORIES, tablesApi } from '../components/discuss/tables/tablesApi.js';
 import '../styles/discuss-tables.css';
+import { isOn } from '../lib/features.js';
 
 const SORTS = [
   { value: 'trending', label: 'Trending' },
@@ -29,7 +30,7 @@ const SORT_HINT = {
  */
 export default function BrowseTables() {
   const [params, setParams] = useSearchParams();
-  const sort = SORTS.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'trending';
+  const sort = isOn('sorting') && SORTS.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'trending';
   const category = CATEGORIES.some((c) => c.value === params.get('category')) ? params.get('category') : '';
   const path = tablesApi.listPath({ category, sort });
   const [state, setState] = useState(() => (cached(path) ? { status: 'ready', tables: cached(path).tables, next: cached(path).nextCursor } : { status: 'loading', tables: [], next: null }));
@@ -97,11 +98,11 @@ export default function BrowseTables() {
         <Invites />
 
         <div className="tb-browse__filters">
-          <div className="tb-browse__sort">
+          {isOn('sorting') && <div className="tb-browse__sort">
             <span id="tb-browse-sort" className="visually-hidden">Sort Tables</span>
             <Segmented name="tb-browse-sort" labelledBy="tb-browse-sort" value={sort} options={SORTS} onChange={(v) => set({ sort: v })} />
             <span className="label-13 secondary tb-browse__hint">{SORT_HINT[sort]}</span>
-          </div>
+          </div>}
           <div className="tb-labels" role="group" aria-label="Category">
             <button type="button" className="pill tb-labels__pill" aria-pressed={!category} onClick={() => set({ category: '' })}>All categories</button>
             {CATEGORIES.map((c) => (

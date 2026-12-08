@@ -155,12 +155,12 @@ export default function CommentTree({ post, focusId = null, bestAnswerId = null,
           <h2 id={headingId} className="display-20">
             Comments {shown > 0 && <span className="secondary ct-wrap__count tabular">{shown.toLocaleString('en-US')}</span>}
           </h2>
-          <label className="ct-sort" htmlFor={sortId}>
+          {isOn('sorting') && <label className="ct-sort" htmlFor={sortId}>
             <span className="label-13 secondary">Sort by</span>
             <select id={sortId} className="select select--auto ct-sort__select" value={sort} onChange={(e) => setSort(e.target.value)}>
               {COMMENT_SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
-          </label>
+          </label>}
         </div>
 
         {blocked && blocked !== 'unauthorized' ? (
