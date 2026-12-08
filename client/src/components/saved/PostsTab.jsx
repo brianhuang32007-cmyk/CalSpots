@@ -4,6 +4,7 @@ import PostCard, { PostCardSkeleton } from '../discuss/PostCard.jsx';
 import CommentResult from '../discuss/search/CommentResult.jsx';
 import { EmptyState, ErrorState } from '../States.jsx';
 import { Segmented } from '../settings/ui.jsx';
+import { isOn } from '../../lib/features.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import MoreSentinel from './MoreSentinel.jsx';
 import SavedEntry from './SavedEntry.jsx';
@@ -26,7 +27,7 @@ const tableOf = (it) => it.post?.table || it.comment?.post?.table || null;
 
 export default function PostsTab({ total, onCount }) {
   const { user } = useAuth();
-  const view = user?.settings?.discuss?.view === 'compact' ? 'compact' : 'card';
+  const view = isOn('discussCompactView') && user?.settings?.discuss?.view === 'compact' ? 'compact' : 'card';
   const [kind, setKind] = useState('posts_all');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState('recent');

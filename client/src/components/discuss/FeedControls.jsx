@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Segmented } from '../settings/ui.jsx';
+import { isOn } from '../../lib/features.js';
 import { FEED_SORTS, TIME_WINDOWS } from './discussApi.js';
 
 export const VIEWS = [
@@ -34,7 +35,7 @@ export default function FeedControls({ sort, time, view, onSort, onTime, onView,
           </label>
         )}
       </div>
-      {onView && (
+      {onView && isOn('discussCompactView') && (
         <div className="dc-controls__view">
           <span id={viewLabel} className="visually-hidden">View</span>
           <Segmented name="dc-view" value={view} options={VIEWS} onChange={onView} labelledBy={viewLabel} />

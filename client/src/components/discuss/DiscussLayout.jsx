@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useSearchParams } from 'react-router-dom';
 import { Compass, Flame, Globe, House, PanelLeft, Plus, X } from 'lucide-react';
 import AppShell from '../AppShell.jsx';
 import { cached } from '../../lib/api.js';
+import { isOn } from '../../lib/features.js';
 import { useSlidingIndicator } from '../../lib/useSlidingIndicator.js';
 import SearchBar from './search/SearchBar.jsx';
 import { tablesApi } from './tables/tablesApi.js';
@@ -51,7 +52,7 @@ export function DiscussNav({ onNavigate }) {
   return (
     <nav className="dc-nav__inner slide-ind slide-ind--nav" ref={ref} aria-label="Discussion">
       <ul className="dc-nav__list">
-        {FEED_LINKS.map(({ feed: f, label, icon: Icon }) => (
+        {(isOn('discussFeedTabs') ? FEED_LINKS : []).map(({ feed: f, label, icon: Icon }) => (
           <li key={f}>
             <Link to={f === 'home' ? '/discuss' : `/discuss?feed=${f}`} className="nav-item dc-nav__item" aria-current={feed === f ? 'page' : undefined} onClick={onNavigate}>
               <Icon aria-hidden="true" />{label}
@@ -225,26 +226,29 @@ export default function DiscussLayout({ children, rail, wide = false }) {
   const [drawer, setDrawer] = useState(false);
   const location = useLocation();
   useEffect(() => setDrawer(false), [location.pathname, location.search]);
-  const railContent = rail === false ? null : rail ?? <DiscussRail />;
+  const columns = isOn('discussSideColumns'); // off = one centered column: no left nav, no right rail, no menu button
+  const railContent = !columns || rail === false ? null : rail ?? <DiscussRail />;
 
   return (
     <AppShell flush>
-      <div className={`dc ${railContent ? '' : 'dc--no-rail'} ${wide ? 'dc--wide' : ''}`}>
-        <aside className="dc-nav" aria-label="Discussion navigation">
-          <DiscussNav />
-        </aside>
+      <div className={`dc ${railContent ? '' : 'dc--no-rail'} ${wide ? 'dc--wide' : ''} ${columns ? '' : 'dc--single'}`}>
+        {columns && (
+          <aside className="dc-nav" aria-label="Discussion navigation">
+            <DiscussNav />
+          </aside>
+        )}
         <div className="dc-center">
           <div className="dc-head">
-            <button type="button" className="icon-btn dc-head__menu" onClick={() => setDrawer(true)} aria-label="Discussion menu" aria-haspopup="dialog" aria-expanded={drawer}>
+            {columns && <button type="button" className="icon-btn dc-head__menu" onClick={() => setDrawer(true)} aria-label="Discussion menu" aria-haspopup="dialog" aria-expanded={drawer}>
               <PanelLeft aria-hidden="true" />
-            </button>
+            </button>}
             <SearchBar className="dc-head__search" />
           </div>
           <div className="dc-body">{children}</div>
         </div>
         {railContent && <aside className="dc-rail" aria-label="More in Discussion">{railContent}</aside>}
       </div>
-      {drawer && <NavDrawer onClose={() => setDrawer(false)} />}
+      {columns && drawer && <NavDrawer onClose={() => setDrawer(false)} />}
     </AppShell>
   );
 }

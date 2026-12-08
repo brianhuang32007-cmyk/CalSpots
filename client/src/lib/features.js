@@ -22,6 +22,9 @@ export const FEATURES = {
   signupProfileStep: false, // sign-up step 2, "A bit about you" (graduation year and major, two-step flow). Off = sign-up is one page: account fields, name, birthday and terms; gradYear/major are sent empty
   accountMenu: false, // the account row (name + menu); off = a plain Sign out button (only used while settings is off)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
+  discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored
+  discussSideColumns: false, // Discussion left column (feeds, Your Tables, Browse/Create Table, phone menu button) and right rail (trending, rules, Table About). Off = one centered feed column on every Discussion page
+  discussCompactView: false, // Card / Compact view toggle on the Discussion feed. Off = posts always render as cards and a stored compact choice is ignored
   settings: false, // /settings/*; the account row then offers Sign out only
 };
 

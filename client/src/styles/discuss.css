@@ -92,6 +92,10 @@
   .dc, .dc--no-rail { padding-inline: var(--space-3); }
 }
 
+/* Side columns off (features.js discussSideColumns): one centered reading column, full width on phones. */
+.dc--single { grid-template-columns: minmax(0, 1fr); }
+.dc--single .dc-center { max-width: 720px; margin-inline: auto; }
+
 /* ---------------------------------------------------------------- Feed head, start box, controls */
 .dc-feed { display: grid; gap: var(--space-4); min-width: 0; }
 .dc-feed__head { display: grid; gap: var(--space-1); }

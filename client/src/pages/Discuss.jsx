@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link, useNavigationType, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { cached } from '../lib/api.js';
+import { isOn } from '../lib/features.js';
+import { Segmented } from '../components/settings/ui.jsx';
 import { EmptyState, ErrorState } from '../components/States.jsx';
 import { useToast } from '../components/Toast.jsx';
 import DiscussLayout from '../components/discuss/DiscussLayout.jsx';
@@ -31,11 +33,12 @@ export default function Discuss() {
   const toast = useToast();
   const navType = useNavigationType();
   const [params, setParams] = useSearchParams();
-  const feed = FEEDS.some((f) => f.value === params.get('feed')) ? params.get('feed') : 'home';
+  const tabs = isOn('discussFeedTabs');
+  const feed = !tabs ? 'all' : FEEDS.some((f) => f.value === params.get('feed')) ? params.get('feed') : 'home'; // tabs off: always All
   const sortParam = params.get('sort');
   const sort = FEED_SORTS.some((s) => s.value === sortParam && (!s.homeOnly || feed === 'home')) ? sortParam : DEFAULT_SORT[feed];
   const time = TIME_WINDOWS.some((t) => t.value === params.get('t')) ? params.get('t') : 'week';
-  const view = user?.settings?.discuss?.view === 'compact' ? 'compact' : 'card';
+  const view = isOn('discussCompactView') && user?.settings?.discuss?.view === 'compact' ? 'compact' : 'card';
   const key = feedPath({ feed, sort, time });
 
   const restore = navType === 'POP' ? memory.get(key) : null;
@@ -48,7 +51,7 @@ export default function Discuss() {
   const sentinel = useRef(null);
   const restoring = useRef(!!restore);
 
-  useEffect(() => { document.title = `${TITLES[feed]} · Discussion · CalSpots`; }, [feed]);
+  useEffect(() => { document.title = `${tabs ? TITLES[feed] : 'Discussion'} · Discussion · CalSpots`; }, [feed, tabs]);
 
   // Load the first page (keeping the current list, dimmed, until it arrives). Coming Back restores instead.
   useEffect(() => {
@@ -153,9 +156,15 @@ export default function Discuss() {
     <DiscussLayout>
       <div className="dc-feed">
         <header className="dc-feed__head">
-          <h1 className="display-28">{TITLES[feed]}</h1>
+          <h1 className="display-28">{tabs ? TITLES[feed] : 'Discussion'}</h1>
           <p className="body-14 secondary">{INTRO[feed]}</p>
         </header>
+        {tabs && !isOn('discussSideColumns') && (
+          <>
+          <span id="dc-feed-tabs-label" className="visually-hidden">Feed</span>
+          <Segmented name="dc-feed-tabs" value={feed} options={FEEDS} onChange={(v) => setParam({ feed: v === 'home' ? '' : v, sort: '', t: '' })} labelledBy="dc-feed-tabs-label" />
+          </>
+        )}
         <StartDiscussionBox />
         <FeedControls
           feed={feed}
