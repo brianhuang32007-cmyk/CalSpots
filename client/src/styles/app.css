@@ -877,3 +877,8 @@ button.sidebar__account--menu {
   text-align: left;
   cursor: pointer;
 }
+
+/* Landing: a half star (empty star with the filled left half on top) */
+.stars .star-half { position: relative; display: inline-flex; width: 14px; height: 14px; }
+.stars .star-half svg { position: absolute; inset: 0; }
+.landing__credits a { color: inherit; }

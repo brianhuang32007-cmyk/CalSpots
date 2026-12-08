@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
-import { Star } from 'lucide-react';
-import { categoryLabel, relativeDay, useSpots } from '../lib/spots.js';
+import { Star, StarHalf } from 'lucide-react';
 
 const STEPS = [
   ['Check the map before you walk over', 'Every spot shows what kind of place it is, what it has and where it is.'],
@@ -41,16 +40,16 @@ const PHOTOS = [
   },
 ];
 
-// Hero photo of Moffitt Library (Wikimedia Commons, CC BY-SA 4.0). The license requires the credit shown under it.
+// Hero photo of Moffitt Library (Wikimedia Commons, CC BY-SA 3.0). The license requires a credit: it's in the footer.
 const MOFFITT = {
-  src: '/images/spots/moffitt-library.jpg',
-  alt: 'Study tables and purple couches on a floor of Moffitt Library, with glass-walled rooms behind',
-  credit: 'Jean.ferguson', license: 'CC BY-SA 4.0',
-  source: 'https://commons.wikimedia.org/wiki/File:Moffitt_Library.jpg',
-  licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  src: '/images/spots/moffitt-exterior.jpg',
+  alt: 'Moffitt Library seen across the lawn of Memorial Glade, with a student cycling past',
+  credit: 'EncycloPetey', license: 'CC BY-SA 3.0',
+  source: 'https://commons.wikimedia.org/wiki/File:Moffitt_exterior.JPG',
+  licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
 };
 const REVIEW = {
-  name: 'Priya S.', year: '’27', initials: 'PS', rating: 4.6,
+  name: 'Priya S.', year: '’27', initials: 'PS', rating: 4.5, // whole or half stars only
   text: 'The group tables on the 4th floor are the best part, and the outlets by the windows are easy to find. During midterms I get there before 10am or there are no seats left.',
 };
 
@@ -71,11 +70,22 @@ function Photo({ photo, className = '' }) {
   );
 }
 
-export default function Landing() {
-  const { status, spots } = useSpots();
-  useEffect(() => { document.title = 'CalSpots · Study spots at UC Berkeley'; }, []);
+/** Whole or half stars only: the value is rounded to the nearest 0.5. */
+function Stars({ value }) {
+  const v = Math.round(value * 2) / 2;
+  return (
+    <span className="stars" role="img" aria-label={`${v} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((n) => (n <= v
+        ? <Star key={n} aria-hidden="true" />
+        : n - 0.5 === v
+          ? <span key={n} className="star-half" aria-hidden="true"><Star className="is-empty" /><StarHalf /></span>
+          : <Star key={n} className="is-empty" aria-hidden="true" />))}
+    </span>
+  );
+}
 
-  const recent = spots.slice(0, 4);
+export default function Landing() {
+  useEffect(() => { document.title = 'CalSpots · Study spots at UC Berkeley'; }, []);
 
   return (
     <div className="landing">
@@ -99,12 +109,11 @@ export default function Landing() {
               <Link to="/signup" className="btn btn--primary">Create an account</Link>
               <Link to="/signin" className="btn btn--secondary">Sign in</Link>
             </div>
-            <p className="label-12 secondary">Free for anyone with a @berkeley.edu email.</p>
           </div>
           <figure className="moffitt">
             <div className="moffitt__stage">
               <div className="moffitt__frame">
-                <img src={MOFFITT.src} alt={MOFFITT.alt} width="1280" height="853" />
+                <img src={MOFFITT.src} alt={MOFFITT.alt} width="1280" height="960" />
               </div>
               <div className="moffitt__review">
                 <div className="moffitt__who">
@@ -115,17 +124,12 @@ export default function Landing() {
                   </div>
                 </div>
                 <div className="row moffitt__rating">
-                  <span className="stars" role="img" aria-label={`${REVIEW.rating} out of 5 stars`}>
-                    {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= Math.round(REVIEW.rating) ? '' : 'is-empty'} aria-hidden="true" />)}
-                  </span>
+                  <Stars value={REVIEW.rating} />
                   <span className="rating">{REVIEW.rating}/5</span>
                 </div>
                 <p className="body-14">{REVIEW.text}</p>
               </div>
             </div>
-            <figcaption className="photo__credit">
-              Photo: <a href={MOFFITT.source}>{MOFFITT.credit}</a>, <a href={MOFFITT.licenseUrl}>{MOFFITT.license}</a>. Review shown as an example.
-            </figcaption>
           </figure>
         </section>
 
@@ -154,7 +158,6 @@ export default function Landing() {
               <Photo photo={PHOTOS[2]} />
             </div>
           </div>
-          <p className="label-13 secondary">All three are on the map. Tap their pins to see what they have.</p>
         </section>
 
         <section className="landing__how container" aria-labelledby="how-heading">
@@ -172,20 +175,6 @@ export default function Landing() {
           </ol>
         </section>
 
-        <section className="landing__recent container" aria-labelledby="recent-heading">
-          <h2 id="recent-heading" className="display-20">Recently added</h2>
-          {status === 'ready' && recent.length > 0 && (
-            <ul className="recent-list">
-              {recent.map((s) => (
-                <li key={s.id}>
-                  <span className="body-14 medium truncate">{s.name}</span>
-                  <span className="label-12 secondary">{categoryLabel(s.category, s.categoryOther)} · added {relativeDay(s.createdAt)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {status === 'error' && <p className="body-14 secondary">The list of spots didn’t load. Refresh to try again.</p>}
-        </section>
 
       </main>
 
@@ -194,6 +183,7 @@ export default function Landing() {
           <Logo />
           <span className="label-12">Made by Berkeley students.</span>
           <a className="label-12" href="https://github.com/brianhuang32007-cmyk/CalSpots">Source on GitHub</a>
+          <span className="label-12 landing__credits">Top photo: <a href={MOFFITT.source}>{MOFFITT.credit}</a>, <a href={MOFFITT.licenseUrl}>{MOFFITT.license}</a></span>
         </div>
       </footer>
     </div>
