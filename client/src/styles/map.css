@@ -616,3 +616,11 @@ p.map-note { display: block; background: none; }
   .explore__map[data-card="slot"] .live-share { top: calc(var(--space-4) + 2 * var(--control-height) + var(--control-height) + var(--space-3) * 2 + var(--space-2)); bottom: auto; }
 }
 .map-card__secondary .btn, .route-card__actions .btn { position: relative; }
+
+/* Kind chips (Library / Cafe) under the search box. Always full 44 px targets. */
+.map-kinds { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.map-kinds .pill { flex: none; min-height: var(--control-height); }
+.map-pill-wrap { display: grid; gap: var(--space-2); justify-items: start; width: min(100%, 440px); }
+.map-pill-wrap .map-pill { width: 100%; }
+.map-pill-wrap .map-kinds { gap: var(--space-1); }
+.map-pill-wrap .map-kinds .pill { box-shadow: var(--shadow-soft); }

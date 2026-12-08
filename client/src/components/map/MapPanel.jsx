@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, Search, SlidersHorizontal } from 'lucide-react';
 import SpotRow from '../SpotRow.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '../States.jsx';
+import KindChips from './KindChips.jsx';
 import QuickChips from './QuickChips.jsx';
 import ActiveFilters from './ActiveFilters.jsx';
 import SortMenu from './SortMenu.jsx';
@@ -32,7 +33,9 @@ export default function MapPanel({
 
   const { results } = f;
   const filtersOn = isOn('filters');
-  const narrowed = f.activeCount > 0 || !!f.query.trim();
+  const kindsOn = isOn('mapKindFilter');
+  const kindActive = kindsOn && f.kinds.length > 0;
+  const narrowed = f.activeCount > 0 || !!f.query.trim() || kindActive;
   return (
     <section className="map-list-panel" aria-labelledby="spots-heading">
       <div className="map-list-panel__top">
@@ -64,6 +67,7 @@ export default function MapPanel({
             </button>}
           </div>
         )}
+        {kindsOn && !mobile && <KindChips kinds={f.kinds} onToggle={f.toggleKind} />}
         {filtersOn && <QuickChips filters={f.filters} onToggle={f.toggle} />}
         {accessibleNote && <p className="form-alert">{accessibleNote}</p>}
         {filtersOn && <ActiveFilters filters={f.filters} category={f.category} source={f.source} onToggle={f.toggle} onCategory={f.setCategory} onSource={f.setSource} onClear={f.clearFilters} />}
@@ -91,10 +95,10 @@ export default function MapPanel({
           </div>
         ) : (
           <EmptyState
-            title={narrowed ? (filtersOn ? 'No spots match those filters' : 'No spots match that search') : 'No spots here yet. Add one?'}
-            action={narrowed ? <button type="button" className="btn btn--secondary" onClick={f.clearAll}>{filtersOn ? 'Clear filters' : 'Clear search'}</button> : <Link to={addHref} className="btn btn--primary">Add a spot here</Link>}
+            title={narrowed ? (filtersOn ? 'No spots match those filters' : kindActive ? 'No spots match.' : 'No spots match that search') : 'No spots here yet. Add one?'}
+            action={narrowed ? <button type="button" className="btn btn--secondary" onClick={f.clearAll}>{filtersOn ? 'Clear filters' : kindActive ? 'Clear the filter' : 'Clear search'}</button> : <Link to={addHref} className="btn btn--primary">Add a spot here</Link>}
           >
-            {narrowed ? (filtersOn ? 'Try turning a filter off, or search for something broader.' : 'Try a different name.') : 'Know a good place to study around here? Add it so others can find it.'}
+            {narrowed ? (filtersOn ? 'Try turning a filter off, or search for something broader.' : kindActive ? 'Clear the filter.' : 'Try a different name.') : 'Know a good place to study around here? Add it so others can find it.'}
           </EmptyState>
         ))}
       </div>

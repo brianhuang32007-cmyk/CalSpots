@@ -1,12 +1,13 @@
 import { isOn } from '../../lib/features.js';
+import KindChips from './KindChips.jsx';
 import { List, Search, SlidersHorizontal, X } from 'lucide-react';
 
 /**
  * Search and Filters floating at the top left of the map: always on phones, and on desktop only while the
  * list panel is closed (then it also has "Show list", which restores the last width).
  */
-export default function FloatingSearchPill({ query, onQuery, suggest, activeCount, onFilters, filtersOpen, onShowList, count, inputId = 'spot-search' }) {
-  return (
+export default function FloatingSearchPill({ query, onQuery, suggest, activeCount, onFilters, filtersOpen, onShowList, count, inputId = 'spot-search', kinds = null, onKind }) {
+  const pill = (
     <div className="map-pill" role="search">
       <div className="map-pill__search">
         <Search aria-hidden="true" />
@@ -26,6 +27,13 @@ export default function FloatingSearchPill({ query, onQuery, suggest, activeCoun
           <span className="map-pill__label">Show list</span>
         </button>
       )}
+    </div>
+  );
+  if (!kinds || !isOn('mapKindFilter')) return pill;
+  return (
+    <div className="map-pill-wrap">
+      {pill}
+      <KindChips kinds={kinds} onToggle={onKind} />
     </div>
   );
 }

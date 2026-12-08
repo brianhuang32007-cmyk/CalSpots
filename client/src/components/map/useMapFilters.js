@@ -43,6 +43,8 @@ export function useMapFilters({ prefs, userId }) {
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(() => (filtersOn ? startFilters(prefs.defaultFilters) : []));
   const [category, setCategory] = useState('');
+  const [kinds, setKinds] = useState([]); // Map kind chips (FEATURES.mapKindFilter): 'library' | 'cafe'; none = all
+  const toggleKind = useCallback((k) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k])), []);
   const [source, setSourceState] = useState(() => (filtersOn ? startSource(userId, prefs.sources) : 'all'));
   const [sort, setSort] = useState(() => (filtersOn && ['distance', 'rating', 'reviews', 'newest'].includes(prefs.sortBy) ? prefs.sortBy : 'distance'));
 
@@ -52,13 +54,13 @@ export function useMapFilters({ prefs, userId }) {
     try { localStorage.setItem(sourceKey(userId), v); } catch { /* private mode */ }
   }, [userId, filtersOn]);
   const toggle = useCallback((f) => setFilters((fs) => (fs.includes(f) ? fs.filter((x) => x !== f) : pickFeatures(fs, [...fs, f]))), []);
-  const clearFilters = useCallback(() => { setFilters([]); setCategory(''); setSource('all'); }, [setSource]);
+  const clearFilters = useCallback(() => { setFilters([]); setCategory(''); setSource('all'); setKinds([]); }, [setSource]);
   const clearAll = useCallback(() => { clearFilters(); setQuery(''); }, [clearFilters]);
 
   const params = useMemo(() => {
     const p = { sort: filtersOn ? SORT_PARAM[sort] || 'closest' : 'closest' };
     if (!filtersOn) {
-      if (query.trim()) p.q = query.trim();
+      if (query.trim() && isOn('mapSearchExtras')) p.q = query.trim(); // plain mode: the name match is done in the page
       return p;
     }
     if (source !== 'all') p.source = source;
@@ -85,5 +87,5 @@ export function useMapFilters({ prefs, userId }) {
     return `${n} ${noun}`;
   }, [filtersOn, filters, category, source, activeCount]);
 
-  return { query, setQuery, filters, toggle, category, setCategory, source, setSource, sort, setSort, params, activeCount, summarize, clearFilters, clearAll };
+  return { kinds, toggleKind, query, setQuery, filters, toggle, category, setCategory, source, setSource, sort, setSort, params, activeCount, summarize, clearFilters, clearAll };
 }

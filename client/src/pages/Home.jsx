@@ -98,6 +98,7 @@ export default function Home() {
 
   // "Near": where distances are measured from (Doe Library, you, a place or a dropped pin) plus the walking-time
   // filter. Fresh on every visit. nearApi.query is { lat, lng, radius? }; the spots query gets it below.
+  const extras = isOn('mapSearchExtras'); // place suggestions, Near chip, walk filter + circle, Search this area
   const nearApi = useNear({
     userPos, setUserPos, sortByDistance: privacy.sortByDistance, precise: privacy.preciseLocation, toast,
     onMove: useCallback((pt) => setFocus({ lat: pt.lat, lng: pt.lng, zoom: 16 }), []),
@@ -110,18 +111,23 @@ export default function Home() {
   const [override, setOverride] = useState(null); // { lat, lng, label }: list the spots around a tapped point instead of the area
   const [pin, setPin] = useState(null); // the temporary pin of a tapped point
   // The walking-time circle lists everything inside it (around the Near origin), wherever the map is panned.
-  const walkOverride = useMemo(() => (nearApi.radiusM ? { lat: origin.lat, lng: origin.lng, radius: nearApi.radiusM } : null), [nearApi.radiusM, origin]);
-  const q = useMapQuery({ params: f0.params, origin, override: override || walkOverride });
+  const walkOverride = useMemo(() => (extras && nearApi.radiusM ? { lat: origin.lat, lng: origin.lng, radius: nearApi.radiusM } : null), [extras, nearApi.radiusM, origin]);
+  const q = useMapQuery({ params: f0.params, origin, override: override || walkOverride, wholeArea: !extras });
   const results = useMemo(() => {
     let list = q.spots;
+    if (!extras) { // plain search: name only, done here (the server is asked for everything)
+      const needle = query.trim().toLowerCase();
+      if (needle) list = list.filter((s) => (s.name || '').toLowerCase().includes(needle));
+    }
+    if (isOn('mapKindFilter') && f0.kinds.length) list = list.filter((s) => f0.kinds.includes(s.category));
     if (accessibility.accessibleOnly) list = list.filter((s) => s.accessible !== false); // unknown stays visible
     if (prefs.hideClosed) list = list.filter((s) => s.open?.status !== 'closed');
     return list;
-  }, [q.spots, accessibility.accessibleOnly, prefs.hideClosed]);
+  }, [q.spots, extras, query, f0.kinds, accessibility.accessibleOnly, prefs.hideClosed]);
   const status = q.status; // 'loading' | 'ready' | 'error'
   const f = useMemo(() => ({
     ...f0, results, counts: q.counts,
-    summary: nearApi.walk ? `${results.length} ${results.length === 1 ? 'spot' : 'spots'} within a ${nearApi.walk} min walk` : f0.summarize(results.length),
+    summary: extras && nearApi.walk ? `${results.length} ${results.length === 1 ? 'spot' : 'spots'} within a ${nearApi.walk} min walk` : f0.summarize(results.length),
     clearAll: () => { f0.clearAll(); nearApi.setWalk(null); },
   }), [f0, results, q.counts, nearApi.walk, nearApi.setWalk]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -272,7 +278,7 @@ export default function Home() {
   const chooseStart = () => { const chip = document.getElementById('near-chip'); if (chip?.offsetParent) chip.click(); };
 
   // Search box suggestions: a spot opens on the map, a place becomes the Near origin.
-  const suggest = (
+  const suggest = !extras ? null : (
     <PlaceSuggest
       query={query} near={origin}
       onPickSpot={(r) => { f0.setQuery(''); select(r.id); setFocus({ lat: r.lat, lng: r.lng, zoom: 17 }); }}
@@ -333,7 +339,7 @@ export default function Home() {
     panel, f, status, retry: q.retry, units: prefs.units, selectedId, onSelect: select, onHover: setHoverId,
     onFilters: openFilters, filtersOpen: !!filtersAnchor,
     suggest,
-    nearSlot: (
+    nearSlot: !extras ? null : (
       <div className="near">
         <NearChip
           near={near} locating={nearApi.locating} pin={pin} onMe={nearApi.chooseMe} onDefault={nearApi.chooseDefault}
@@ -384,21 +390,21 @@ export default function Home() {
             sessionPins={isOn('groups') ? sessionPins : null}
             highlightId={hoverId}
           >
-            <WalkRadius origin={origin} radiusM={nearApi.radiusM} showPoint={near.kind === 'place' || near.kind === 'pin'} fitKey={`${near.kind}|${near.lat}|${near.lng}`} bottomInset={mobile ? sheetH : 0} />
+            {extras && <WalkRadius origin={origin} radiusM={nearApi.radiusM} showPoint={near.kind === 'place' || near.kind === 'pin'} fitKey={`${near.kind}|${near.lat}|${near.lng}`} bottomInset={mobile ? sheetH : 0} />}
             <DirectionsLayer state={dir.state} bottomInset={mobile ? sheetH : 0} />
           </SpotMap>
           {pillShown && (
             <div className="map-overlay map-overlay--top-left">
               <FloatingSearchPill
                 query={f.query} onQuery={f.setQuery} suggest={suggest} activeCount={f.activeCount} onFilters={openFilters} filtersOpen={!!filtersAnchor}
-                onShowList={mobile ? null : panel.open} count={results.length}
+                onShowList={mobile ? null : panel.open} count={results.length} kinds={f.kinds} onKind={f.toggleKind}
               />
             </div>
           )}
           {/* Slots for the map-browsing work. Each is empty until it is given content; none overlaps another corner:
               top center (Search this area), card (selected spot or place, bottom left, above the attribution). */}
           <div className="map-overlay map-overlay--top-center" data-slot="top-center">
-            {q.stale && !override && !dir.state && (
+            {extras && q.stale && !override && !dir.state && (
               <button type="button" className="btn btn--secondary map-area-btn" onClick={q.searchArea}>Search this area</button>
             )}
           </div>

@@ -14,6 +14,7 @@ const round = (n, d = 5) => Number(n.toFixed(d));
  * - params: the filter query built by useMapFilters (`source`, `category`, `features`, `open`, `q`, `sort`).
  * - origin: { lat, lng } distances are measured from (the Near origin).
  * - extra: more query keys, e.g. { radius: 800 } for the walk-time circle.
+ * - wholeArea: no bounding box at all: every active spot loads once, panning never needs a reload (no "Search this area").
  * - override: { lat, lng, radius? } lists spots around a point (closest first) instead of the visible area.
  *
  * The map calls `onViewport({ bbox, zoom, center }, { user })` after every move. Moves the program made (flyTo, list click,
@@ -21,7 +22,7 @@ const round = (n, d = 5) => Number(n.toFixed(d));
  * so the list does not jump while panning. Filter changes reload with the last searched area. Requests are
  * debounced 300 ms and abortable; the previous list stays (dimmed, `refreshing`) until the new one arrives.
  */
-export function useMapQuery({ params, origin, extra = null, override = null, enabled = true }) {
+export function useMapQuery({ params, origin, extra = null, override = null, enabled = true, wholeArea = false }) {
   const [view, setView] = useState(null);
   const [committed, setCommitted] = useState(null);
   const committedRef = useRef(null);
@@ -38,11 +39,11 @@ export function useMapQuery({ params, origin, extra = null, override = null, ena
   const searchArea = useCallback(() => setView((v) => { if (v) commit(v); return v; }), [commit]);
 
   const stale = useMemo(() => {
-    if (override || !view || !committed || view === committed) return false;
+    if (wholeArea || override || !view || !committed || view === committed) return false;
     if (view.zoom !== committed.zoom) return true;
     const [w, s, e, n] = committed.bbox;
     return Math.abs(view.center.lng - committed.center.lng) / (e - w) > STALE_SHIFT || Math.abs(view.center.lat - committed.center.lat) / (n - s) > STALE_SHIFT;
-  }, [view, committed, override]);
+  }, [view, committed, override, wholeArea]);
 
   const qs = useMemo(() => {
     const p = new URLSearchParams();
@@ -51,12 +52,12 @@ export function useMapQuery({ params, origin, extra = null, override = null, ena
       p.set('lat', round(override.lat)); p.set('lng', round(override.lng)); p.set('radius', String(override.radius || 600)); p.set('sort', 'closest');
     } else {
       if (origin) { p.set('lat', round(origin.lat)); p.set('lng', round(origin.lng)); }
-      if (committed) p.set('bbox', committed.bbox.map((n) => round(n, 6)).join(','));
+      if (committed && !wholeArea) p.set('bbox', committed.bbox.map((n) => round(n, 6)).join(','));
     }
     return p.toString();
-  }, [params, extra, origin, override, committed]);
+  }, [params, extra, origin, override, committed, wholeArea]);
 
-  const ready = enabled && (!!override || !!committed);
+  const ready = enabled && (!!override || !!committed || wholeArea);
   useEffect(() => {
     if (!ready) return undefined;
     const ctrl = new AbortController();
