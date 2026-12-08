@@ -125,3 +125,7 @@
   .sav .segmented label { min-height: var(--control-height); }
 }
 @media (prefers-reduced-motion: reduce) { .sav-spots, .sav-act { transition: none; } }
+
+/* Visually hidden text inside an action is positioned against the action, never a distant ancestor (it can't leak past the button) */
+.sav-act { position: relative; max-width: 100%; }
+.sav-act > span:not(.visually-hidden) { min-width: 0; }

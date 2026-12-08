@@ -9,7 +9,7 @@ const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 export const pinKey = (spot, { selected = false, closed = false, official = false } = {}) => `${spot.category}|${selected ? 's' : ''}${closed ? 'c' : ''}${official ? 'o' : ''}`;
 
 /**
- * A spot's pin: its category icon in a navy circle. Official spots carry a small gold check mark on the corner,
+ * A spot's pin: its category icon in a navy circle. Featured spots carry a small gold check mark on the corner,
  * closed spots fade, the selected pin is larger and highlighted.
  */
 export function pinIcon(spot, { selected = false, closed = false, official = false } = {}) {

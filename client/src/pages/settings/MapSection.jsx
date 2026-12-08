@@ -55,8 +55,8 @@ export default function MapSection() {
             <option value="newest">Newest</option>
           </select>
         </SettingRow>
-        <SettingRow label="Spots to show" labelId="lbl-sources" description="Starter spots are the ones CalSpots added; student spots are posted by students." stack>
-          <Segmented name="sources" labelledBy="lbl-sources" value={m.sources} options={[{ value: 'all', label: 'Both' }, { value: 'seed', label: 'Starter spots only' }, { value: 'student', label: 'Student spots only' }]} onChange={(v) => save({ sources: v })} />
+        <SettingRow label="Spots to show" labelId="lbl-sources" description="Featured spots are the ones CalSpots added and checked; community spots are posted by students." stack>
+          <Segmented name="sources" labelledBy="lbl-sources" value={m.sources} options={[{ value: 'all', label: 'Both' }, { value: 'seed', label: 'Featured only' }, { value: 'student', label: 'Community only' }]} onChange={(v) => save({ sources: v })} />
         </SettingRow>
         <SettingRow label="Minimum rating to show" htmlFor="minrating" description="Spots without ratings yet are always shown.">
           <select id="minrating" className="select select--auto" value={m.minRating} onChange={(e) => save({ minRating: Number(e.target.value) })}>

@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export const OFFICIAL_EXPLANATION = 'Official spot: added and checked by the CalSpots team.';
+export const OFFICIAL_EXPLANATION = 'Featured spot: added and checked by the CalSpots team.';
 
 /**
- * Small "Official" pill. Renders nothing for community spots.
+ * Small "Featured" pill. Renders nothing for community spots.
  * Hover or focus shows a tooltip; a tap or Enter toggles the same text as a popover (touch has no hover).
  * Pass showTip={false} where the badge sits inside another button or link (a plain label, no popover).
  */
 export default function SpotBadge({ isOfficial, size = 'sm', showTip = true, className = '' }) {
   if (!isOfficial) return null;
   const cls = `spot-badge spot-badge--${size} ${className}`.trim();
-  if (!showTip) return <span className={cls}>Official</span>;
+  if (!showTip) return <span className={cls}>Featured</span>;
   return <TipBadge cls={cls} />;
 }
 
@@ -72,7 +72,7 @@ function TipBadge({ cls }) {
         onFocus={(e) => setFocus(e.target.matches(':focus-visible'))}
         onBlur={() => setFocus(false)}
       >
-        Official
+        Featured
       </button>
       {open && createPortal(
         <div
@@ -91,7 +91,7 @@ function TipBadge({ cls }) {
 }
 
 /**
- * A spot name with its Official pill. The name truncates and the pill never wraps or shrinks.
+ * A spot name with its Featured pill. The name truncates and the pill never wraps or shrinks.
  * Pass the name as `name`, or as children when it is a link. wrap: let the name wrap over lines (headings),
  * the pill then follows the last word.
  */

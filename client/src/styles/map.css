@@ -587,8 +587,9 @@ p.map-note { display: block; background: none; }
 .map-card__tags li { padding: 2px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); font-size: calc(12px * var(--text-scale, 1)); color: var(--color-text-secondary); }
 .map-card__actions { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
 .map-card__primary { justify-content: center; width: 100%; }
-.map-card__secondary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-.map-card__secondary > * { justify-content: center; min-width: 0; }
+.map-card__secondary { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Buttons size to their label and wrap onto a second row when the card is narrow, so a label never spills over its edge */
+.map-card__secondary > * { flex: 1 1 auto; justify-content: center; min-width: 0; white-space: nowrap; }
 .map-card__secondary .btn svg { width: 16px; height: 16px; }
 .map-card--place .map-card__actions { grid-template-columns: 1fr; }
 .map-place__group { display: grid; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--color-border); }
@@ -608,9 +609,10 @@ p.map-note { display: block; background: none; }
 .leaflet-popup-content .map-card p,
 .leaflet-popup-content .map-card h2,
 .leaflet-popup-content .map-card ul { margin: 0; }
-.map-card__secondary .btn { padding-inline: 8px; gap: 4px; }
+.map-card__secondary .btn { padding-inline: 12px; gap: 6px; }
 
 /* A card in the card corner of a narrow map would cover the live toggle: it moves under the zoom and locate buttons */
 @container map (max-width: 760px) {
   .explore__map[data-card="slot"] .live-share { top: calc(var(--space-4) + 2 * var(--control-height) + var(--control-height) + var(--space-3) * 2 + var(--space-2)); bottom: auto; }
 }
+.map-card__secondary .btn, .route-card__actions .btn { position: relative; }

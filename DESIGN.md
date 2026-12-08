@@ -116,6 +116,11 @@ Lucide, 1.5–2px stroke, 14–18px. Used in nav, map controls and a few actions
 - Leaflet maps are isolated (`.leaflet-container { isolation: isolate }`) so their z-indexes never cover menus or dialogs.
 - Reduced motion (system or Settings › Accessibility) turns page transitions off entirely.
 
+### Featured spots and photo carousel
+- Built-in spots are called **Featured** everywhere users see them (pill, tooltip "Featured spot: added and checked by the CalSpots team.", map source control "All / Featured / Community", Filters, chips, Settings). The API keeps `source: 'official'` and `isOfficial`; only labels changed.
+- `PhotoCarousel` (`client/src/components/spots/PhotoCarousel.jsx`, styles `photo-carousel.css`) shows every spot photo: Spot details and the map preview card. The frame has a fixed shape from CSS (3:2 desktop, 4:3 phones, 2:1 in the map card), images use `object-fit: cover`, and the credit line has a reserved height, so switching photos never moves the page. Arrows (44 px) fade in over the outer thirds on hover, show on keyboard focus and always on touch screens, and hide at the ends. Slide is 250 ms ease (instant under reduced motion), swipe drags the track, ArrowLeft / ArrowRight work when focused, counter reads "2 / 5".
+- Buttons whose label sits beside an icon (Directions, Save, Share) must wrap to a new row rather than squeeze: `white-space: nowrap`, `flex: 1 1 auto`, no fixed-width columns.
+
 ### Logo and Berkeley imagery
 - Logo: a gold "C" (for Cal) on a rounded Berkeley Blue tile, next to "CalSpots" in Cal Sans. Component: `client/src/components/Logo.jsx`; favicon matches.
 - Never use UC Berkeley's official logos, seal or wordmarks. They are trademarks the university licenses only to registered campus groups, and using them would make an unaffiliated site look official. Use the Berkeley colors and our own line drawing of the Campanile (`Campanile.jsx`) instead, and keep the "Not affiliated with UC Berkeley" line in footers.

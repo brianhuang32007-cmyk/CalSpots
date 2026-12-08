@@ -409,40 +409,7 @@ button.fcard { font: inherit; cursor: pointer; }
 .sd__back:hover { color: var(--color-text); }
 
 .sd__figure { display: grid; gap: var(--space-2); margin: 0; min-width: 0; }
-.sd__photo {
-  width: min(100%, calc(62vh / var(--r, 0.66)));
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-.skeleton.sd__photo-skel { width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: var(--radius-md); }
-.sd__credit {
-  display: grid;
-  gap: 2px;
-  font-size: calc(12px * var(--text-scale, 1));
-  color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
-}
-.sd__similar { color: var(--color-text); }
-.sd__strip {
-  display: flex;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-1);
-  margin-inline: calc(-1 * var(--space-1));
-  list-style: none;
-  overflow-x: auto;
-}
-.sd__thumb {
-  display: block;
-  width: 76px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: none;
-  cursor: pointer;
-}
-.sd__thumb[aria-current="true"] { border-color: var(--color-text); }
+.skeleton.sd__photo-skel { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: var(--radius-md); }
 
 .sd__head { display: grid; gap: var(--space-2); }
 .sd__meta {

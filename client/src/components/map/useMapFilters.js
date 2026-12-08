@@ -15,11 +15,11 @@ export const SORTS = [
 
 export const SOURCES = [
   { id: 'all', label: 'All' },
-  { id: 'official', label: 'Official only' },
+  { id: 'official', label: 'Featured only' },
   { id: 'community', label: 'Community only' },
 ];
 
-/** Official (built in) or community (posted by a student). Reads isOfficial when the API sends it, else source. */
+/** Featured (built in; isOfficial in the API) or community (posted by a student). Reads isOfficial when the API sends it, else source. */
 export const isOfficialSpot = (s) => (typeof s.isOfficial === 'boolean' ? s.isOfficial : s.source === 'official' || s.source === 'seed' || (s.source == null && s.createdBy == null));
 
 const startFilters = (list = []) => [...new Set(list.map(migrateFilter))].filter((f) => FILTER_KEYS.includes(f));

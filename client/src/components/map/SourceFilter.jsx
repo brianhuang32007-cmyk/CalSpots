@@ -1,8 +1,8 @@
 import { SOURCES } from './useMapFilters.js';
 
-const SHORT = { all: 'All', official: 'Official', community: 'Community' };
+const SHORT = { all: 'All', official: 'Featured', community: 'Community' };
 
-/** All / Official / Community with the counts for the visible area: "All 64 · Official 38 · Community 26". */
+/** All / Featured / Community with the counts for the visible area: "All 64 · Featured 38 · Community 26". */
 export default function SourceFilter({ source, onSource, counts }) {
   return (
     <div className="segmented map-source map-source--panel" role="radiogroup" aria-label="Show spots from">

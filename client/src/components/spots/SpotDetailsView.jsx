@@ -1,12 +1,22 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import Avatar from '../Avatar.jsx';
-import SpotPhoto, { creditName } from '../discover/SpotPhoto.jsx';
+import PhotoCarousel from './PhotoCarousel.jsx';
 import { RatingLine, placeLine } from '../discover/SpotCard.jsx';
 import { FEATURES, FEATURE_LABELS, hasHours, hoursTags, relativeDay, spotOpenState, weekRows } from '../../lib/spots.js';
 import { formatDate } from '../../lib/format.js';
 import { SpotName } from './SpotBadge.jsx';
+
+/** A usable http(s) link from the researched `website` string, or null (missing, empty or not a web address). */
+function webLink(raw) {
+  const v = typeof raw === 'string' ? raw.trim() : '';
+  if (!v) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    return { href: u.href, label: u.hostname.replace(/^www\./, '') };
+  } catch { return null; }
+}
 
 const FEATURE_ORDER = FEATURES.map((f) => f.key);
 
@@ -17,10 +27,7 @@ const FEATURE_ORDER = FEATURES.map((f) => f.key);
  * onAddHours: "Add hours" / "Update hours" (the page); in the preview, editSlot('hours') takes its place.
  */
 export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => null, onAddHours, preview = false }) {
-  const [shown, setShown] = useState(0);
-  useEffect(() => { setShown(0); }, [spot.id, spot.photos?.length]);
   const photos = spot.photos?.length ? spot.photos : spot.photo ? [spot.photo] : [];
-  const main = photos[shown] || photos[0] || null;
   const features = FEATURE_ORDER.filter((f) => spot.features?.includes(f));
   const place = placeLine(spot, units);
   // Open now / Closes soon / Open late / Open 24 hours are computed from the hours, never tagged.
@@ -28,44 +35,15 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
   const timeTags = hoursTags(open);
   const structured = hasHours(spot.hours);
   const where = [spot.building, spot.floorOrRoom].filter(Boolean).join(', ');
+  const website = webLink(spot.website);
   const about = spot.description || spot.note;
-  const ratio = main?.width && main?.height ? Math.min(Math.max(main.height / main.width, 0.4), 1.5) : 0.6;
 
   return (
     <>
       <figure className="sd__figure">
-        <div className="sd__photo" style={{ '--r': ratio }}>
-          <SpotPhoto photo={main} category={spot.category} ratio={main ? ratio : 0.5} credit={false} eager />
+        <PhotoCarousel photos={photos} category={spot.category} caption={!preview} label={`Photos of ${spot.name}`}>
           {editSlot('photos')}
-        </div>
-        {/* Credit line only when there's something to say: no bare "Photo" for a student's own upload. */}
-        {main && !preview && (main.isPlaceholder || main.credit || main.license || main.sourceUrl) && (
-          <figcaption className="sd__credit">
-            {main.isPlaceholder && <span className="sd__similar">Photo of a similar place, not this exact spot.</span>}
-            {(main.credit || main.license || main.sourceUrl) && (
-              <span>
-                {[main.credit ? `Photo: ${creditName(main.credit)}` : null, main.license || null].filter(Boolean).join(' · ')}
-                {main.sourceUrl && (
-                  <>
-                    {main.credit || main.license ? ' · ' : ''}
-                    <a href={main.sourceUrl} target="_blank" rel="noreferrer noopener">Source</a>
-                  </>
-                )}
-              </span>
-            )}
-          </figcaption>
-        )}
-        {photos.length > 1 && (
-          <ul className="sd__strip" aria-label="More photos">
-            {photos.map((p, i) => (
-              <li key={p.url}>
-                <button type="button" className="sd__thumb" aria-current={i === shown || undefined} aria-label={`Show photo ${i + 1} of ${photos.length}`} onClick={() => setShown(i)}>
-                  <SpotPhoto photo={p} category={spot.category} ratio={0.75} credit={false} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
+        </PhotoCarousel>
       </figure>
 
       <header className="sd__head">
@@ -116,7 +94,6 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
                   </div>
                 ))}
               </dl>
-              {spot.accessNotes && <p className="sd__hours-note break-anywhere">{spot.accessNotes}</p>}
               <p className="sd__hours-note">
                 {spot.hoursCheckedAt ? `Last checked ${relativeDay(spot.hoursCheckedAt)}.` : ''}
                 {onAddHours && <> <button type="button" className="btn btn--ghost btn--sm sd__inline-btn" onClick={onAddHours}>Update hours</button></>}
@@ -142,10 +119,22 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
             <dd className="break-anywhere">{where || <span className="secondary">No building or floor given</span>}</dd>
           </div>
         )}
+        {spot.accessNotes && (
+          <div>
+            <dt>Access</dt>
+            <dd className="break-anywhere">{spot.accessNotes}</dd>
+          </div>
+        )}
         {spot.address && (
           <div>
             <dt>Address</dt>
             <dd className="break-anywhere">{spot.address}</dd>
+          </div>
+        )}
+        {website && (
+          <div>
+            <dt>Website</dt>
+            <dd className="break-anywhere"><a href={website.href} target="_blank" rel="noopener noreferrer">{website.label}<span className="visually-hidden"> (opens in a new tab)</span></a></dd>
           </div>
         )}
         {(about || preview) && (

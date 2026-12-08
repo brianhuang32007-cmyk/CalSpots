@@ -58,7 +58,7 @@ export default function FiltersPopover({ anchor, sheet, onClose, filters, onTogg
               </span>
             ))}
           </div>
-          {counts && <p className="label-12 secondary">{counts.all} spots: {counts.official} official, {counts.community} community</p>}
+          {counts && <p className="label-12 secondary">{counts.all} spots: {counts.official} featured, {counts.community} community</p>}
         </div>
       </div>
       <div className="map-filters__foot">

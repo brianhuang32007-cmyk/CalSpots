@@ -1,0 +1,109 @@
+/* PhotoCarousel: a fixed-shape frame, so photos of any size never move the page. */
+.pcar { display: grid; gap: var(--space-2); min-width: 0; }
+.pcar__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  aspect-ratio: 3 / 2;
+  width: min(100%, calc(62vh * 1.5));
+  touch-action: pan-y;
+  isolation: isolate;
+}
+.pcar--card .pcar__frame { aspect-ratio: 2 / 1; width: 100%; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.pcar--card { gap: 0; }
+@media (max-width: 560px) {
+  .pcar--detail .pcar__frame { aspect-ratio: 4 / 3; width: 100%; }
+}
+.pcar__track {
+  display: flex;
+  height: 100%;
+  transition: transform 250ms ease;
+  will-change: transform;
+}
+.pcar__frame.is-dragging .pcar__track { transition: none; }
+.pcar__slide { flex: 0 0 100%; min-width: 0; height: 100%; }
+.pcar .pcar__photo { height: 100%; aspect-ratio: auto !important; border-radius: 0; box-shadow: none; }
+
+/* Arrows: the outer thirds are hover zones; the arrow fades in when the pointer is over its side. */
+.pcar__zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 34%;
+  display: flex;
+  align-items: center;
+  z-index: 2;
+}
+.pcar__zone--prev { left: 0; justify-content: flex-start; padding-left: var(--space-2); }
+.pcar__zone--next { right: 0; justify-content: flex-end; padding-right: var(--space-2); }
+.pcar__arrow {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 1px solid var(--color-control-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms var(--ease-out), background-color var(--duration) var(--ease-out), transform var(--duration) var(--ease-out);
+}
+.pcar__arrow svg { width: 20px; height: 20px; }
+.pcar__arrow:hover { background: var(--color-bg-subtle); }
+.pcar__arrow:active { transform: scale(0.96); }
+.pcar__arrow[data-off] { visibility: hidden; }
+.pcar__zone:hover .pcar__arrow,
+.pcar__frame:focus-visible .pcar__arrow,
+.pcar__arrow:focus-visible { opacity: 1; }
+.pcar__frame:focus-visible { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+@media (hover: none) {
+  .pcar__arrow { opacity: 0.92; }
+}
+.pcar--card .pcar__arrow { width: var(--control-height); height: var(--control-height); }
+
+.pcar__count {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 3;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.62);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* The credit line has a reserved height (2 lines, 3 on phones) so it never moves what is below it. */
+.pcar__caption {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  height: 2.8em;
+  margin: 0;
+  font-size: calc(12px * var(--text-scale, 1));
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+}
+@media (max-width: 560px) { .pcar__caption { height: 4.2em; } }
+.pcar__caption-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (max-width: 560px) { .pcar__caption-text { -webkit-line-clamp: 3; } }
+.pcar__similar { display: block; color: var(--color-text); }
+.pcar__source { flex: none; }
+
+@media (prefers-reduced-motion: reduce) { .pcar__track, .pcar__arrow { transition: none; } }
+html[data-reduce-motion] .pcar__track, html[data-reduce-motion] .pcar__arrow { transition: none !important; }

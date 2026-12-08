@@ -60,6 +60,7 @@ const spotSchema = new mongoose.Schema(
     hoursText: { type: String, default: '' }, // legacy free-text hours (OpenStreetMap), read-only
     accessNotes: { type: String, default: '', trim: true, maxlength: ACCESS_NOTES_MAX }, // "Swipe in after 6pm"
     hoursCheckedAt: { type: Date, default: null },
+    website: { type: String, default: '', trim: true, maxlength: 300 }, // official site (featured spots: researched)
     photos: { type: [photoSchema], default: [] },
     // 'official' (built in / promoted by an admin) or 'community'. Old 'seed' / 'student' values still load during the
     // transition (shared/spotSource.js); users can never set it through the API.
@@ -124,6 +125,7 @@ spotSchema.methods.toPublic = function toPublic() {
     hours,
     hoursText: this.hoursText || '',
     accessNotes: this.accessNotes || '',
+    website: this.website || '',
     hoursCheckedAt: this.hoursCheckedAt || null,
     photos: orderedPhotos(this.photos || []).map(photoView),
     source: normalizeSource(this.source),

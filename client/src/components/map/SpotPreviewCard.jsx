@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Navigation, Share2, X } from 'lucide-react';
 import SpotBadge from '../spots/SpotBadge.jsx';
 import SpotShareDialog from '../spots/SpotShareDialog.jsx';
-import SpotPhoto from '../discover/SpotPhoto.jsx';
+import PhotoCarousel from '../spots/PhotoCarousel.jsx';
 import { RatingLine } from '../discover/SpotCard.jsx';
 import SaveButton from '../saves/SaveButton.jsx';
 import { formatDistance } from '../../lib/format.js';
@@ -12,7 +12,7 @@ import { FEATURE_LABELS, categoryLabel, spotOpenState } from '../../lib/spots.js
 const MAX_TAGS = 4;
 
 /**
- * What a tapped spot shows: cover photo, name + Official badge, category, rating and review count, distance and
+ * What a tapped spot shows: cover photo, name + Featured badge, category, rating and review count, distance and
  * walking time, open or closed with the closing time, feature tags, then Directions, Save, Share and View details.
  * `variant` is where it sits: 'popup' (next to the pin), 'slot' (the card corner of the map) or 'sheet' (mobile).
  * `onDirections(spot)` starts the walking route (the directions work).
@@ -24,12 +24,13 @@ export default function SpotPreviewCard({ spot, units = 'mi', variant = 'popup',
   const tags = (spot.features || []).map((k) => FEATURE_LABELS[k]).filter(Boolean);
   const dist = spot.distanceMi != null ? formatDistance(spot.distanceMi, units) : null;
   const walk = spot.walkMin != null ? `${spot.walkMin} min walk` : null;
+  const photos = spot.photos?.length ? spot.photos : spot.photo ? [spot.photo] : [];
   const hasRating = spot.avgRating != null || spot.ratingCount > 0;
 
   return (
     <article className={`map-card map-card--${variant}`} aria-label={spot.name}>
       <div className="map-card__media">
-        <SpotPhoto photo={spot.photo || spot.photos?.[0]} category={spot.category} ratio={0.42} sizes="360px" credit={false} />
+        <PhotoCarousel variant="card" photos={photos} category={spot.category} label={`Photos of ${spot.name}`} />
         {onClose && (
           <button type="button" className="map-card__close" onClick={onClose} aria-label="Close preview"><X aria-hidden="true" /></button>
         )}

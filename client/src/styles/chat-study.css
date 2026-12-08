@@ -469,3 +469,4 @@ button.study-poll__btn:hover { border-color: var(--color-text-secondary); }
   .study-poll__btn > .study-poll__fill { transition: none; }
 }
 html[data-reduce-motion] .study-live-dot::after { animation: none; }
+.study-card .btn { position: relative; max-width: 100%; }
