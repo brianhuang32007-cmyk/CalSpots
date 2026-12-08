@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, ChevronLeft, MapPin, MoreHorizontal } from 'lucide-react';
+import { ChevronLeft, MapPin, MoreHorizontal } from 'lucide-react';
+import SaveButton from '../components/saves/SaveButton.jsx';
 import { cached, clearApiCache } from '../lib/api.js';
 import { EmptyState, ErrorState } from '../components/States.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -212,10 +213,7 @@ export default function DiscussPost() {
                   <div className="dp__actions">
                     <span className="dp__vote-row"><VoteControl targetType="thread" targetId={p.id} score={p.score} myVote={p.myVote} layout="row" label={p.title} onChange={patch} /></span>
                     <ShareMenu post={p} onPatch={patch} variant="button" />
-                    <button type="button" className="btn btn--secondary btn--sm" onClick={actions.save} aria-pressed={!!p.saved}>
-                      {p.saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-                      {p.saved ? 'Saved' : 'Save'}
-                    </button>
+                    <SaveButton type="post" id={p.id} name={p.title} initialSaved={p.isSaved ?? p.saved} size="sm" variant="label" bare className="btn btn--secondary btn--sm" placement="post-page" />
                     <button type="button" className="btn btn--secondary btn--sm dp__follow" onClick={actions.follow} aria-pressed={!!p.following}
                       title={p.following ? 'You’re told about new comments' : 'Get told about new comments'}>
                       {p.following ? 'Following' : 'Follow'}

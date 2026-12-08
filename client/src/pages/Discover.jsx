@@ -210,23 +210,6 @@ export default function Discover() {
   const { log } = useEventLog('discover');
   const trackImpression = useImpressions(log);
 
-  const patchSpot = (id, patch) => setFeed((f) => ({
-    ...f,
-    cards: f.cards.map((c) => (c.type === 'spot' && c.spot.id === id ? { ...c, spot: { ...c.spot, ...patch } } : c)),
-  }));
-
-  const onSave = async (spot) => {
-    const was = spot.saved;
-    patchSpot(spot.id, { saved: !was });
-    try {
-      await api(`/me/saved/${spot.id}`, { method: was ? 'DELETE' : 'PUT' });
-      toast(was ? `Removed ${spot.name} from saved` : `Saved ${spot.name}`);
-    } catch (err) {
-      patchSpot(spot.id, { saved: was });
-      toast(err.message);
-    }
-  };
-
   const setHidden = (id, on) => setFeed((f) => {
     const hidden = new Set(f.hidden);
     if (on) hidden.add(id); else hidden.delete(id);
@@ -306,7 +289,6 @@ export default function Discover() {
           card={c}
           units={units}
           hidden={feed.hidden.has(c.spot.id)}
-          onSave={onSave}
           onHide={onHide}
           onUndoHide={onUndoHide}
           onOpen={onOpen}

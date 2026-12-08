@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, MapPin, MoreHorizontal, Share2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MapPin, MoreHorizontal, Share2 } from 'lucide-react';
+import SaveButton from '../components/saves/SaveButton.jsx';
 import AppShell from '../components/AppShell.jsx';
 import Modal, { ConfirmDialog } from '../components/Modal.jsx';
 import { EmptyState, ErrorState } from '../components/States.jsx';
@@ -96,17 +97,6 @@ export default function Thread() {
 
   const set = (patch) => setState((s) => ({ ...s, thread: { ...s.thread, ...patch } }));
 
-  const toggleSave = async () => {
-    const on = !t.saved;
-    set({ saved: on });
-    try {
-      await threadsApi.save(t.id, on);
-      toast(on ? 'Saved' : 'Removed from saved');
-    } catch (err) {
-      set({ saved: !on });
-      toast(err.message);
-    }
-  };
   const copy = () => copyText(threadUrl(t.id)).then((ok) => toast(ok ? 'Link copied' : 'Couldn’t copy the link'));
   const del = async () => {
     setBusy(true);
@@ -175,10 +165,7 @@ export default function Thread() {
 
               <div className="thread__actions">
                 <VoteControl targetType="thread" targetId={t.id} score={t.score} myVote={t.myVote} layout="row" label={t.title} onChange={(v) => set(v)} />
-                <button type="button" className="btn btn--secondary btn--sm" onClick={toggleSave} aria-pressed={!!t.saved}>
-                  {t.saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-                  {t.saved ? 'Saved' : 'Save'}
-                </button>
+                <SaveButton type="post" id={t.id} name={t.title} initialSaved={t.isSaved ?? t.saved} size="sm" variant="label" bare className="btn btn--secondary btn--sm" placement="post-page" />
                 <Menu
                   label="Share"
                   trigger={(p) => <button {...p} className="btn btn--secondary btn--sm"><Share2 aria-hidden="true" />Share</button>}

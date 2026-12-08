@@ -24,6 +24,7 @@ const GROUPS = [
   ['Spots', [
     ['new_spots_near', 'New spots added near me'],
     ['saved_spot_changed', 'A saved spot changed its hours or info'],
+    ['saved_spot_closed', 'A saved spot closed or was removed'],
     ['finals_reminders', 'Finals-week reminders'],
   ]],
   ['From CalSpots', [

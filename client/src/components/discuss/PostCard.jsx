@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, MessageSquare, MoreHorizontal } from 'lucide-react';
+import { MessageSquare, MoreHorizontal } from 'lucide-react';
 import Menu from '../friends/Menu.jsx';
 import VoteControl from '../posts/VoteControl.jsx';
 import { SpotChip } from '../posts/bits.jsx';
@@ -8,6 +8,7 @@ import ShareMenu from './ShareMenu.jsx';
 import { Badges, CrosspostCard, LabelRow, NewSpotCard, PhotoPreview, PostByline, postMenuItems, usePostActions } from './PostBits.jsx';
 import { TableIcon } from './tables/ui.jsx';
 import { compactCount } from './discussApi.js';
+import SaveButton from '../saves/SaveButton.jsx';
 import '../../styles/discuss.css';
 
 // Clicks on these never open the post: they do their own thing.
@@ -80,9 +81,7 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
           </p>
         </div>
         <div className="pc__end">
-          <button type="button" className="pc__action pc__icon-only" onClick={actions.save} aria-pressed={!!post.saved} aria-label={post.saved ? 'Saved. Remove from saved' : 'Save'}>
-            {post.saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-          </button>
+          <SaveButton type="post" id={post.id} name={post.title} initialSaved={post.isSaved ?? post.saved} size="sm" variant="icon" bare className="pc__action pc__icon-only" placement="post-card-compact" />
           {menu}
         </div>
         {dialogs}
@@ -123,10 +122,7 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
             <span className="pc__action-label">{post.commentCount === 1 ? 'comment' : 'comments'}</span>
           </Link>
           <ShareMenu post={post} onPatch={patch} />
-          <button type="button" className="pc__action" onClick={actions.save} aria-pressed={!!post.saved}>
-            {post.saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-            <span>{post.saved ? 'Saved' : 'Save'}</span>
-          </button>
+          <SaveButton type="post" id={post.id} name={post.title} initialSaved={post.isSaved ?? post.saved} size="sm" variant="label" bare className="pc__action" placement="post-card" />
           {menu}
         </div>
       </div>

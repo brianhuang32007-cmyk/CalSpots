@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Bookmark, BookmarkCheck, MapPin, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, MapPin, Pencil, Trash2 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
 import { ConfirmDialog } from '../components/Modal.jsx';
 import { EmptyState, ErrorState } from '../components/States.jsx';
@@ -10,7 +10,9 @@ import { api, cached, clearApiCache } from '../lib/api.js';
 import { hasHours, relativeDay } from '../lib/spots.js';
 import { consumeOpened, useEventLog } from '../components/discover/useEventLog.js';
 import { knownPosition } from '../components/discover/position.js';
-import { discoverHref, patchRememberedSpot } from '../components/discover/feedMemory.js';
+import { discoverHref } from '../components/discover/feedMemory.js';
+import SaveButton from '../components/saves/SaveButton.jsx';
+import { seedSaves } from '../lib/saves.js';
 import HoursSuggest from '../components/spots/HoursSuggest.jsx';
 // Posting Phase B (P-Spot UI): the details body is shared with the spot form's preview; fixes, edit/delete,
 // writing a review, Discussions and comments are added below.
@@ -90,24 +92,11 @@ export default function SpotDetails() {
 
   const { log, flush } = useEventLog('details');
   const loaded = !!spot && spot.id === id;
+  useEffect(() => { if (loaded) seedSaves('spot', [spot]); }, [loaded, spot]); // brings in my note and collections
   useEffect(() => {
     if (loaded && !consumeOpened(id)) log('open', id);
   }, [loaded, id, log]);
   useDwell(id, loaded, log, flush);
-
-  const toggleSave = async () => {
-    const was = spot.saved;
-    setState((s) => ({ ...s, spot: { ...s.spot, saved: !was } }));
-    patchRememberedSpot(spot.id, { saved: !was });
-    try {
-      await api(`/me/saved/${spot.id}`, { method: was ? 'DELETE' : 'PUT' });
-      toast(was ? `Removed ${spot.name} from saved` : `Saved ${spot.name}`);
-    } catch (err) {
-      setState((s) => ({ ...s, spot: { ...s.spot, saved: was } }));
-      patchRememberedSpot(spot.id, { saved: was });
-      toast(err.message);
-    }
-  };
 
   /** A fix went through: show the spot the server sent back, with "Updated by you just now" when it applied. */
   const fixed = (field) => (d, message) => {
@@ -189,10 +178,7 @@ export default function SpotDetails() {
         <SpotDetailsView spot={spot} units={units} onAddHours={() => setFixing('hours')} />
 
         <div className="row wrap sd__actions">
-          <button type="button" className={`btn ${spot.saved ? 'btn--secondary' : 'btn--primary'}`} onClick={toggleSave}>
-            {spot.saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-            {spot.saved ? 'Saved' : 'Save'}
-          </button>
+          <SaveButton type="spot" id={spot.id} name={spot.name} initialSaved={spot.isSaved ?? spot.saved} size="md" variant="label" cta placement="spot-details" />
           <Link to={`/map?spot=${spot.id}`} className="btn btn--secondary">
             <MapPin aria-hidden="true" />
             Show on map

@@ -3,6 +3,10 @@ import { X } from 'lucide-react';
 
 const ToastContext = createContext(() => {});
 
+// Lets non-React code (lib/saves.js) raise a toast through the mounted provider.
+let globalShow = null;
+export const pushToast = (message, opts) => globalShow?.(message, opts);
+
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const nextId = useRef(1);
@@ -18,6 +22,8 @@ export function ToastProvider({ children }) {
     },
     [dismiss]
   );
+
+  globalShow = show;
 
   return (
     <ToastContext.Provider value={show}>

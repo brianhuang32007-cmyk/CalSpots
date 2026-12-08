@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, EyeOff, Star } from 'lucide-react';
+import { EyeOff, Star } from 'lucide-react';
+import SaveButton from '../saves/SaveButton.jsx';
+import { useSaved } from '../../lib/saves.js';
 import SpotPhoto from './SpotPhoto.jsx';
 import { FEATURE_LABELS, categoryLabel, hoursTags, spotOpenState } from '../../lib/spots.js';
 import { formatDistance } from '../../lib/format.js';
@@ -32,8 +34,10 @@ export const topTags = (features, n = 3) => TAG_ORDER.filter((f) => features?.in
  * Save and Not interested sit above that link, show on hover, on keyboard focus, or after a long
  * press on touch screens.
  */
-export default function SpotCard({ card, units, hidden, onSave, onHide, onUndoHide, onOpen, trackImpression, eagerPhoto }) {
+export default function SpotCard({ card, units, hidden, onHide, onUndoHide, onOpen, trackImpression, eagerPhoto }) {
   const { spot } = card;
+  const initialSaved = spot.isSaved ?? spot.saved;
+  const { saved } = useSaved('spot', spot.id, initialSaved);
   const rootRef = useRef(null);
   const undoRef = useRef(null);
   const linkRef = useRef(null);
@@ -108,7 +112,7 @@ export default function SpotCard({ card, units, hidden, onSave, onHide, onUndoHi
   const openClass = state.status === 'open' ? 'is-open' : 'is-closed';
 
   return (
-    <div ref={rootRef} className={`dcard ${revealed ? 'is-revealed' : ''} ${spot.saved ? 'is-saved' : ''}`} {...pointerHandlers}>
+    <div ref={rootRef} className={`dcard ${revealed ? 'is-revealed' : ''} ${saved ? 'is-saved' : ''}`} {...pointerHandlers}>
       {/* Name first in the DOM so Tab reaches a card's link, then its credit and buttons; CSS puts
           the photo on top. */}
       <div className="dcard__body">
@@ -134,11 +138,7 @@ export default function SpotCard({ card, units, hidden, onSave, onHide, onUndoHi
         <SpotPhoto photo={spot.photo} category={spot.category} sizes="(min-width: 1024px) 300px, 50vw" eager={eagerPhoto} />
       </div>
       <div className="dcard__actions">
-        <button type="button" className="dbtn dbtn--save" onClick={() => onSave(spot)}>
-          {spot.saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-          <span>{spot.saved ? 'Saved' : 'Save'}</span>
-          <span className="visually-hidden"> {spot.name}</span>
-        </button>
+        <SaveButton type="spot" id={spot.id} name={spot.name} initialSaved={initialSaved} size="sm" variant="label" bare className="dbtn dbtn--save" placement="discover-card" />
         <button type="button" className="dbtn dbtn--icon" onClick={() => onHide(spot)} aria-label={`Not interested in ${spot.name}`} title="Not interested">
           <EyeOff aria-hidden="true" />
         </button>

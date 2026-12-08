@@ -138,7 +138,7 @@ export function PhotoPreview({ photos }) {
 }
 
 /**
- * Save, Follow post, Hide, Copy link, Report, Delete for one post, all optimistic: the change shows at once and
+ * Follow post, Hide, Copy link, Report, Delete for one post, all optimistic: the change shows at once and
  * is put back with a toast when the server says no. patch(fields) updates the post where it is shown.
  * Returns { actions, dialogs } — render `dialogs` somewhere inside the component.
  */
@@ -159,7 +159,6 @@ export function usePostActions(post, patch, { onDeleted } = {}) {
     }
   };
   const actions = {
-    save: () => flip('saved', discussApi.save, !post.saved, post.saved ? 'Removed from saved' : 'Saved'),
     follow: () => flip('following', discussApi.follow, !post.following, post.following ? 'You won’t get updates on this post' : 'You’ll be told about new comments'),
     hide: () => flip('hidden', discussApi.hide, !post.hidden, post.hidden ? 'Post is back in your feeds' : null),
     copy: () => copyText(absolute(post.url)).then((ok) => {

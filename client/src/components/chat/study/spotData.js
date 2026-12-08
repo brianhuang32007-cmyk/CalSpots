@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from 'react';
-import { api, cached } from '../../../lib/api.js';
 import { DISCOVER_CHIPS, categoryLabel, matchesFilters, spotOpenState, spotSearchText } from '../../../lib/spots.js';
 
 /**
@@ -31,6 +29,7 @@ export function normalizeSpot(s) {
     building: s.building || '',
     description: s.description || s.note || '',
     note: s.description || s.note || '',
+    isSaved: s.isSaved ?? s.saved, // undefined when the source doesn't say; the save store asks the server
   };
 }
 
@@ -58,36 +57,4 @@ export const CHIPS = DISCOVER_CHIPS.filter((c) => c.id !== 'near_me');
 /** Same meaning as the Discover chips on the server (shared matchesFilters). */
 export function matchesChip(spot, chip) {
   return matchesFilters(spot, [chip], { state: spot.openState });
-}
-
-// ---------------------------------------------------------------- Saved spots (shared by every card)
-let saved = new Set((cached('/me/saved')?.spots || []).map((s) => s.id));
-let loadedAt = 0; // refreshed at most once a minute, so saves made on other pages show up
-let loading = null;
-const listeners = new Set();
-const emit = () => listeners.forEach((l) => l());
-const subscribe = (l) => { listeners.add(l); return () => listeners.delete(l); };
-
-export function loadSaved() {
-  if (loading || Date.now() - loadedAt < 60000) return loading;
-  loading = api('/me/saved')
-    .then((d) => { saved = new Set(d.spots.map((s) => s.id)); loadedAt = Date.now(); emit(); })
-    .catch(() => {})
-    .finally(() => { loading = null; });
-  return loading;
-}
-export const useSavedSet = () => useSyncExternalStore(subscribe, () => saved, () => saved);
-
-/** Optimistic save / unsave. Resolves to the new state; puts things back and throws if it fails. */
-export async function toggleSaved(spotId) {
-  const was = saved.has(spotId);
-  const flip = (on) => { const n = new Set(saved); if (on) n.add(spotId); else n.delete(spotId); saved = n; emit(); };
-  flip(!was);
-  try {
-    await api(`/me/saved/${spotId}`, { method: was ? 'DELETE' : 'PUT' });
-    return !was;
-  } catch (err) {
-    flip(was);
-    throw err;
-  }
 }

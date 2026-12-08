@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
+import SaveButton from '../../saves/SaveButton.jsx';
 import { EyeOff, Star } from 'lucide-react';
 import { EmptyState, ErrorState } from '../../States.jsx';
 import { Segmented } from '../../settings/ui.jsx';
@@ -11,6 +12,7 @@ import { LineTabs, TableRowSkeleton } from '../tables/ui.jsx';
 import CommentResult from '../search/CommentResult.jsx';
 import PagedFooter from '../search/PagedFooter.jsx';
 import usePaged from '../search/usePaged.js';
+import ProfileCollections from '../../collections/ProfileCollections.jsx';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -20,6 +22,7 @@ const TABS = [
   { id: 'reviews', label: 'Reviews' },
   { id: 'tables', label: 'Tables' },
   { id: 'saved', label: 'Saved' },
+  { id: 'collections', label: 'Collections' },
   { id: 'upvoted', label: 'Upvoted' },
   { id: 'anonymous', label: 'Posted anonymously' },
 ];
@@ -47,12 +50,12 @@ const EMPTY = {
 export default function ProfileActivity({ profile }) {
   const [params, setParams] = useSearchParams();
   const allowed = profile.activityTabs || { overview: true, posts: true, comments: true, spots: true };
-  const tabs = TABS.filter((t) => allowed[t.id]);
+  const tabs = TABS.filter((t) => (t.id === 'collections' ? allowed.collections !== false : allowed[t.id]));
   const tab = tabs.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'overview';
   const sorts = SORTS[tab];
   const sort = sorts?.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'new';
   const path = `/users/${encodeURIComponent(profile.username)}/activity?type=${tab}${sorts && sort !== 'new' ? `&sort=${sort}` : ''}`;
-  const paged = usePaged(path);
+  const paged = usePaged(tab === 'collections' ? null : path);
 
   const set = (patch) => {
     const next = new URLSearchParams(params);
@@ -81,11 +84,12 @@ export default function ProfileActivity({ profile }) {
         </div>
       )}
       <div id={`pa-panel-${tab}`} role="tabpanel" aria-labelledby={`pa-tab-${tab}`} aria-busy={paged.status === 'loading' || switching} className="pa__panel">
-        {paged.status === 'loading' && (tab === 'tables' ? <TableRowSkeleton count={3} /> : tab === 'spots' ? <SpotSkeleton /> : <PostCardSkeleton count={2} />)}
+        {tab === 'collections' && <ProfileCollections username={profile.username} isSelf={!!profile.isSelf} />}
+        {tab !== 'collections' && paged.status === 'loading' && (tab === 'tables' ? <TableRowSkeleton count={3} /> : tab === 'spots' ? <SpotSkeleton /> : <PostCardSkeleton count={2} />)}
         {paged.status === 'error' && (paged.code === 403
           ? <EmptyState title="This tab is hidden.">{paged.error}</EmptyState>
           : <ErrorState title="That didn’t load" onRetry={paged.retry}>{paged.error}</ErrorState>)}
-        {ready && !paged.items.length && <EmptyState title={title}>{body}</EmptyState>}
+        {tab !== 'collections' && ready && !paged.items.length && <EmptyState title={title}>{body}</EmptyState>}
         {paged.items.length > 0 && (
           <ul className={`pa__list pa__list--${listKind} ${switching ? 'is-switching' : ''}`}>
             {paged.items.map((it) => (
@@ -95,7 +99,7 @@ export default function ProfileActivity({ profile }) {
             ))}
           </ul>
         )}
-        <PagedFooter paged={paged} label="Show more" />
+        {tab !== 'collections' && <PagedFooter paged={paged} label="Show more" />}
       </div>
     </section>
   );
@@ -131,11 +135,14 @@ function Item({ item: it, tab, onTable }) {
     const s = it.spot;
     if (tab === 'overview' && it.post) return <PostCard post={it.post} context="profile" />;
     return (
-      <Link to={`/spots/${s.id}`} className="pa-spot">
-        <SpotPhoto photo={s.photo} category={s.category || 'library'} ratio={0.68} credit={false} className="pa-spot__photo" sizes="(max-width: 600px) 50vw, 240px" />
-        <span className="pa-spot__name clamp-2">{s.name}</span>
-        <span className="label-12 secondary">{[CATEGORY_LABELS[s.category], it.saved ? 'Saved' : ago(it.at)].filter(Boolean).join(' · ')}</span>
-      </Link>
+      <div className="pa-spot-wrap">
+        <Link to={`/spots/${s.id}`} className="pa-spot">
+          <SpotPhoto photo={s.photo} category={s.category || 'library'} ratio={0.68} credit={false} className="pa-spot__photo" sizes="(max-width: 600px) 50vw, 240px" />
+          <span className="pa-spot__name clamp-2">{s.name}</span>
+          <span className="label-12 secondary">{[CATEGORY_LABELS[s.category], it.saved ? 'Saved' : ago(it.at)].filter(Boolean).join(' · ')}</span>
+        </Link>
+        <SaveButton type="spot" id={s.id} name={s.name} initialSaved={s.isSaved} size="sm" variant="icon" className="pa-spot__save" placement="profile-spots" />
+      </div>
     );
   }
   return null;

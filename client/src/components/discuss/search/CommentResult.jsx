@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Author } from '../../posts/bits.jsx';
 import { ago, fullDate } from '../../posts/postsApi.js';
+import SaveButton from '../../saves/SaveButton.jsx';
 
 /** "/t/x/posts/<id>/comment/<cid>": a comment's permalink (opens the post scrolled to it). */
 export const commentHref = (c) => c.url || `${c.post?.url || `/posts/${c.postId}`}/comment/${c.id}`;
@@ -11,7 +12,7 @@ export const commentHref = (c) => c.url || `${c.post?.url || `/posts/${c.postId}
  * when, the text, its score. The whole row opens the comment; author and Table links stay their own.
  * removed: shown to its author as Removed (profile only). anonymous: "Posted anonymously" (author's own filter).
  */
-export default function CommentResult({ comment: c, showAuthor = true }) {
+export default function CommentResult({ comment: c, showAuthor = true, showSave = true }) {
   const removed = c.status === 'removed' || c.status === 'hidden';
   return (
     <article className="cm-row">
@@ -31,6 +32,11 @@ export default function CommentResult({ comment: c, showAuthor = true }) {
         {removed && <span className="cm-row__tag cm-row__tag--removed">{c.status === 'hidden' ? 'Hidden for review' : 'Removed'}</span>}
       </div>
       <p className="cm-row__text body-14 clamp-3">{c.placeholder || c.text}</p>
+      {showSave && !c.placeholder && !removed && (
+        <div className="cm-row__save">
+          <SaveButton type="comment" id={c.id} name="comment" initialSaved={c.isSaved ?? c.saved} size="sm" variant="label" placement="comment-result" />
+        </div>
+      )}
     </article>
   );
 }

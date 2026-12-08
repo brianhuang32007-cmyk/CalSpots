@@ -1,41 +1,14 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, Route } from 'lucide-react';
+import { Route } from 'lucide-react';
+import SaveButton from '../../saves/SaveButton.jsx';
 import SpotPhoto, { PhotoCredit } from '../../discover/SpotPhoto.jsx';
 import { useToast } from '../../Toast.jsx';
 import { featureSentence } from '../../../lib/spots.js';
-import { loadSaved, normalizeSpot, toggleSaved, useSavedSet } from './spotData.js';
+import { normalizeSpot } from './spotData.js';
 import { directionsUrl, distanceTo, useLastFix } from './geo.js';
 import { OpenLine, SpotLine } from './SpotPicker.jsx';
 import StudyModal from './StudyModal.jsx';
 import SpotPicker from './SpotPicker.jsx';
-
-/** Save / Saved toggle shared by the spot and session cards. Optimistic, with a toast. */
-export function SaveButton({ spot }) {
-  const toast = useToast();
-  const saved = useSavedSet();
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { loadSaved(); }, []);
-  const isSaved = saved.has(spot.id);
-  const onClick = async () => {
-    setBusy(true);
-    try {
-      const now = await toggleSaved(spot.id);
-      toast(now ? `Saved ${spot.name}` : `Removed ${spot.name} from saved`);
-    } catch (err) {
-      toast(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <button type="button" className="btn btn--secondary btn--sm" aria-pressed={isSaved} onClick={onClick} disabled={busy}>
-      {isSaved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-      {isSaved ? 'Saved' : 'Save'}
-      <span className="visually-hidden"> {spot.name}</span>
-    </button>
-  );
-}
 
 export function DirectionsLink({ spot }) {
   if (spot.lat == null || spot.lng == null) return null;
@@ -73,7 +46,7 @@ export function SpotMessageCard({ message, me }) {
         <div className="study-card__actions">
           <Link to={`/spots/${spot.id}`} className="btn btn--primary btn--sm">View spot</Link>
           <DirectionsLink spot={spot} />
-          <SaveButton spot={spot} />
+          <SaveButton type="spot" id={spot.id} name={spot.name} initialSaved={spot.isSaved} size="sm" variant="label" placement="chat-spot-card" />
         </div>
       </div>
     </article>

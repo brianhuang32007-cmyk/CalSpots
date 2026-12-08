@@ -13,6 +13,7 @@ import PhotoUploader, { photosBusy, photosFailed, uploadedPhotos } from './Photo
 import ReportDialog from './ReportDialog.jsx';
 import SpotLinkDialog from './SpotLinkDialog.jsx';
 import VoteControl from './VoteControl.jsx';
+import { useSaveMenuItem } from '../saves/SaveButton.jsx';
 import Avatar from '../Avatar.jsx';
 import { AnonAvatar, SpotChip, TimeAgo, authorName, isAnon } from './bits.jsx';
 import { LIMITS, copyText, plural } from './postsApi.js';
@@ -250,6 +251,7 @@ function Node({ c, depth }) {
   const hasHidden = replies.length > 0 || c.moreReplies > 0 || !!c.continueAt;
   const name = nameOf(c);
   const total = replyCount(c);
+  const saveMenuItem = useSaveMenuItem('comment', c.id, 'comment', c.isSaved ?? c.saved);
 
   if (isCollapsed) {
     return (
@@ -352,10 +354,11 @@ function Node({ c, depth }) {
               <button type="button" className="cmt__action ct__share" onClick={share}><Share2 aria-hidden="true" /><span>Share</span></button>
               <Menu
                 label="Comment options"
-                trigger={(p) => <button {...p} className="cmt__action cmt__more" aria-label={`More options for the comment by ${name}`}><MoreHorizontal aria-hidden="true" /></button>}
+                trigger={(p) => <button {...p} onClick={(e) => { saveMenuItem.warm(); p.onClick(e); }} className="cmt__action cmt__more" aria-label={`More options for the comment by ${name}`}><MoreHorizontal aria-hidden="true" /></button>}
                 items={[
                   narrow() && { label: 'Share', onSelect: share },
                   { label: 'Copy link', onSelect: () => copyText(link).then((ok) => t.toast(ok ? 'Link to the comment copied' : 'Couldn’t copy the link')) },
+                  !c.pending && saveMenuItem,
                   t.canPickBest && c.status === 'active' && { label: isBest ? 'Remove best answer' : 'Mark as best answer', onSelect: pickBest },
                   c.isMine && { label: 'Edit', onSelect: () => setEditing(true) },
                   c.isMine && { label: 'Delete', danger: true, onSelect: () => setDialog('delete') },

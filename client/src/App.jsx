@@ -10,6 +10,7 @@ import PublicProfile from './pages/PublicProfile.jsx';
 import { GuidelinesPage, HelpPage, PrivacyPage, ShortcutsPage, TermsPage, WhatsNewPage } from './pages/InfoPages.jsx';
 import { ComingNext, DevInbox, NotFound } from './pages/Account.jsx';
 import Saved from './pages/Saved.jsx';
+import CollectionPage from './pages/CollectionPage.jsx';
 import Friends from './pages/Friends.jsx';
 import Groups from './pages/Groups.jsx';
 import GroupsNew from './pages/GroupsNew.jsx';
@@ -38,6 +39,7 @@ import MapSection from './pages/settings/MapSection.jsx';
 import AccessibilitySection from './pages/settings/AccessibilitySection.jsx';
 import HelpSection from './pages/settings/HelpSection.jsx';
 import KeyboardShortcuts from './components/KeyboardShortcuts.jsx';
+import SavesHost from './components/saves/SavesHost.jsx';
 
 // Old /discussion/:id links: the post page settles on the post's real /t/<handle>/posts/<id> URL once it loads.
 function OldThreadRedirect() {
@@ -52,6 +54,7 @@ function Root() {
   return (
     <>
       <KeyboardShortcuts />
+      <SavesHost />
       <Outlet />
     </>
   );
@@ -107,6 +110,7 @@ export const router = createBrowserRouter(
       <Route path="/groups/:id" element={signedIn(<Groups />)} />
       <Route path="/groups/:id/info" element={signedIn(<Groups />)} />
       <Route path="/saved" element={signedIn(<Saved />)} />
+      <Route path="/saved/collections/:id" element={signedIn(<CollectionPage />)} />
       <Route path="/feed" element={<Navigate to="/discuss" replace />} />
       <Route path="/post" element={signedIn(<PostChooser />)} />
       <Route path="/post/thread" element={signedIn(<PostThread />)} />
