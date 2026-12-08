@@ -19,13 +19,16 @@ import { tablesApi } from '../components/discuss/tables/tablesApi.js';
 import { TableIcon } from '../components/discuss/tables/ui.jsx';
 import { api, cached, clearApiCache } from '../lib/api.js';
 import '../styles/posts.css';
+import { isOn } from '../lib/features.js';
 
 // Same box the server checks (routes/spots.js AREA): campus and the neighborhoods around it.
 const AREA = { south: 37.835, north: 37.905, west: -122.32, east: -122.225 };
 const inArea = (p) => p.lat >= AREA.south && p.lat <= AREA.north && p.lng >= AREA.west && p.lng <= AREA.east;
 
 const DEFAULT_LABELS = TOPICS.map((t) => ({ key: t.value, name: t.label }));
-const EMPTY = { table: null, label: '', title: '', body: '', classTag: '', spots: [], location: null, anonymous: false };
+// While choosing a Table is off (features.js chooseTable), new threads go to t/general.
+const GENERAL = { handle: 'general', displayName: 'General' };
+const EMPTY = { table: isOn('chooseTable') ? null : GENERAL, label: '', title: '', body: '', classTag: '', spots: [], location: null, anonymous: false };
 
 /** Where the location section is: nothing yet, asking the browser, or showing the pin map. */
 function LocationField({ value, onChange, error }) {
@@ -193,7 +196,7 @@ export default function PostThread() {
       const t = d.table || d;
       if (t?.permissions?.canPost === false) return;
       setForm((f) => {
-        if (f.table) return f;
+        if (f.table && f.table !== GENERAL) return f; // a Table's own "Start a discussion" wins over the t/general default
         const next = { ...f, table: t };
         if (JSON.stringify({ form: f, photos: [] }) === initial.current) initial.current = JSON.stringify({ form: next, photos: [] }); // a prefill isn't an edit
         return next;
@@ -266,8 +269,8 @@ export default function PostThread() {
 
   const validate = () => {
     const e = {};
-    if (!form.table) e.table = 'Pick a Table to post to. t/general works when nothing else fits.';
-    if (!form.label) e.label = 'Pick a label so the right people see it.';
+    if (!form.table && isOn('chooseTable')) e.table = 'Pick a Table to post to. t/general works when nothing else fits.';
+    if (!form.label && isOn('threadLabels')) e.label = 'Pick a label so the right people see it.';
     const title = form.title.trim();
     if (!title) e.title = 'Give your post a title.';
     else if (title.length < 4) e.title = 'Make the title a little longer.';
@@ -298,7 +301,8 @@ export default function PostThread() {
     if (Object.keys(e).length) { focusFirstError(e); return; }
     setBusy(true);
     const body = {
-      label: form.label,
+      // With the Label choice off, posts get the Table's General label (or its first label).
+      label: form.label || (isOn('threadLabels') ? '' : (labels.find((l) => l.key === 'general') || labels[0] || { key: 'general' }).key),
       title: form.title.trim(),
       body: form.body.trim(),
       classTag: form.classTag.trim(),
@@ -315,12 +319,12 @@ export default function PostThread() {
         navigate(r?.post?.url || postUrl || `/t/general/posts/${editId}`, { replace: true });
         return;
       }
-      const d = await discussApi.createPost({ ...body, tables: [form.table.handle], anonymous: form.anonymous });
+      const d = await discussApi.createPost({ ...body, tables: [(form.table || GENERAL).handle], anonymous: form.anonymous });
       const t = d.post || d;
       done.current = true;
       clearApiCache();
-      toast(`Posted to t/${t.table?.handle || form.table.handle}`);
-      navigate(t.url || `/t/${form.table.handle}/posts/${t.id}`, { replace: true });
+      toast(isOn('chooseTable') ? `Posted to t/${t.table?.handle || form.table.handle}` : 'Posted');
+      navigate(t.url || `/t/${(form.table || GENERAL).handle}/posts/${t.id}`, { replace: true });
     } catch (err) {
       setBusy(false);
       const f = err.fields || {};
@@ -337,7 +341,7 @@ export default function PostThread() {
       <div className="container container--narrow pt">
         <header className="stack-2">
           <h1 className="display-28">{editId ? 'Edit post' : 'Start a discussion'}</h1>
-          {!editId && <p className="body-14 secondary">Ask a question, review a spot or find people to study with. Be specific: what you need, when, and for which class.</p>}
+          {!editId && <p className="body-14 secondary">Ask a question, review a spot or find people to study with. Be specific: what you need{isOn('threadClassTag') ? ', when, and for which class' : ' and when'}.</p>}
         </header>
 
         {load.status === 'loading' && <div className="stack-4" aria-busy="true" role="status" aria-label="Loading post"><span className="skeleton skeleton--title" /><span className="skeleton" /><span className="skeleton skeleton--short" /></div>}
@@ -348,12 +352,12 @@ export default function PostThread() {
 
         {load.status === 'ready' && (
           <form ref={formRef} className="pt__form" onSubmit={submit} noValidate>
-            <div className="field" data-field="table">
+            {isOn('chooseTable') && <div className="field" data-field="table">
               <PostToField value={form.table} onChange={(t) => set({ table: t })} error={errors.table} errorId={`${ids.table}-err`} locked={!!editId} />
               {errors.table && <p id={`${ids.table}-err`} className="field__hint field__hint--error">{errors.table}</p>}
-            </div>
+            </div>}
 
-            <fieldset className="pt__group" data-field="label" aria-describedby={errors.label ? `${ids.label}-err` : undefined}>
+            {isOn('threadLabels') && <fieldset className="pt__group" data-field="label" aria-describedby={errors.label ? `${ids.label}-err` : undefined}>
               <legend className="field__label">Label</legend>
               <div className="pill-group">
                 {labels.map((t) => (
@@ -364,7 +368,7 @@ export default function PostThread() {
                 ))}
               </div>
               {errors.label && <p id={`${ids.label}-err`} className="field__hint field__hint--error">{errors.label}</p>}
-            </fieldset>
+            </fieldset>}
 
             <div className="field" data-field="title">
               <div className="field__label-row pt__label-row">
@@ -387,12 +391,12 @@ export default function PostThread() {
               {errors.body && <p id={`${ids.body}-err`} className="field__hint field__hint--error">{errors.body}</p>}
             </div>
 
-            <div className="field" data-field="classTag">
+            {isOn('threadClassTag') && <div className="field" data-field="classTag">
               <label className="field__label" htmlFor={ids.tag}>Class <span className="secondary">(optional)</span></label>
               <TagInput id={ids.tag} value={form.classTag} onChange={(v) => set({ classTag: v })} maxLength={LIMITS.classTag} placeholder="e.g. ECON 101A"
                 aria-invalid={errors.classTag ? 'true' : undefined} aria-describedby={`${ids.tag}-hint`} className="pt__tag" />
               <p id={`${ids.tag}-hint`} className={`field__hint ${errors.classTag ? 'field__hint--error' : ''}`}>{errors.classTag || 'Tag a class so classmates can find the post.'}</p>
-            </div>
+            </div>}
 
             <div className="field" data-field="spots">
               <span className="field__label">Spots <span className="secondary">(optional, up to {LIMITS.spots})</span></span>
@@ -426,7 +430,7 @@ export default function PostThread() {
               {errors.location && <p className="field__hint field__hint--error">{errors.location}</p>}
             </div>
 
-            <div className="pt__anon">
+            {isOn('threadAnonymous') && <div className="pt__anon">
               <div className="stack-1">
                 <span className="label-14-strong" id={ids.anon}>Post anonymously</span>
                 <span className="body-14 secondary">
@@ -436,13 +440,13 @@ export default function PostThread() {
                 </span>
               </div>
               <Toggle checked={form.anonymous} onChange={(v) => set({ anonymous: v })} labelledBy={ids.anon} disabled={!!editId} />
-            </div>
+            </div>}
 
             {formError && <p className="form-alert" role="alert">{formError}</p>}
 
             <div className="pt__actions">
               <button type="submit" className="btn btn--primary" disabled={busy} aria-busy={busy || undefined}>
-                {busy ? (editId ? 'Saving…' : 'Posting…') : editId ? 'Save changes' : form.table ? `Post to t/${form.table.handle}` : 'Post'}
+                {busy ? (editId ? 'Saving…' : 'Posting…') : editId ? 'Save changes' : form.table && isOn('chooseTable') ? `Post to t/${form.table.handle}` : 'Post'}
               </button>
               <Link to={editId ? postUrl || '/discuss' : prefill ? `/t/${prefill}` : '/discuss'} className="btn btn--ghost">Cancel</Link>
             </div>

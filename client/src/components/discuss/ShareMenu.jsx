@@ -63,7 +63,7 @@ export default function ShareMenu({ post, onPatch, variant = 'card' }) {
           canNativeShare() && { label: 'Share via…', onSelect: native },
           { label: 'Copy link', onSelect: copy },
           (isOn('groups') || isOn('friends')) && { label: 'Send to a chat or friend', onSelect: () => setDialog('chat') },
-          canCrosspost && { label: 'Crosspost to a Table', onSelect: () => setDialog('crosspost') },
+          canCrosspost && isOn('chooseTable') && { label: 'Crosspost to a Table', onSelect: () => setDialog('crosspost') },
         ]}
       />
       {dialog === 'chat' && <ShareDialog post={post} onClose={() => setDialog(null)} onShared={() => count('chat')} />}

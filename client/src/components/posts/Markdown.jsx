@@ -1,6 +1,7 @@
 import { Fragment, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bold, Italic, Link2, List } from 'lucide-react';
+import { isOn } from '../../lib/features.js';
 
 /*
  * A tiny Markdown subset for threads and comments: **bold**, *italic*, "- " bullet lists and
@@ -176,9 +177,9 @@ export function MarkdownEditor({ id, value, onChange, max, rows = 8, placeholder
             </button>
           ))}
         </div>
-        <button type="button" className="md-editor__mode" aria-pressed={preview} onClick={() => setPreview((p) => !p)}>
+        {isOn('editorPreview') && <button type="button" className="md-editor__mode" aria-pressed={preview} onClick={() => setPreview((p) => !p)}>
           {preview ? 'Edit' : 'Preview'}
-        </button>
+        </button>}
       </div>
       {preview ? (
         <div className="md-editor__preview" aria-label={`${label} preview`} role="region">

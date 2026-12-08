@@ -21,10 +21,23 @@ export const FEATURES = {
   notifications: false, // the bell
   signupProfileStep: false, // sign-up step 2, "A bit about you" (graduation year and major, two-step flow). Off = sign-up is one page: account fields, name, birthday and terms; gradYear/major are sent empty
   accountMenu: false, // the account row (name + menu); off = a plain Sign out button (only used while settings is off)
+  threadLabels: false, // the Label choice on the thread form (off = posts get the Table's General label)
+  threadClassTag: false, // the "Class (optional)" field on the thread form
+  threadAnonymous: false, // the "Post anonymously" toggle on the thread form
+  editorPreview: false, // the Preview / Edit switch in the text editor (off = edit only)
+  chooseTable: false, // choosing a Table: the thread form's "Post to" picker and "Crosspost to a Table" (off = new threads go to t/general)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored
   discussSideColumns: false, // Discussion left column (feeds, Your Tables, Browse/Create Table, phone menu button) and right rail (trending, rules, Table About). Off = one centered feed column on every Discussion page
   discussCompactView: false, // Card / Compact view toggle on the Discussion feed. Off = posts always render as cards and a stored compact choice is ignored
+  discoverCollections: false, // curated collection cards on Discover, including "Open late" (components/discover/FeedCards.jsx CollectionCard). Off = spot cards only
+  spotLabels: false, // every label/pill on a location: Featured badge, feature tags (Wi-Fi, Outlets, Silent...), computed hour chips (Open late, Closes soon). Category text, open/closed line and the hours table stay
+  featuredDistinction: false, // visible difference between featured and community spots (the "Posted by @user" line on spot details). Off = both look identical
+  discoverReasons: false, // the reason line on Discover cards ("Close to you", "Based on spots you've used", "New on CalSpots", ...)
+  directions: false, // Directions buttons, route drawing/panel on the map, Apple/Google Maps links, directions links in chat
+  distances: false, // distance-from-location text ("0.1 mi", "3 min walk") on cards, rows, preview card, details, PlaceCard; no geolocation request just for distances
+  suggestFix: false, // the "Suggest a fix" action and dialog on spot details
+  showOnMap: false, // "Show on map" / "View on map" links and buttons
   settings: false, // /settings/*; the account row then offers Sign out only
 };
 
