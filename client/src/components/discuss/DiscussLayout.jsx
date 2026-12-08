@@ -238,12 +238,12 @@ export default function DiscussLayout({ children, rail, wide = false }) {
           </aside>
         )}
         <div className="dc-center">
-          <div className="dc-head">
+          {(columns || isOn('discussSearch')) && <div className="dc-head">
             {columns && <button type="button" className="icon-btn dc-head__menu" onClick={() => setDrawer(true)} aria-label="Discussion menu" aria-haspopup="dialog" aria-expanded={drawer}>
               <PanelLeft aria-hidden="true" />
             </button>}
-            <SearchBar className="dc-head__search" />
-          </div>
+            {isOn('discussSearch') && <SearchBar className="dc-head__search" />}
+          </div>}
           <div className="dc-body">{children}</div>
         </div>
         {railContent && <aside className="dc-rail" aria-label="More in Discussion">{railContent}</aside>}

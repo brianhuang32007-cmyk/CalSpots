@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import SpotPhoto, { creditName } from '../discover/SpotPhoto.jsx';
 import '../../styles/photo-carousel.css';
+import { isOn } from '../../lib/features.js';
 
 const SWIPE_MIN = 40; // px of finger travel that counts as a swipe
 
@@ -139,7 +140,7 @@ export default function PhotoCarousel({ photos = [], category, variant = 'detail
         )}
         {children}
       </div>
-      {caption && (
+      {caption && isOn('photoCredits') && (
         <figcaption className="pcar__caption">
           <span className="pcar__caption-text" title={[cur?.isPlaceholder ? 'Photo of a similar place, not this exact spot.' : '', line].filter(Boolean).join(' ')}>
             {cur?.isPlaceholder && <span className="pcar__similar">Photo of a similar place, not this exact spot.</span>}

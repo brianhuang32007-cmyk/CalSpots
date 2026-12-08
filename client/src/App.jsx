@@ -105,7 +105,7 @@ export const router = createBrowserRouter(
       <Route path="/t/:handle/mod" element={signedIn(<TableMod />)} />
       <Route path="/discuss/tables" element={signedIn(<BrowseTables />)} />
       <Route path="/discuss/tables/new" element={signedIn(<TableNew />)} />
-      <Route path="/discuss/search" element={signedIn(<DiscussSearch />)} />
+      <Route path="/discuss/search" element={isOn('discussSearch') ? signedIn(<DiscussSearch />) : <Navigate to="/discuss" replace />} />
       <Route path="/discussion/:id" element={<OldThreadRedirect />} />
       <Route path="/friends" element={gated('friends', signedIn(<Friends />))} />
       <Route path="/groups" element={gated('groups', signedIn(<Groups />))} />

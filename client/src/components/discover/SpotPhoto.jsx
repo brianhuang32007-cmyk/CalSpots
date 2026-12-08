@@ -53,11 +53,12 @@ export default function SpotPhoto({ photo, category, ratio, sizes, className = '
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
           draggable="false"
+          title={!isOn('photoCredits') && photo ? creditText(photo) || undefined : undefined}
           onLoad={() => setState('loaded')}
           onError={() => setState('error')}
         />
       )}
-      {credit && photo && state !== 'none' && <PhotoCredit photo={photo} className="sphoto__credit" />}
+      {credit && isOn('photoCredits') && photo && state !== 'none' && <PhotoCredit photo={photo} className="sphoto__credit" />}
     </div>
   );
 }

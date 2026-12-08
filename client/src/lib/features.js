@@ -30,6 +30,8 @@ export const FEATURES = {
   navDividers: false, // the divider lines between nav groups (e.g. between Map and Discussion)
   leaveConfirm: false, // the spot form's 'Leave this spot?' / 'Leave without saving?' prompt and the browser's leave warning
   pageTransitions: false, // the cross-fade between pages (View Transitions); off = pages switch instantly
+  photoCredits: false, // visible photo credits (overlays on photos, the carousel's credit line); off = the credit is only the photo's hover tooltip, as the CC licenses still require a credit
+  discussSearch: false, // the Discussion search bar and /discuss/search (redirects to /discuss while off)
   spotDrafts: false, // the Post a spot draft: autosave ('Draft saved on this device') and 'Picked up your draft from …' (off = nothing is saved until you post)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored
