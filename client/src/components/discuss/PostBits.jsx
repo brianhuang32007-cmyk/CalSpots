@@ -208,7 +208,7 @@ export function postMenuItems(post, actions, { page = false } = {}) {
   return [
     !page && { label: 'Copy link', onSelect: actions.copy },
     { label: post.following ? 'Unfollow post' : 'Follow post', onSelect: actions.follow },
-    !page && { label: post.hidden ? 'Unhide' : 'Hide', onSelect: actions.hide },
+    !page && isOn('hidePosts') && { label: post.hidden ? 'Unhide' : 'Hide', onSelect: actions.hide },
     canEdit && { label: 'Edit', onSelect: actions.edit },
     canDelete && { label: 'Delete', danger: true, onSelect: actions.remove },
     !post.isMine && { label: 'Report', onSelect: actions.report },

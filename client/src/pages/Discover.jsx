@@ -293,7 +293,7 @@ export default function Discover() {
           card={c}
           units={units}
           hidden={feed.hidden.has(c.spot.id)}
-          onHide={onHide}
+          onHide={isOn('hideSpots') ? onHide : undefined}
           onUndoHide={onUndoHide}
           onOpen={onOpen}
           trackImpression={trackImpression}
@@ -374,7 +374,7 @@ export default function Discover() {
           )}
         </div>
 
-        {showPrompt && (
+        {showPrompt && isOn('discoverPicker') && (
           <TypePrompt
             initial={feed.viewer?.spotTypes || []}
             toast={toast}

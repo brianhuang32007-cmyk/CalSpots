@@ -143,9 +143,9 @@ export default function SpotCard({ card, units, hidden, onHide, onUndoHide, onOp
       </div>
       <div className="dcard__actions">
         <SaveButton type="spot" id={spot.id} name={spot.name} initialSaved={initialSaved} size="sm" variant="label" bare className="dbtn dbtn--save" placement="discover-card" />
-        <button type="button" className="dbtn dbtn--icon" onClick={() => onHide(spot)} aria-label={`Not interested in ${spot.name}`} title="Not interested">
+        {onHide && <button type="button" className="dbtn dbtn--icon" onClick={() => onHide(spot)} aria-label={`Not interested in ${spot.name}`} title="Not interested">
           <EyeOff aria-hidden="true" />
-        </button>
+        </button>}
       </div>
     </div>
   );
