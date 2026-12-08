@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Bookmark, ChevronRight, Compass, Map as MapIcon, Menu, MessagesSquare, Search, Users, UsersRound, X } from 'lucide-react';
+import { Bookmark, ChevronRight, Compass, LogOut, Map as MapIcon, Menu, MessagesSquare, Search, Users, UsersRound, X } from 'lucide-react';
 import NotificationBell from './NotificationBell.jsx';
 import Logo from './Logo.jsx';
 import Avatar from './Avatar.jsx';
@@ -99,7 +99,13 @@ export default function AppShell({ children, flush = false }) {
             <ChevronRight className="sidebar__account-chevron" aria-hidden="true" />
           </NavLink>
         )}
-        {user && !isOn('settings') && (
+        {user && !isOn('settings') && !isOn('accountMenu') && (
+          <button type="button" className="nav-item sidebar__signout" onClick={signOut}>
+            <LogOut aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
+        )}
+        {user && !isOn('settings') && isOn('accountMenu') && (
           // Settings is inactive: the account row is just the name and a Sign out menu.
           <ActionMenu
             label={`Account menu for ${user.firstName} ${user.lastName}`}

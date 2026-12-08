@@ -882,3 +882,6 @@ button.sidebar__account--menu {
 .stars .star-half { position: relative; display: inline-flex; width: 14px; height: 14px; }
 .stars .star-half svg { position: absolute; inset: 0; }
 .landing__credits a { color: inherit; }
+
+/* Simpler mode: the account row is a plain Sign out button at the bottom of the sidebar */
+.sidebar__signout { margin-top: auto; width: 100%; min-height: 44px; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; }

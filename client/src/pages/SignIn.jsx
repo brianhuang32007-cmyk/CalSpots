@@ -5,6 +5,7 @@ import { Field, PasswordInput, TextInput } from '../components/Field.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { api } from '../lib/api.js';
+import { isOn } from '../lib/features.js';
 
 export default function SignIn() {
   const { signIn, verifyTwoFactor } = useAuth();
@@ -112,7 +113,7 @@ export default function SignIn() {
             <TextInput {...a} ref={idRef} value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck="false" />
           )}
         </Field>
-        <Field label="Password" error={errors.password} labelAside={<Link to="/forgot-password" className="label-13">Forgot password?</Link>}>
+        <Field label="Password" error={errors.password} labelAside={isOn('forgotPassword') ? <Link to="/forgot-password" className="label-13">Forgot password?</Link> : undefined}>
           {(a) => <PasswordInput {...a} ref={pwRef} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />}
         </Field>
         <button type="submit" className="btn btn--primary btn--block" disabled={busy} aria-busy={busy || undefined}>

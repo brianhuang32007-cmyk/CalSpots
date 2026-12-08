@@ -20,6 +20,8 @@ export const FEATURES = {
   saved: false, // Save buttons, Saved page, collections
   notifications: false, // the bell
   signupProfileStep: false, // sign-up step 2, "A bit about you" (graduation year and major, two-step flow). Off = sign-up is one page: account fields, name, birthday and terms; gradYear/major are sent empty
+  accountMenu: false, // the account row (name + menu); off = a plain Sign out button (only used while settings is off)
+  forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   settings: false, // /settings/*; the account row then offers Sign out only
 };
 

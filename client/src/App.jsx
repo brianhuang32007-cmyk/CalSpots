@@ -71,8 +71,8 @@ export const router = createBrowserRouter(
       <Route path="/" element={signedOut(<Landing />)} />
       <Route path="/signin" element={signedOut(<SignIn />)} />
       <Route path="/signup" element={signedOut(<SignUp />)} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/forgot-password" element={isOn('forgotPassword') ? <ForgotPassword /> : <Navigate to="/signin" replace />} />
+      <Route path="/reset-password" element={isOn('forgotPassword') ? <ResetPassword /> : <Navigate to="/signin" replace />} />
       <Route path="/map" element={signedIn(<Home />)} />
       <Route path="/settings" element={gated('settings', signedIn(<SettingsLayout />))}>
         <Route path="profile" element={<ProfileSection />} />
