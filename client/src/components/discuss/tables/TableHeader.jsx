@@ -8,6 +8,7 @@ import { useAuth } from '../../../auth/AuthContext.jsx';
 import { useSlidingIndicator } from '../../../lib/useSlidingIndicator.js';
 import JoinButton from './JoinButton.jsx';
 import { TableCounts, TableIcon, typeLabel } from './ui.jsx';
+import { isOn } from '../../../lib/features.js';
 
 /** Where "Create post" goes: the thread form with this Table picked in "Post to". */
 export const newPostUrl = (table) => `/post/thread?table=${encodeURIComponent(table.handle)}`;
@@ -52,7 +53,7 @@ export default function TableHeader({ table, onChange, onSettled, tab }) {
                 label={`More options for t/${table.handle}`}
                 items={[
                   { label: 'Copy link', onSelect: () => navigator.clipboard.writeText(`${window.location.origin}/t/${table.handle}`).then(() => toast('Link copied'), () => toast('Couldn’t copy the link. Copy it from the address bar.')) },
-                  !table.permissions?.canModerate && !table.isSystem && { label: 'Report Table', danger: true, onSelect: () => setReporting(true) },
+                  !table.permissions?.canModerate && !table.isSystem && isOn('reports') && { label: 'Report Table', danger: true, onSelect: () => setReporting(true) },
                 ]}
                 trigger={(props) => <button {...props} className="icon-btn tb-bell" aria-label={`More options for t/${table.handle}`}><MoreHorizontal aria-hidden="true" /></button>}
               />

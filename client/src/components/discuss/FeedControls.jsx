@@ -17,9 +17,11 @@ export default function FeedControls({ sort, time, view, onSort, onTime, onView,
   const timeId = useId();
   const viewLabel = useId();
   const options = (sorts || FEED_SORTS).filter((s) => !s.homeOnly || feed === 'home');
+  const showView = !!onView && isOn('discussCompactView');
+  if (!isOn('discussSort') && !showView) return null; // simpler mode: nothing to choose
   return (
     <div className="dc-controls">
-      <div className="dc-controls__sort">
+      {isOn('discussSort') && <div className="dc-controls__sort">
         <label className="dc-controls__field" htmlFor={sortId}>
           <span className="label-13 secondary">Sort</span>
           <select id={sortId} className="select select--auto dc-select" value={sort} onChange={(e) => onSort(e.target.value)}>
@@ -34,8 +36,8 @@ export default function FeedControls({ sort, time, view, onSort, onTime, onView,
             </select>
           </label>
         )}
-      </div>
-      {onView && isOn('discussCompactView') && (
+      </div>}
+      {showView && (
         <div className="dc-controls__view">
           <span id={viewLabel} className="visually-hidden">View</span>
           <Segmented name="dc-view" value={view} options={VIEWS} onChange={onView} labelledBy={viewLabel} />

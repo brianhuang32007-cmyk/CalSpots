@@ -363,7 +363,7 @@ function Node({ c, depth }) {
                   t.canPickBest && c.status === 'active' && { label: isBest ? 'Remove best answer' : 'Mark as best answer', onSelect: pickBest },
                   c.isMine && { label: 'Edit', onSelect: () => setEditing(true) },
                   c.isMine && { label: 'Delete', danger: true, onSelect: () => setDialog('delete') },
-                  !c.isMine && { label: 'Report', onSelect: () => setDialog('report') },
+                  !c.isMine && isOn('reports') && { label: 'Report', onSelect: () => setDialog('report') },
                 ]}
               />
             </div>

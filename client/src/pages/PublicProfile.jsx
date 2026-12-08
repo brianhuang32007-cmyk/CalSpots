@@ -153,7 +153,7 @@ export default function PublicProfile() {
   // FriendButton already offers Block (when friends) and Unblock (when blocked); the "more" menu covers the rest.
   const moreItems = signedInOther ? [
     { label: 'Share profile', onSelect: shareProfile },
-    { label: 'Report', onSelect: () => setReporting(true) },
+    isOn('reports') && { label: 'Report', onSelect: () => setReporting(true) },
     profile.viewerBlocked && (relStatus !== 'blocked' || !isOn('friends')) && { label: 'Unblock', onSelect: toggleBlock },
     !profile.viewerBlocked && (!isOn('friends') || (relStatus !== 'friends' && relStatus !== 'blocked')) && { label: 'Block', danger: true, onSelect: () => setConfirmBlock(true) },
   ] : [];

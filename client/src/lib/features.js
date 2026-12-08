@@ -35,6 +35,10 @@ export const FEATURES = {
   discoverPicker: false, // Discover's 'Pick a few kinds of places you like' prompt for new users
   hidePosts: false, // 'Hide' / 'Unhide' in a Discussion post's … menu
   hideSpots: false, // the hide (eye) button on Discover spot cards
+  discussSort: false, // the Hot/New/Top sort on the Discussion feed and Table pages (off = always Hot)
+  postDates: false, // the 'Yesterday' / '3 days ago' date on Discussion posts (cards and post pages)
+  followPosts: false, // 'Follow post' / 'Unfollow post' (incl. on New spot posts, i.e. following a study spot)
+  reports: false, // every 'Report' action: posts, comments, Tables, profiles
   spotDrafts: false, // the Post a spot draft: autosave ('Draft saved on this device') and 'Picked up your draft from …' (off = nothing is saved until you post)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored

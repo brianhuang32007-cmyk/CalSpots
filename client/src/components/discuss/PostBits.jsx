@@ -60,8 +60,8 @@ export function PostByline({ post, showTable = true, showAuthor = true, size = 2
           ? <span className="pc__system">Posted by CalSpots</span>
           : <Author author={post.author} size={24} you={post.isMine && post.isAnonymous} className="pc__author" />
       )}
-      <span className="pc__dot" aria-hidden="true">·</span>
-      <span className="pc__time"><TimeAgo value={post.createdAt} /></span>
+      {isOn('postDates') && <><span className="pc__dot" aria-hidden="true">·</span>
+      <span className="pc__time"><TimeAgo value={post.createdAt} /></span></>}
     </div>
   );
 }
@@ -207,10 +207,10 @@ export function postMenuItems(post, actions, { page = false } = {}) {
   const canDelete = post.permissions ? post.permissions.canDelete : post.isMine && post.type !== 'new_spot' && post.status !== 'deleted';
   return [
     !page && { label: 'Copy link', onSelect: actions.copy },
-    { label: post.following ? 'Unfollow post' : 'Follow post', onSelect: actions.follow },
+    isOn('followPosts') && { label: post.following ? 'Unfollow post' : 'Follow post', onSelect: actions.follow },
     !page && isOn('hidePosts') && { label: post.hidden ? 'Unhide' : 'Hide', onSelect: actions.hide },
     canEdit && { label: 'Edit', onSelect: actions.edit },
     canDelete && { label: 'Delete', danger: true, onSelect: actions.remove },
-    !post.isMine && { label: 'Report', onSelect: actions.report },
+    !post.isMine && isOn('reports') && { label: 'Report', onSelect: actions.report },
   ];
 }

@@ -36,7 +36,7 @@ export default function Discuss() {
   const tabs = isOn('discussFeedTabs');
   const feed = !tabs ? 'all' : FEEDS.some((f) => f.value === params.get('feed')) ? params.get('feed') : 'home'; // tabs off: always All
   const sortParam = params.get('sort');
-  const sort = FEED_SORTS.some((s) => s.value === sortParam && (!s.homeOnly || feed === 'home')) ? sortParam : DEFAULT_SORT[feed];
+  const sort = isOn('discussSort') && FEED_SORTS.some((s) => s.value === sortParam && (!s.homeOnly || feed === 'home')) ? sortParam : DEFAULT_SORT[feed];
   const time = TIME_WINDOWS.some((t) => t.value === params.get('t')) ? params.get('t') : 'week';
   const view = isOn('discussCompactView') && user?.settings?.discuss?.view === 'compact' ? 'compact' : 'card';
   const key = feedPath({ feed, sort, time });

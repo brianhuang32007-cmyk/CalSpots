@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from '../../States.jsx';
 import PostCard, { PostCardSkeleton } from '../PostCard.jsx';
 import { tablesApi } from './tablesApi.js';
 import { newPostUrl } from './TableHeader.jsx';
+import { isOn } from '../../../lib/features.js';
 
 const SORTS = [
   { value: 'hot', label: 'Hot' },
@@ -29,7 +30,7 @@ const TIMES = [
  */
 export default function TablePosts({ table }) {
   const [params, setParams] = useSearchParams();
-  const sort = SORTS.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'hot';
+  const sort = isOn('discussSort') && SORTS.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'hot';
   const time = TIMES.some((t) => t.value === params.get('time')) ? params.get('time') : 'week';
   const label = (table.labels || []).some((l) => l.key === params.get('label')) ? params.get('label') : '';
   const query = { sort, time, label };
@@ -92,7 +93,7 @@ export default function TablePosts({ table }) {
   return (
     <section className="tb-posts" aria-label={`Posts in t/${table.handle}`}>
       <div className="tb-posts__controls">
-        <div className="tb-posts__sort">
+        {isOn('discussSort') && <div className="tb-posts__sort">
           <span id="tb-sort" className="visually-hidden">Sort posts</span>
           <Segmented name="tb-sort" labelledBy="tb-sort" value={sort} options={SORTS} onChange={(v) => set({ sort: v })} />
           {sort === 'top' && (
@@ -103,7 +104,7 @@ export default function TablePosts({ table }) {
               </select>
             </label>
           )}
-        </div>
+        </div>}
         {labels.length > 0 && (
           <div className="tb-labels" role="group" aria-label="Filter by label">
             <button type="button" className="pill tb-labels__pill" aria-pressed={!label} onClick={() => set({ label: '' })}>
