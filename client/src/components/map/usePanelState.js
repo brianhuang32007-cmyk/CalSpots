@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isOn } from '../../lib/features.js';
 
 /** Panel sizes (docs/map-plan.md 3.1). The map page uses the mobile bottom sheet at 768 px and below. */
 export const PANEL = { MIN: 300, DEFAULT: 380, COLLAPSED: 56, STEP: 16, STEP_BIG: 48, CLOSE_AT: 240, SIDEBAR: 232, MOBILE_MAX: 768 };
@@ -16,7 +17,7 @@ const keyFor = (userId) => `calspots.map.panel.${userId || 'anon'}`;
 function load(userId) {
   try {
     const v = JSON.parse(localStorage.getItem(keyFor(userId)) || 'null');
-    const mode = ['open', 'collapsed', 'closed'].includes(v?.mode) ? v.mode : 'open';
+    const mode = isOn('panelHide') && ['open', 'collapsed', 'closed'].includes(v?.mode) ? v.mode : 'open'; // a stored collapsed/closed state is ignored while hiding is off
     const width = Number.isFinite(v?.width) ? Math.max(PANEL.MIN, Math.round(v.width)) : PANEL.DEFAULT;
     return { mode, width };
   } catch {
@@ -59,14 +60,16 @@ export function usePanelState(userId) {
 
   const setWidth = useCallback((w) => setState((s) => ({ ...s, width: Math.max(PANEL.MIN, Math.round(w)) })), []);
   const open = useCallback(() => setState((s) => ({ ...s, mode: 'open' })), []);
-  const close = useCallback(() => setState((s) => ({ ...s, mode: 'closed' })), []);
-  const collapse = useCallback(() => setState((s) => ({ ...s, mode: s.mode === 'collapsed' ? 'closed' : 'collapsed' })), []);
-  const toggle = useCallback(() => setState((s) => ({ ...s, mode: s.mode === 'open' ? 'closed' : 'open' })), []);
+  const canHide = isOn('panelHide');
+  const close = useCallback(() => { if (canHide) setState((s) => ({ ...s, mode: 'closed' })); }, [canHide]);
+  const collapse = useCallback(() => { if (canHide) setState((s) => ({ ...s, mode: s.mode === 'collapsed' ? 'closed' : 'collapsed' })); }, [canHide]);
+  const toggle = useCallback(() => { if (canHide) setState((s) => ({ ...s, mode: s.mode === 'open' ? 'closed' : 'open' })); }, [canHide]);
   const reset = useCallback(() => setState((s) => ({ ...s, width: PANEL.DEFAULT })), []);
 
+  const mode = canHide ? state.mode : 'open';
   const effWidth = clamp(state.width, PANEL.MIN, max);
   return useMemo(
-    () => ({ mode: state.mode, width: state.width, effWidth, max, setWidth, open, close, collapse, toggle, reset }),
-    [state.mode, state.width, effWidth, max, setWidth, open, close, collapse, toggle, reset]
+    () => ({ mode, width: state.width, effWidth, max, setWidth, open, close, collapse, toggle, reset }),
+    [mode, state.width, effWidth, max, setWidth, open, close, collapse, toggle, reset]
   );
 }

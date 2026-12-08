@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import { categoryIconSvg } from '../../lib/categoryIcons.jsx';
+import { isOn } from '../../lib/features.js';
 
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const CALENDAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>';
@@ -16,7 +17,7 @@ export function pinIcon(spot, { selected = false, closed = false, official = fal
   const cls = `pin pin--icon${selected ? ' is-selected' : ''}${closed && !selected ? ' is-closed' : ''}${official ? ' is-official' : ''}`;
   return L.divIcon({
     className: 'pin-icon',
-    html: `<span class="${cls}">${categoryIconSvg(spot.category)}${official ? `<span class="pin__mark">${CHECK}</span>` : ''}</span>`,
+    html: `<span class="${cls}">${categoryIconSvg(spot.category)}${official && isOn('pinFeaturedMark') ? `<span class="pin__mark">${CHECK}</span>` : ''}</span>`,
     iconSize: null,
   });
 }

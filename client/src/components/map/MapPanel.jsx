@@ -44,10 +44,10 @@ export default function MapPanel({
         ) : (
           <div className="map-head">
             <h1 id="spots-heading" className="display-20">Study spots</h1>
-            <button type="button" className="map-collapse" onClick={panel.collapse} aria-label="Hide list" aria-keyshortcuts="[" title="Hide list ([)">
+            {isOn('panelHide') && <button type="button" className="map-collapse" onClick={panel.collapse} aria-label="Hide list" aria-keyshortcuts="[" title="Hide list ([)">
               <ChevronLeft aria-hidden="true" />
               <span className="map-collapse__label">Hide list</span>
-            </button>
+            </button>}
           </div>
         )}
         {nearSlot}

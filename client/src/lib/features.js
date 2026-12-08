@@ -12,6 +12,8 @@ export const FEATURES = {
   filters: false, // search filters: quick chips, Filters popover, Featured/Community control, sort menu (Map) and the filter chips (Discover). The plain search box stays; stored filters are ignored while off
   mapSearchExtras: false, // Map search extras: place suggestions dropdown, Near chip, walk filter + circle, "Search this area" (off = plain name search; all spots load without a bounding box)
   mapKindFilter: true, // the Library / Cafe chips under the Map search box
+  panelHide: false, // hiding the Map list: Hide list button, collapsed strip, closing by dragging past the minimum, the [ shortcut, the floating Show list. Off = the list stays open; it can still be resized by dragging
+  pinFeaturedMark: false, // the small gold check mark on map pins of featured/official spots (the list's Featured tag stays)
   search: false,
   friends: false,
   groups: false, // group chats, study sessions, session pins, live location sharing

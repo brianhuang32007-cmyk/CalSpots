@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { PANEL } from './usePanelState.js';
+import { isOn } from '../../lib/features.js';
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
@@ -15,6 +16,7 @@ export default function ResizablePanel({ panel, children, strip }) {
   const drag = useRef(null);
   const frame = useRef(0);
   const { mode, effWidth, max } = panel;
+  const canHide = isOn('panelHide');
 
   const write = useCallback((w, openW) => {
     const p = root.current?.parentElement;
@@ -37,7 +39,7 @@ export default function ResizablePanel({ panel, children, strip }) {
     document.body.classList.remove('is-resizing-panel');
     if (commit && !d.moved) return;
     if (!commit) { write(d.startW, d.startW); handle.current?.setAttribute('aria-valuenow', String(d.startW)); return; }
-    if (d.raw < PANEL.CLOSE_AT) panel.close();
+    if (canHide && d.raw < PANEL.CLOSE_AT) panel.close();
     else { write(d.live, d.live); panel.setWidth(d.live); }
   };
 
@@ -55,11 +57,11 @@ export default function ResizablePanel({ panel, children, strip }) {
     if (!d) return;
     d.moved = true;
     d.raw = d.startW + (e.clientX - d.x);
-    d.live = d.raw < PANEL.CLOSE_AT ? Math.max(0, d.raw) : clamp(d.raw, PANEL.MIN, max);
+    d.live = canHide && d.raw < PANEL.CLOSE_AT ? Math.max(0, d.raw) : clamp(d.raw, PANEL.MIN, max);
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
-      write(d.live, d.raw < PANEL.CLOSE_AT ? undefined : d.live);
-      if (d.raw >= PANEL.CLOSE_AT) handle.current?.setAttribute('aria-valuenow', String(Math.round(d.live)));
+      write(d.live, canHide && d.raw < PANEL.CLOSE_AT ? undefined : d.live);
+      if (!canHide || d.raw >= PANEL.CLOSE_AT) handle.current?.setAttribute('aria-valuenow', String(Math.round(d.live)));
     });
   };
   const onPointerUp = () => finish(true);

@@ -148,7 +148,7 @@ export default function Home() {
     const onKey = (e) => {
       const t = e.target;
       if (e.metaKey || e.ctrlKey || e.altKey || t?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName) || document.body.classList.contains('modal-open')) return;
-      if (e.key === '[') { e.preventDefault(); panel.toggle(); }
+      if (e.key === '[' && isOn('panelHide')) { e.preventDefault(); panel.toggle(); }
       else if (e.key === '/' && panel.mode === 'collapsed') { e.preventDefault(); focusSearchSoon.current = true; panel.open(); }
     };
     window.addEventListener('keydown', onKey);
@@ -359,7 +359,7 @@ export default function Home() {
         {!mobile && (
           <ResizablePanel
             panel={panel}
-            strip={<PanelStrip onOpen={panel.open} onSearch={searchFromStrip} onFilters={openFilters} activeCount={f.activeCount} filtersOpen={!!filtersAnchor} count={results.length} />}
+            strip={!isOn('panelHide') ? null : <PanelStrip onOpen={panel.open} onSearch={searchFromStrip} onFilters={openFilters} activeCount={f.activeCount} filtersOpen={!!filtersAnchor} count={results.length} />}
           >
             <MapPanel {...panelProps} />
           </ResizablePanel>

@@ -139,7 +139,7 @@ export function WhatsNewPage() {
 export const SHORTCUTS = [
   ['?', 'Show keyboard shortcuts'],
   ['/', 'Search spots (on the map)'],
-  ['[', 'Show or hide the list (on the map)'],
+  isOn('panelHide') && ['[', 'Show or hide the list (on the map)'],
   ['g then d', 'Go to Discover'],
   ['g then m', 'Go to the map'],
   isOn('settings') && ['g then s', 'Go to settings'],
