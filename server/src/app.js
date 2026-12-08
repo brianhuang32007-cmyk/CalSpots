@@ -29,6 +29,7 @@ import { tablesRouter } from './routes/tables.js';
 import { discussFeedRouter } from './routes/discussFeed.js';
 import { discussSearchRouter } from './routes/discussSearch.js';
 import { placesRouter } from './routes/places.js';
+import { directionsRouter } from './routes/directions.js';
 import { savesRouter } from './routes/saves.js';
 import { collectionsRouter, userCollectionsRouter } from './routes/collections.js';
 
@@ -62,6 +63,7 @@ export function createApp() {
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRouter);
   app.use('/api/places', placesRouter);
+  app.use('/api/directions', directionsRouter);
   app.use('/api/spots', spotsRouter);
   app.use('/api/me', meRouter);
   app.use('/api/users', userCollectionsRouter); // Saved: GET /api/users/:username/collections (before usersRouter's /:username/:tab)
