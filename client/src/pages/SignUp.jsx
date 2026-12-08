@@ -5,6 +5,7 @@ import { Field, PasswordChecklist, PasswordInput, TextInput } from '../component
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { api } from '../lib/api.js';
+import { isOn } from '../lib/features.js';
 import {
   checkBirthday, checkEmail, checkName, checkPassword, checkUsername, passwordChecks, toIsoDate,
 } from '../lib/rules.js';
@@ -24,7 +25,10 @@ const STEP2 = ['firstName', 'lastName', 'birthday', 'acceptTerms'];
 export default function SignUp() {
   const { signUp } = useAuth();
   const toast = useToast();
+  const twoStep = isOn('signupProfileStep');
   const [step, setStep] = useState(1);
+  const show1 = !twoStep || step === 1;
+  const show2 = !twoStep || step === 2;
   const [v, setV] = useState({
     email: '', username: '', password: '', confirm: '',
     firstName: '', lastName: '', month: '', day: '', year: '', gradYear: '', major: '', acceptTerms: false,
@@ -102,9 +106,9 @@ export default function SignUp() {
   async function submit(e) {
     e.preventDefault();
     setFormError('');
-    const errs = validateStep(2);
+    const errs = twoStep ? validateStep(2) : { ...validateStep(1), ...validateStep(2) };
     setErrors(errs);
-    if (Object.keys(errs).length) return focusFirst(errs, STEP2);
+    if (Object.keys(errs).length) return focusFirst(errs, twoStep ? STEP2 : [...STEP1, ...STEP2]);
     setBusy(true);
     try {
       const user = await signUp({
@@ -114,8 +118,8 @@ export default function SignUp() {
         firstName: v.firstName.trim(),
         lastName: v.lastName.trim(),
         birthday: toIsoDate(v),
-        gradYear: v.gradYear ? Number(v.gradYear) : null,
-        major: v.major.trim(),
+        gradYear: twoStep && v.gradYear ? Number(v.gradYear) : null,
+        major: twoStep ? v.major.trim() : '',
         acceptTerms: v.acceptTerms,
       });
       toast(`Welcome to CalSpots, ${user.firstName}. Here’s what’s near you.`);
@@ -123,7 +127,9 @@ export default function SignUp() {
       const f = err.fields || {};
       setErrors(f);
       const onStep1 = STEP1.some((k) => f[k]);
-      if (onStep1) {
+      if (!twoStep && Object.keys(f).length) {
+        focusFirst(f, [...STEP1, ...STEP2]);
+      } else if (onStep1) {
         setStep(1);
         focusFirst(f, STEP1);
       } else if (Object.keys(f).length) {
@@ -141,15 +147,16 @@ export default function SignUp() {
   return (
     <AuthLayout>
       <div className="stack-2">
-        <p className="label-13 secondary" aria-live="polite">Step {step} of 2</p>
-        <h1 className="display-28" tabIndex={-1} ref={heading}>{step === 1 ? 'Create your account' : 'A bit about you'}</h1>
+        {twoStep && <p className="label-13 secondary" aria-live="polite">Step {step} of 2</p>}
+        <h1 className="display-28" tabIndex={-1} ref={heading}>{show1 ? 'Create your account' : 'A bit about you'}</h1>
         <p className="body-14 secondary">
-          {step === 1 ? 'For Berkeley students. You’ll sign in with your email or username.' : 'Your name shows on reviews and posts. Your birthday stays private.'}
+          {show1 ? 'For Berkeley students. You’ll sign in with your email or username.' : 'Your name shows on reviews and posts. Your birthday stays private.'}
         </p>
       </div>
 
-      {step === 1 && (
-        <form className="stack-4" onSubmit={next} noValidate>
+      <form className="stack-4" onSubmit={twoStep && step === 1 ? next : submit} noValidate>
+        {formError && <p className="form-alert" role="alert">{formError}</p>}
+        {show1 && (<>
           <Field label="Berkeley email" error={errors.email} hint="Must end in @berkeley.edu">
             {(a) => <TextInput {...a} ref={r('email')} type="email" value={v.email} onChange={set('email')} autoComplete="email" autoCapitalize="none" spellCheck="false" placeholder="oski@berkeley.edu" />}
           </Field>
@@ -172,13 +179,10 @@ export default function SignUp() {
           <Field label="Confirm password" error={errors.confirm}>
             {(a) => <PasswordInput {...a} ref={r('confirm')} value={v.confirm} onChange={set('confirm')} autoComplete="new-password" maxLength={128} />}
           </Field>
-          <button type="submit" className="btn btn--primary btn--block">Continue</button>
-        </form>
-      )}
+          {twoStep && <button type="submit" className="btn btn--primary btn--block">Continue</button>}
+        </>)}
 
-      {step === 2 && (
-        <form className="stack-4" onSubmit={submit} noValidate>
-          {formError && <p className="form-alert" role="alert">{formError}</p>}
+        {show2 && (<>
           <div className="field-row">
             <Field label="First name" error={errors.firstName}>
               {(a) => <TextInput {...a} ref={r('firstName')} value={v.firstName} onChange={set('firstName')} autoComplete="given-name" maxLength={50} />}
@@ -212,7 +216,7 @@ export default function SignUp() {
             </p>
           </fieldset>
 
-          <div className="field-row">
+          {twoStep && (<div className="field-row">
             <Field label="Graduation year" hint="Optional" error={errors.gradYear}>
               {(a) => (
                 <select {...a} ref={r('gradYear')} className="select" value={v.gradYear} onChange={set('gradYear')}>
@@ -225,7 +229,7 @@ export default function SignUp() {
               {(a) => <TextInput {...a} ref={r('major')} value={v.major} onChange={set('major')} list="majors" maxLength={80} autoComplete="off" />}
             </Field>
             <datalist id="majors">{MAJORS.map((m) => <option key={m} value={m} />)}</datalist>
-          </div>
+          </div>)}
 
           <div className="field">
             <label className="checkbox">
@@ -235,14 +239,20 @@ export default function SignUp() {
             {errors.acceptTerms && <p id="terms-error" className="field__hint field__hint--error">{errors.acceptTerms}</p>}
           </div>
 
-          <div className="form-actions">
-            <button type="button" className="btn btn--secondary" onClick={() => setStep(1)} disabled={busy}>Back</button>
-            <button type="submit" className="btn btn--primary" disabled={busy} aria-busy={busy || undefined}>
+          {twoStep ? (
+            <div className="form-actions">
+              <button type="button" className="btn btn--secondary" onClick={() => setStep(1)} disabled={busy}>Back</button>
+              <button type="submit" className="btn btn--primary" disabled={busy} aria-busy={busy || undefined}>
+                {busy ? 'Creating account…' : 'Create account'}
+              </button>
+            </div>
+          ) : (
+            <button type="submit" className="btn btn--primary btn--block" disabled={busy} aria-busy={busy || undefined}>
               {busy ? 'Creating account…' : 'Create account'}
             </button>
-          </div>
-        </form>
-      )}
+          )}
+        </>)}
+      </form>
 
       <p className="body-14 secondary">
         Already have an account? <Link to="/signin">Sign in</Link>

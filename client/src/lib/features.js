@@ -19,6 +19,7 @@ export const FEATURES = {
   groups: false, // group chats, study sessions, session pins, live location sharing
   saved: false, // Save buttons, Saved page, collections
   notifications: false, // the bell
+  signupProfileStep: false, // sign-up step 2, "A bit about you" (graduation year and major, two-step flow). Off = sign-up is one page: account fields, name, birthday and terms; gradYear/major are sent empty
   settings: false, // /settings/*; the account row then offers Sign out only
 };
 
