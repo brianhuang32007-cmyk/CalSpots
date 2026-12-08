@@ -297,3 +297,9 @@ html[data-reduce-motion] .sf-done__pin, html[data-reduce-motion] .sf-done__shado
   .hrs__time .input { width: 120px; }
   .sf-actions__main { min-width: 0; }
 }
+
+/* One-page form (spotFormSteps off): sections stacked in a single column, one Post spot button at the end. */
+.sf-page { display: grid; gap: var(--space-8, 40px); min-width: 0; }
+.sf-sec { display: grid; gap: var(--space-3); min-width: 0; padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
+.sf-sec > p { margin: 0; }
+.sf-page .sf-actions__inner { justify-content: flex-start; }

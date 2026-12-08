@@ -6,6 +6,7 @@ import { useToast } from '../Toast.jsx';
 import Modal, { ConfirmDialog } from '../Modal.jsx';
 import { itemsFromPhotos, photosBusy, photosFailed, uploadedPhotos } from '../posts/PhotoUploader.jsx';
 import { api, clearApiCache } from '../../lib/api.js';
+import { isOn } from '../../lib/features.js';
 import LocationStep, { SameSpotQuestion } from './LocationStep.jsx';
 import { DetailsStep, PhotosStep, ReviewStep } from './FormSteps.jsx';
 import HoursEditor from './HoursEditor.jsx';
@@ -33,6 +34,9 @@ const INTRO = {
 };
 const EDIT_INTRO = { ...INTRO, location: 'Where it is. Building and floor can change; the pin can’t.', preview: 'Check your changes, then save.' };
 
+// One-page mode (spotFormSteps off): the order sections appear in, so the first error in the page is the first one focused.
+const PAGE_FIELD_ORDER = ['name', 'category', 'categoryOther', 'location', 'dupes', 'building', 'floorOrRoom', 'description', 'features', 'hours', 'accessNotes', 'photos'];
+
 const savedAgo = (iso) => {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   if (min < 1) return 'just now';
@@ -47,6 +51,7 @@ const savedAgo = (iso) => {
  */
 export default function SpotForm({ mode = 'create', original = null, shareTo = null, initialPos = null }) {
   const edit = mode === 'edit';
+  const single = !isOn('spotFormSteps');
   const steps = edit ? EDIT_STEPS : STEPS;
   const { user } = useAuth();
   const toast = useToast();
@@ -62,7 +67,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
     if (initialPos) return { ...(restored.current?.draft || emptyDraft()), pos: { lat: initialPos.lat, lng: initialPos.lng }, posSource: 'pin', placeName: initialPos.placeName || '', address: '' };
     return restored.current?.draft || emptyDraft();
   });
-  const [step, setStep] = useState(() => (edit || initialPos ? 0 : Math.min(restored.current?.step || 0, restored.current?.draft?.furthest ?? 0)));
+  const [step, setStep] = useState(() => (single || edit || initialPos ? 0 : Math.min(restored.current?.step || 0, restored.current?.draft?.furthest ?? 0)));
   const [restoredAt, setRestoredAt] = useState(() => (restored.current && draftHasContent(restored.current.draft) ? restored.current.savedAt : null));
   const [photoItems, setPhotoItems] = useState(() => itemsFromPhotos(edit ? draftFromSpot(original).photos : restored.current?.draft?.photos || []));
   const [errors, setErrors] = useState({});
@@ -114,7 +119,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
 
   // ---------------------------------------------------------------- duplicate check (step 1)
   const key = steps[step].key;
-  const nearby = useNearby(draft.pos, draft.building || draft.placeName, { enabled: !edit && key === 'location' && inArea(draft.pos) });
+  const nearby = useNearby(draft.pos, draft.building || draft.placeName, { enabled: !edit && (single || key === 'location') && inArea(draft.pos) });
   const openDupes = nearby.status === 'ready' ? nearby.matches.filter((m) => !draft.dupesCleared.includes(m.spot.id)) : [];
 
   // ---------------------------------------------------------------- leaving
@@ -144,7 +149,9 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
     headingRef.current?.focus({ preventScroll: true });
   });
   const focusFirstError = (errs) => requestAnimationFrame(() => {
-    const first = Object.keys(errs).find((k) => errs[k] && k !== 'hoursDay');
+    const keys = Object.keys(errs).filter((k) => errs[k] && k !== 'hoursDay');
+    if (single) keys.sort((a, b) => (PAGE_FIELD_ORDER.indexOf(a) + 100) % 100 - (PAGE_FIELD_ORDER.indexOf(b) + 100) % 100);
+    const first = keys[0];
     const name = first === 'hours' && errs.hoursDay ? null : first;
     const box = name ? rootRef.current?.querySelector(`[data-field="${name}"]`) : rootRef.current?.querySelector(`[data-day="${errs.hoursDay}"]`);
     const target = box?.matches('input, textarea, button') ? box : box?.querySelector('input:not([type="hidden"]), textarea, button, .leaflet-container');
@@ -205,6 +212,11 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
     const keys = Object.keys(fields);
     if (!keys.length) return false;
     setErrors(fields);
+    if (single) {
+      setFormError({ message: 'Something above needs a fix.' });
+      focusFirstError(fields);
+      return true;
+    }
     const firstStep = steps.findIndex((s) => keys.some((k) => stepOfField(k) === s.key));
     const target = firstStep >= 0 ? firstStep : steps.length - 1;
     setFormError({ message: target === steps.length - 1 ? err.message : `Something on “${steps[target].label}” needs a fix.` });
@@ -213,7 +225,24 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
     return true;
   };
 
+  // One page: every field is checked at once; the first problem on the page gets focus.
+  const checkPage = () => {
+    if (nearby.status === 'loading' && !edit && inArea(draft.pos)) { setFormError({ message: 'Still checking for spots already here. Try again in a moment.' }); return false; }
+    const all = { ...ctx, dupesOpen: openDupes.length > 0 };
+    const errs = { ...checkStep('details', draft, all), ...checkStep('location', draft, all), ...checkStep('hours', draft, all), ...checkStep('photos', draft, all) };
+    if (!(isOn('spotLabels'))) delete errs.features; // the picker is hidden, so an old draft's conflict can't be fixed here
+    if (Object.keys(errs).length) {
+      setErrors(errs);
+      setFormError({ message: `Some fields above need a fix. Fix them, then ${edit ? 'save' : 'post'} again.` });
+      focusFirstError(errs);
+      return false;
+    }
+    setErrors({});
+    return true;
+  };
+
   const checkAll = () => {
+    if (single) return checkPage();
     for (let i = 0; i < steps.length - 1; i += 1) {
       const errs = checkStep(steps[i].key, draft, { ...ctx, dupesOpen: false });
       if (Object.keys(errs).length) { setErrors(errs); setStep(i); focusFirstError(errs); return false; }
@@ -316,16 +345,77 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
         </p>
       </div>
 
-      <StepBar steps={steps} current={step} furthest={draft.furthest} onJump={jump} allOpen={edit} />
+      {!single && <StepBar steps={steps} current={step} furthest={draft.furthest} onJump={jump} allOpen={edit} />}
 
-      {restoredAt && step === (restored.current?.step ?? 0) && (
+      {restoredAt && (single || step === (restored.current?.step ?? 0)) && (
         <div className="sf-restored" role="status">
           <p className="body-14">Picked up your draft from {savedAgo(restoredAt)}.</p>
           <button type="button" className="btn btn--ghost btn--sm" onClick={startOver}>Start over</button>
         </div>
       )}
 
-      <section className="sf-step" aria-labelledby="sf-step-title" key={resets}>
+      {single && (
+        <form className="sf-page" key={resets} noValidate onSubmit={(e) => { e.preventDefault(); (edit ? save : post)(); }} aria-labelledby="sf-page-title">
+          <header className="sf-step__head">
+            <h1 id="sf-page-title" className="display-28" tabIndex={-1} ref={headingRef}>{edit ? 'Edit spot' : 'Post a spot'}</h1>
+            <p className="body-14 secondary">{edit ? 'Change anything below, then save. The pin stays where it is.' : 'Fill in what you know. Name, location and a photo are required.'}</p>
+          </header>
+
+          <section className="sf-sec" aria-labelledby="sf-sec-basics">
+            <h2 id="sf-sec-basics" className="sf-section-title">The basics</h2>
+            <DetailsStep draft={draft} set={set} errors={errors} part="main" />
+          </section>
+
+          <section className="sf-sec" aria-labelledby="sf-sec-location">
+            <h2 id="sf-sec-location" className="sf-section-title">Location</h2>
+            <p className="body-14 secondary">{edit ? EDIT_INTRO.location : INTRO.location}</p>
+            <LocationStep draft={draft} set={set} errors={errors} edit={edit} nearby={nearby} units={units} onOpenExisting={openExisting} onSuggestLocation={() => setFixLocation(true)} />
+          </section>
+
+          <section className="sf-sec" aria-labelledby="sf-sec-about">
+            <h2 id="sf-sec-about" className="sf-section-title">About the spot</h2>
+            <DetailsStep draft={draft} set={set} errors={errors} part="extra" />
+          </section>
+
+          <section className="sf-sec" aria-labelledby="sf-sec-hours">
+            <h2 id="sf-sec-hours" className="sf-section-title">Hours and access <span className="secondary sf-optional">(optional)</span></h2>
+            <p className="body-14 secondary">{INTRO.hours}</p>
+            <div className="sf-step__body" data-field="hours">
+              <HoursEditor
+                hours={draft.hours}
+                onChange={(hours) => set({ hours, hoursSkipped: false })}
+                notes={draft.accessNotes}
+                onNotesChange={(accessNotes) => set({ accessNotes, hoursSkipped: false })}
+                errors={errors}
+              />
+            </div>
+          </section>
+
+          <section className="sf-sec" aria-labelledby="sf-sec-photos">
+            <h2 id="sf-sec-photos" className="sf-section-title">Photos</h2>
+            <p className="body-14 secondary">{INTRO.photos}</p>
+            <PhotosStep items={photoItems} setItems={setPhotoItems} errors={errors} />
+          </section>
+
+          {formError && (
+            <p className="form-alert" role="alert">
+              {formError.message}
+              {formError.spotId && <> <Link to={`/spots/${formError.spotId}?review=1`} onClick={() => { clearDraft(user.id); leaving.current = true; }}>Open it and add your review</Link></>}
+            </p>
+          )}
+
+          <div className="sf-actions" ref={barRef}>
+            <div className="sf-actions__inner">
+              <button type="submit" className="btn btn--primary sf-actions__main" disabled={busy} aria-busy={busy || undefined}>
+                {busy && <LoaderCircle className="spin" aria-hidden="true" />}
+                {busy ? (edit ? 'Saving…' : 'Posting…') : edit ? 'Save changes' : 'Post spot'}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {!single && <section className="sf-step" aria-labelledby="sf-step-title" key={resets}>
         <header className="sf-step__head">
           <p className="sf-step__count label-13">Step {step + 1} of {steps.length}{current.optional ? ' · optional' : ''}</p>
           <h1 id="sf-step-title" className="display-28" tabIndex={-1} ref={headingRef}>{current.label}</h1>
@@ -359,9 +449,9 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
             {formError.spotId && <> <Link to={`/spots/${formError.spotId}?review=1`} onClick={() => { clearDraft(user.id); leaving.current = true; }}>Open it and add your review</Link></>}
           </p>
         )}
-      </section>
+      </section>}
 
-      <div className="sf-actions" ref={barRef}>
+      {!single && <div className="sf-actions" ref={barRef}>
         <div className="sf-actions__inner">
           {step > 0 ? (
             <button type="button" className="btn btn--secondary" onClick={back} disabled={busy}>Back</button>
@@ -382,7 +472,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
             )}
           </div>
         </div>
-      </div>
+      </div>}
 
       {dupeAsk && (
         <Modal title="Is this the same place?" onClose={() => setDupeAsk(null)} size="sm">

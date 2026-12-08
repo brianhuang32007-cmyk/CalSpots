@@ -3,6 +3,7 @@ import { Check, Star } from 'lucide-react';
 import PhotoUploader from '../posts/PhotoUploader.jsx';
 import { CategoryIcon } from '../../lib/categoryIcons.jsx';
 import { CATEGORIES, CATEGORY_OTHER_MAX, CATEGORY_OTHER_PROMPT, FEATURES, toggleFeature } from '../../lib/spots.js';
+import { isOn } from '../../lib/features.js';
 import { DESCRIPTION_MAX, MAX_PHOTOS, NAME_MAX, REVIEW_MAX, suggestedName } from './spotDraft.js';
 
 const Hint = ({ id, error, children }) => (
@@ -26,12 +27,16 @@ export function PhotosStep({ items, setItems, errors }) {
 }
 
 /** Step 3: name, kind of place, features, description. */
-export function DetailsStep({ draft, set, errors }) {
+export function DetailsStep({ draft, set, errors, part = 'all' }) {
+  const main = part !== 'extra';
+  const extra = part !== 'main';
+  const showFeatures = isOn('spotFormSteps') || isOn('spotLabels'); // one-page form: features only show as labels when spotLabels is on
   const suggestion = suggestedName(draft);
   const catId = useId();
   const featId = useId();
   return (
     <div className="sf-step__body">
+      {main && <>
       <div className="field" data-field="name">
         <div className="field__label-row">
           <label className="field__label" htmlFor="sf-name">Name</label>
@@ -72,7 +77,9 @@ export function DetailsStep({ draft, set, errors }) {
         </div>
       )}
 
-      <fieldset className="sf-group" data-field="features" aria-describedby={`${featId}-hint`}>
+      </>}
+      {extra && <>
+      {showFeatures && <fieldset className="sf-group" data-field="features" aria-describedby={`${featId}-hint`}>
         <legend className="field__label">Features <span className="secondary">(optional)</span></legend>
         <div className="pill-group">
           {FEATURES.map((f) => (
@@ -83,7 +90,7 @@ export function DetailsStep({ draft, set, errors }) {
           ))}
         </div>
         <Hint id={`${featId}-hint`} error={errors.features}>Silent and Talking allowed can’t both be on: picking one turns the other off.</Hint>
-      </fieldset>
+      </fieldset>}
 
       <div className="field" data-field="description">
         <div className="field__label-row">
@@ -98,6 +105,7 @@ export function DetailsStep({ draft, set, errors }) {
           <span className="visually-hidden">{draft.description.length} of {DESCRIPTION_MAX} characters.</span>
         </Hint>
       </div>
+      </>}
     </div>
   );
 }
