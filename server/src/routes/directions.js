@@ -51,7 +51,12 @@ async function fromOrs(from, to) {
       body: JSON.stringify({ coordinates: [[from.lng, from.lat], [to.lng, to.lat]] }),
       signal: AbortSignal.timeout(ORS_TIMEOUT_MS),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // Log why ORS refused (status + its short error text; never the key) so a bad or inactive key is visible in the logs.
+      const text = await res.text().catch(() => '');
+      console.warn(`[directions] OpenRouteService ${res.status}: ${text.slice(0, 200)}`);
+      return null;
+    }
     const body = await res.json();
     const feature = body?.features?.[0];
     const line = feature?.geometry;
@@ -59,7 +64,8 @@ async function fromOrs(from, to) {
     if (line?.type !== 'LineString' || !Array.isArray(line.coordinates) || line.coordinates.length < 2 || !Number.isFinite(sum?.distance)) return null;
     const durationMin = Math.max(1, Math.ceil(sum.distance / WALK_M_PER_MIN)); // same pace everywhere in the app
     return { route: { type: 'LineString', coordinates: line.coordinates }, distanceM: Math.round(sum.distance), durationMin, source: 'ors' };
-  } catch {
+  } catch (err) {
+    console.warn(`[directions] OpenRouteService failed: ${err?.name || 'error'}`);
     return null; // timeout, network, bad JSON: fall back to the estimate
   }
 }
