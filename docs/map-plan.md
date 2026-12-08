@@ -198,3 +198,50 @@ Open questions (only the user can decide)
 7. Walk-time circles assume 80 m per minute; fine, or use the walking speed users set (none exists today)?
 8. Should the Map remember the Near origin (Doe Library, me, place) across visits, or reset to the default each time? (Plan: reset; only the source choice and filters defaults persist.)
 9. Does "Official only" also apply as a default for new users, or "All spots"? (Plan: All, per the spec.)
+
+## 9. Test results (Map Agent 7 + Saved Agent 6, 2026-12-07, live https://calspots-two.vercel.app at f75de3a)
+
+Screenshots: `/private/tmp/claude-501/s/592900241800/e2e/`. Test account vtcheck_zz5, signed in once per context.
+
+### Automated
+- `cd server && npm test`: 25 files, 456 tests pass. One earlier full run failed once in `discuss-model.test.js` "demo data ... clears all of it" (`after` was null); it passed alone and on the next full run (flaky under parallel load, not changed). No new server tests added: map-source, directions, saves, saves-connections and settings already cover every item in the TESTS AND CHECKS lists (source migration, no user-made official spots, isOfficial on every shape, source filters, bbox/area, places reverse/spots/search, directions with and without key, crowd removal).
+- Client has no test runner, so no client unit tests. `cd client && npm run build` passes.
+
+### Map journeys (live)
+| # | Check | Result |
+|---|---|---|
+| 1 | Drag wider (to 580), min 300 / max 720 clamp, double-click reset 380, arrow keys, collapse (56 px strip, map widens), close (drag below 240 closes by design), pill search ("Moffitt" suggestions), reopen at last width | Pass |
+| 2 | Reload keeps width and mode (`calspots.map.panel.<id>`), closed and collapsed both remembered | Pass |
+| 3 | All / Official / Community | Pass. API `/api/spots` counts 65 / 53 / 12. The panel shows the visible area: 63 / 52 / 11 after "Search this area" at wide zoom (1 official and 1 community outside the box); pins follow the filter |
+| 4 | Tap official spot: tag in preview card, Save (201, "Saved ... Add to collection" toast), View details shows tag, tag on Saved page | Pass |
+| 5 | Tap Doe Library: "Spots inside" lists Gardner, Heyns, Morrison, North Reading Room grouped by room, then "Spots near here" | Pass |
+| 6 | Tap point: "Spots near here", "Add a spot here" opens `/post/spot?lat&lng&place=` prefilled (not submitted) | Pass |
+| 7 | Directions | Pass with a leftover: live answers `source: "estimate"` (3 min walk, 238 m, Apple and Google buttons present, notice "Straight-line estimate"). `ORS_API_KEY` is not set on Vercel, so real routes are off. Needs location permission (spinner "Finding where you are" until granted) |
+| 8 | Official tag in Discussion feed (28 tags), Discussion search (16), Discover (21), Saved, Spot details, post spot chips, map list/preview/place card | Pass. Map search suggestions had NO tag: FIXED (see below). Group chat: the account is in no group, not testable live (covered by server tests). `/search` is a "Coming next" stub |
+- Tiles: live loads `api.maptiler.com/maps/dataviz` (MapTiler key working). Attribution shows "Leaflet | (c) MapTiler (c) OpenStreetMap contributors" on Map, Post-a-spot map. Local dev uses OSM tiles with the OSM credit.
+
+### Saved E2E (live)
+Save and unsave sync across Spot details, Saved, Discover and Map (store and counts update without reload): pass. Undo toast after unsave restores note (and collections): pass. Notes add/edit (200 limit in API tests): pass. Collections: create from the Saved page (empty name shows "Give it a name"), add through the Save-to sheet (also saves), reorder with keyboard handle (live region "moved to position 2 of 3"), public switch, profile Collections tab lists only public, copy (201), delete (does not unsave): pass. Placeholders: deleted post and comment show "This was deleted / This comment was deleted" with no content: pass. Signed-out replay: every page requires sign-in on live (only `/u/:username` is public and shows no save buttons), so the real flow cannot be started; simulated `sessionStorage calspots:pendingSave` + reload saved the spot and cleared the key: pass.
+Note: an owner can copy their own private collection (201). Harmless, left as is.
+
+### Layouts (320 / 375 / 768 / 1024 / 1440, Light and Berkeley) on /map, /saved, a collection page, Spot details
+No horizontal page scroll anywhere (scrollWidth = width). Only horizontally scrolling rows (quick chips, collection strip, source pills) overflow inside their own scroller, by design. Read 320 map, 320 saved, 375/320 collection, 320 spot, 768 map, 1024 map, 1024 saved in both themes: no overlaps found beyond the leftovers below.
+
+### Failures and fixes
+1. Map search suggestions never showed the Official tag (placement 6 in section 4). Fixed in `client/src/components/map/PlaceResults.jsx` (`SpotBadge`, `showTip={false}`, spot rows only) and `client/src/styles/map-near.css` (`.place-opt__head` flex row, name truncates, badge `flex:none`). Verified on local dev; NOT deployed (no commit made).
+
+### DESIGN.md self-review
+| Issue | Where | Fixed? |
+|---|---|---|
+| Official tag missing on spot suggestions | Map search dropdown | Yes (uncommitted) |
+| Group session time labels sit under nearby spot pins or the zoom/locate buttons, so "Wed 7:00 PM" is partly hidden | /map at zoom 17+ near Doe, 1024 and 1440 | No (labels are z-index -1000 by design; consider hiding the label unless hovered when a spot pin is within the label box) |
+| Attribution wraps to two lines at 1024 when the panel is wide | /map 1024 | No (cosmetic) |
+| Aria warning "aria-hidden on element with focused descendant" when collapsing the panel (focus is on the collapse button when the body becomes inert) | ResizablePanel | No (blur or move focus before setting inert) |
+| Spot details back link says "Discover" even when opened from Map | /spots/:id | No |
+| No emoji, coral only for primary action, Berkeley Blue Official tag, 8 px handle with 24 px hit area, 44 px targets, truncating names with non-wrapping tag | all checked pages | OK |
+
+### Leftovers
+- Set `ORS_API_KEY` in Vercel to get real walking routes (live is on the estimate).
+- Deploy the PlaceResults badge fix.
+- Group chat official tag not exercised live (test account has no group).
+- Test account cleaned up: all saves (spots, posts, comments) removed, all collections deleted (Midterm week, two "zz e2e one"), the temporary "zz e2e placeholder test" post deleted (soft-removed, its comment stays inside it), theme restored to Berkeley. A local "post a spot" draft in the Playwright browser only; nothing was submitted. Account kept.

@@ -1,4 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
+import SpotBadge from '../spots/SpotBadge.jsx';
 
 /**
  * Result rows of GET /api/places/search, grouped "Spots" then "Places". Rows are buttons (`data-opt`) so the
@@ -22,7 +23,10 @@ export default function PlaceResults({ state, onRetry, onPick, activeIndex = -1,
       onPointerDown={(e) => e.preventDefault() /* keep focus where it is */}
       onClick={() => onPick(r)}
     >
-      <span className="place-opt__name">{r.name}</span>
+      <span className="place-opt__head">
+        <span className="place-opt__name">{r.name}</span>
+        {r.kind === 'spot' && <SpotBadge isOfficial={!!r.isOfficial} showTip={false} />}
+      </span>
       {r.address && <span className="place-opt__line">{r.address}</span>}
     </button>
   );
