@@ -91,7 +91,7 @@ spotsRouter.get('/:id', async (req, res) => {
   const spot = await Spot.findById(req.params.id);
   const viewer = req.user;
   const isMine = !!(viewer && spot?.createdBy?.equals(viewer._id));
-  if (!spot || spot.status === 'removed' || (spot.status === 'hidden' && !isMine && viewer?.role !== 'admin')) {
+  if (!spot || spot.inactive || spot.status === 'removed' || (spot.status === 'hidden' && !isMine && viewer?.role !== 'admin')) {
     return res.status(404).json({ error: 'That spot doesn’t exist.' });
   }
   const [reviews, saved, updated, friends] = await Promise.all([

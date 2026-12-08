@@ -202,7 +202,7 @@ const spotRef = (s) => {
 };
 
 /** A spot that is gone or hidden (Phase B may add Spot.status / hiddenAt; onSpotHidden sets hiddenAt). */
-export const spotAvailable = (s) => !!s && !s.hiddenAt && (!s.status || s.status === 'active');
+export const spotAvailable = (s) => !!s && !s.hiddenAt && !s.inactive && (!s.status || s.status === 'active');
 
 /** contract SpotCardRef for a new_spot post, live from the Spot doc. review: the poster's own review, if any. */
 export function spotCardRef(post, spot, review = null) {
@@ -340,8 +340,8 @@ async function hydrate(posts, viewer, ctx) {
   const authorIds = [...posts, ...originals].filter((p) => !p.isAnonymous && p.author && p.status !== 'deleted').map((p) => p.author);
   const [cards, linked, liveSpots, reviews, votes, saved, hidden, following] = await Promise.all([
     cardsById(viewer, authorIds, ctx),
-    Spot.find({ _id: { $in: uniqIds(posts.flatMap((p) => p.spots || [])).map(oid) } }, { name: 1, category: 1, source: 1, photos: { $slice: 1 }, hiddenAt: 1, status: 1 }).lean(),
-    spotPosts.length ? Spot.find({ _id: { $in: uniqIds(spotPosts.map((p) => p.spot)).map(oid) } }, { name: 1, category: 1, source: 1, photos: { $slice: 1 }, features: 1, location: 1, address: 1, hours: 1, hoursText: 1, hiddenAt: 1, status: 1 }).lean() : [],
+    Spot.find({ _id: { $in: uniqIds(posts.flatMap((p) => p.spots || [])).map(oid) } }, { name: 1, category: 1, source: 1, photos: { $slice: 1 }, hiddenAt: 1, status: 1, inactive: 1 }).lean(),
+    spotPosts.length ? Spot.find({ _id: { $in: uniqIds(spotPosts.map((p) => p.spot)).map(oid) } }, { name: 1, category: 1, source: 1, photos: { $slice: 1 }, features: 1, location: 1, address: 1, hours: 1, hoursText: 1, hiddenAt: 1, status: 1, inactive: 1 }).lean() : [],
     spotPosts.some((p) => p.author) ? Review.find({ $or: spotPosts.filter((p) => p.author).map((p) => ({ spot: p.spot, user: p.author })) }, { spot: 1, user: 1, rating: 1, text: 1, anonymous: 1 }).lean() : [],
     myVotes(viewer, 'thread', ids),
     vid ? savedIdSet(vid, 'post', ids) : new Set(),
@@ -541,7 +541,7 @@ function commentState(c, ctx, isMod) {
 async function hydrateComments(live, ctx) {
   const [cards, spots, votes, mentioned] = await Promise.all([
     cardsById(ctx.viewer, live.filter((c) => !c.isAnonymous).map((c) => c.author), ctx),
-    Spot.find({ _id: { $in: uniqIds(live.map((c) => c.spot)).map(oid) } }, { name: 1, category: 1, source: 1, photos: { $slice: 1 }, hiddenAt: 1, status: 1 }).lean(),
+    Spot.find({ _id: { $in: uniqIds(live.map((c) => c.spot)).map(oid) } }, { name: 1, category: 1, source: 1, photos: { $slice: 1 }, hiddenAt: 1, status: 1, inactive: 1 }).lean(),
     myVotes(ctx.viewer, 'comment', live.map((c) => c._id)),
     User.find({ _id: { $in: uniqIds(live.flatMap((c) => c.mentions || [])).map(oid) }, deactivatedAt: null }, { username: 1 }).lean(),
   ]);

@@ -1,3 +1,4 @@
+import { hideInactiveNewSpots } from './showcaseFilter.js';
 import { decorateSpots } from './spotSaves.js';
 import { isOfficialSource } from '../../../shared/spotSource.js';
 import mongoose from 'mongoose';
@@ -166,7 +167,8 @@ function ownPostsSource(ctx, { sort = 'new', anonymous = false, types = ['thread
     key: (p) => [num(p[field] ?? 0), idStr(p)],
     fetch: async (after, n) => {
       await ctx.ready; // the hidden Tables go into the query so pages stay full
-      const q = { ...base, ...(ctx.hidden.length ? { tables: { $nin: ctx.hidden } } : {}), ...below(field, after, isDate) };
+      const noInactive = await hideInactiveNewSpots();
+      const q = { ...base, ...(noInactive || {}), ...(ctx.hidden.length ? { tables: { $nin: ctx.hidden } } : {}), ...below(field, after, isDate) };
       return Post.find(q).sort({ [field]: -1, _id: -1 }).limit(n).lean();
     },
     accept: async (rows) => rows.filter((p) => postVisible(ctx, p)).map((p) => ({
@@ -414,7 +416,7 @@ export async function profileActivity(viewer, access, { type = 'overview', sort,
 export async function profileStats(viewer, owner) {
   const isSelf = !!viewer && String(viewer._id || viewer.id) === String(owner._id);
   const hidden = await hiddenTableIds(viewer);
-  const postMatch = { author: owner._id, isAnonymous: false, status: 'active', removed: null };
+  const postMatch = { author: owner._id, isAnonymous: false, status: 'active', removed: null, ...((await hideInactiveNewSpots()) || {}) };
   if (hidden.length) postMatch.tables = { $nin: hidden };
   const [postAgg, commentAgg, spots] = await Promise.all([
     Post.aggregate([

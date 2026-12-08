@@ -10,6 +10,7 @@ import { notBlockedFilter } from './posts.js';
 import {
   FEED_PAGE_SIZE, RISING_MAX_AGE_HOURS, RISING_WINDOW_HOURS, risingScore, timeWindowStart, encodeCursor, decodeCursor,
 } from '../discuss/contract.js';
+import { hideInactiveNewSpots } from './showcaseFilter.js';
 import { cardsForPosts } from '../recommend/posts/cards.js';
 
 /*
@@ -100,6 +101,8 @@ export async function feedScope(viewer, feed) {
     vid ? PostHide.find({ user: vid }, { post: 1 }).sort({ createdAt: -1 }).limit(MAX_HIDDEN).lean() : [],
   ]);
   const and = [{ status: 'active' }, { tables: { $nin: hiddenTables } }];
+  const noInactive = await hideInactiveNewSpots();
+  if (noInactive) and.push(noInactive);
   if (blocked.size) and.push(notBlockedFilter(blocked));
   if (hiddenPosts.length) and.push({ _id: { $nin: hiddenPosts.map((h) => h.post) } });
 

@@ -1,3 +1,4 @@
+import { hideInactiveNewSpots } from './showcaseFilter.js';
 import mongoose from 'mongoose';
 import { User, foldText } from '../models/User.js';
 import { Table, TableMember } from '../models/Table.js';
@@ -123,6 +124,7 @@ async function accessFor(viewer) {
     joined: new Set(joined.map(idStr)),
     friendsIn,
     hiddenPosts: hiddenPosts.map((h) => h.post),
+    noInactive: await hideInactiveNewSpots(),
   };
 }
 
@@ -182,6 +184,7 @@ function postBase(access, table) {
   if (table) and.push({ tables: table._id });
   if (access.blocked.size) and.push(notBlockedFilter(access.blocked)); // named posts only; anonymous ones always show
   if (access.hiddenPosts.length) and.push({ _id: { $nin: access.hiddenPosts } });
+  if (access.noInactive) and.push(access.noInactive);
   return and;
 }
 

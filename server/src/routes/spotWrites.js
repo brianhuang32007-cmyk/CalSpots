@@ -52,7 +52,7 @@ async function discussHooks() {
 async function loadSpot(id, viewer) {
   if (!isId(id)) throw new HttpError(404, GONE);
   const spot = await Spot.findById(id);
-  if (!spot || spot.status === 'removed') throw new HttpError(404, GONE);
+  if (!spot || spot.inactive || spot.status === 'removed') throw new HttpError(404, GONE);
   if (spot.status === 'hidden' && !(viewer && (spot.createdBy?.equals(viewer._id) || isAdmin(viewer)))) throw new HttpError(404, GONE);
   return spot;
 }

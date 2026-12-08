@@ -1,3 +1,4 @@
+import { hideInactiveNewSpots } from '../lib/showcaseFilter.js';
 import mongoose from 'mongoose';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -596,6 +597,8 @@ tablesRouter.get('/:handle/posts', async (req, res) => {
   const and = [];
   if (others.length) and.push({ tables: { $nin: others } });
   if (blocked.size) and.push(notBlockedFilter(blocked)); // named posts only: anonymous ones always show
+  const noInactive = await hideInactiveNewSpots();
+  if (noInactive) and.push(noInactive);
   if (hidden.length) filter._id = { $nin: hidden };
   if (req.query.label) filter.label = String(req.query.label).slice(0, 24);
   if (sort === 'top') {

@@ -367,7 +367,7 @@ meRouter.post('/history/search', async (req, res) => {
 /** Spots I opened recently, newest first (the chat spot picker's Recent tab). */
 meRouter.get('/recent-spots', async (req, res) => {
   const ids = (req.user.recentSpots || []).map((r) => r.spot);
-  const spots = await Spot.find({ _id: { $in: ids } }, { name: 1, category: 1, categoryOther: 1, source: 1, photos: 1, features: 1, hours: 1, hoursText: 1, location: 1 }).lean();
+  const spots = await Spot.find({ _id: { $in: ids }, ...ACTIVE }, { name: 1, category: 1, categoryOther: 1, source: 1, photos: 1, features: 1, hours: 1, hoursText: 1, location: 1 }).lean();
   const byId = new Map(spots.map((s) => [String(s._id), s]));
   res.json({
     spots: req.user.recentSpots

@@ -8,6 +8,8 @@ export const FEATURES = {
   map: true,
   post: true,
   discussion: true,
+  clustering: false, // grouping nearby map pins into numbered bubbles (components/map/ClusterLayer.jsx); off = every pin shown on its own
+  filters: false, // search filters: quick chips, Filters popover, Featured/Community control, sort menu (Map) and the filter chips (Discover). The plain search box stays; stored filters are ignored while off
   search: false,
   friends: false,
   groups: false, // group chats, study sessions, session pins, live location sharing

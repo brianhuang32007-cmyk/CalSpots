@@ -1,3 +1,4 @@
+import { isOn } from '../../lib/features.js';
 import { List, Search, SlidersHorizontal, X } from 'lucide-react';
 
 /**
@@ -14,11 +15,11 @@ export default function FloatingSearchPill({ query, onQuery, suggest, activeCoun
         {query && <button type="button" className="map-pill__clear" onClick={() => onQuery('')} aria-label="Clear search"><X aria-hidden="true" /></button>}
         {suggest}
       </div>
-      <button type="button" className="map-pill__btn" onClick={(e) => onFilters(e.currentTarget)} aria-haspopup="dialog" aria-expanded={filtersOpen} aria-label={activeCount ? `Filters, ${activeCount} on` : 'Filters'}>
+      {isOn('filters') && <button type="button" className="map-pill__btn" onClick={(e) => onFilters(e.currentTarget)} aria-haspopup="dialog" aria-expanded={filtersOpen} aria-label={activeCount ? `Filters, ${activeCount} on` : 'Filters'}>
         <SlidersHorizontal aria-hidden="true" />
         <span className="map-pill__label">Filters</span>
         {activeCount > 0 && <span className="map-count" aria-hidden="true">{activeCount}</span>}
-      </button>
+      </button>}
       {onShowList && (
         <button type="button" className="map-pill__btn" onClick={onShowList} aria-label={`Show list, ${count} spots`} title="Show list ([)">
           <List aria-hidden="true" />

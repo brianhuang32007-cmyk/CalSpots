@@ -419,7 +419,7 @@ export default function Home() {
           </MapBottomSheet>
         )}
       </div>
-      {filtersAnchor && (
+      {filtersAnchor && isOn('filters') && (
         <FiltersPopover
           anchor={filtersAnchor} sheet={mobile} onClose={closeFilters}
           filters={f.filters} onToggle={f.toggle} category={f.category} onCategory={f.setCategory}

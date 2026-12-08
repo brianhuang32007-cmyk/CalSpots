@@ -89,9 +89,9 @@ export function spotFilters(query = {}) {
 
 const filtering = (f) => !!(searchTokens(f.q).length || f.categories.length || f.features.length || f.open || f.maxMi || f.source !== 'all');
 
-export const spotAvailable = (s) => !!s && !s.hiddenAt && (!s.status || s.status === 'active');
+export const spotAvailable = (s) => !!s && !s.hiddenAt && !s.inactive && (!s.status || s.status === 'active');
 
-const SPOT_FIELDS = { source: 1, name: 1, category: 1, categoryOther: 1, features: 1, building: 1, floorOrRoom: 1, address: 1, description: 1, location: 1, hours: 1, hoursText: 1, photos: 1, status: 1, hiddenAt: 1, createdAt: 1, saveCount: 1 };
+const SPOT_FIELDS = { source: 1, name: 1, category: 1, categoryOther: 1, features: 1, building: 1, floorOrRoom: 1, address: 1, description: 1, location: 1, hours: 1, hoursText: 1, photos: 1, status: 1, hiddenAt: 1, createdAt: 1, saveCount: 1, inactive: 1 };
 
 /** avg rating (1 decimal) and count per spot id, one aggregate. */
 async function ratingsFor(spotIds) {

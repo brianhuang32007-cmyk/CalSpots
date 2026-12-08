@@ -3,6 +3,7 @@ import L from '../../lib/leafletGlobal.js';
 import * as Cluster from 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import { useMap } from 'react-leaflet';
+import { isOn } from '../../lib/features.js';
 import { categoryLabel } from '../../lib/spots.js';
 import { clusterIcon, pinIcon, pinKey } from './pinIcon.js';
 
@@ -27,7 +28,15 @@ export default function ClusterLayer({ spots, selectedId = null, hoverId = null,
   useEffect(() => {
     // 1.x patches the global L (L.markerClusterGroup); 2.x only exports the class
     const make = (o) => (L.markerClusterGroup ? L.markerClusterGroup(o) : new Cluster.MarkerClusterGroup(o));
-    const g = make({
+    // FEATURES.clustering off: a plain layer group with the same few methods, so pins show individually (no bubbles).
+    const plain = () => {
+      const lg = L.layerGroup();
+      lg.addLayers = (ms) => ms.forEach((m) => lg.addLayer(m));
+      lg.removeLayers = (ms) => ms.forEach((m) => lg.removeLayer(m));
+      lg.getVisibleParent = (m) => m;
+      return lg;
+    };
+    const g = !isOn('clustering') ? plain() : make({
       maxClusterRadius: (z) => (z >= 17 ? 24 : 50),
       spiderfyOnMaxZoom: true,
       showCoverageOnHover: false,

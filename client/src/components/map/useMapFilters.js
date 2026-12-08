@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { migrateFilter } from '@shared/taxonomy.js';
+import { isOn } from '../../lib/features.js';
 import { COMPUTED_LABELS, FEATURES, FEATURE_LABELS, categoryLabel, pickFeatures } from '../../lib/spots.js';
 
 export const FILTER_KEYS = ['open_now', 'open_late', ...FEATURES.map((f) => f.key)];
@@ -37,22 +38,29 @@ const SORT_PARAM = { distance: 'closest', rating: 'rating', reviews: 'reviews', 
  * Silent and Talking allowed turn each other off.
  */
 export function useMapFilters({ prefs, userId }) {
+  // While FEATURES.filters is off, saved filters / source / sort (preferences, localStorage) are ignored: nothing narrows the list.
+  const filtersOn = isOn('filters');
   const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState(() => startFilters(prefs.defaultFilters));
+  const [filters, setFilters] = useState(() => (filtersOn ? startFilters(prefs.defaultFilters) : []));
   const [category, setCategory] = useState('');
-  const [source, setSourceState] = useState(() => startSource(userId, prefs.sources));
-  const [sort, setSort] = useState(() => (['distance', 'rating', 'reviews', 'newest'].includes(prefs.sortBy) ? prefs.sortBy : 'distance'));
+  const [source, setSourceState] = useState(() => (filtersOn ? startSource(userId, prefs.sources) : 'all'));
+  const [sort, setSort] = useState(() => (filtersOn && ['distance', 'rating', 'reviews', 'newest'].includes(prefs.sortBy) ? prefs.sortBy : 'distance'));
 
   const setSource = useCallback((v) => {
+    if (!filtersOn) return;
     setSourceState(v);
     try { localStorage.setItem(sourceKey(userId), v); } catch { /* private mode */ }
-  }, [userId]);
+  }, [userId, filtersOn]);
   const toggle = useCallback((f) => setFilters((fs) => (fs.includes(f) ? fs.filter((x) => x !== f) : pickFeatures(fs, [...fs, f]))), []);
   const clearFilters = useCallback(() => { setFilters([]); setCategory(''); setSource('all'); }, [setSource]);
   const clearAll = useCallback(() => { clearFilters(); setQuery(''); }, [clearFilters]);
 
   const params = useMemo(() => {
-    const p = { sort: SORT_PARAM[sort] || 'closest' };
+    const p = { sort: filtersOn ? SORT_PARAM[sort] || 'closest' : 'closest' };
+    if (!filtersOn) {
+      if (query.trim()) p.q = query.trim();
+      return p;
+    }
     if (source !== 'all') p.source = source;
     if (category) p.category = category;
     const features = filters.filter((f) => f !== 'open_now' && f !== 'open_late');
@@ -61,12 +69,13 @@ export function useMapFilters({ prefs, userId }) {
     else if (filters.includes('open_now')) p.open = 'now';
     if (query.trim()) p.q = query.trim();
     return p;
-  }, [filters, category, source, sort, query]);
+  }, [filtersOn, filters, category, source, sort, query]);
 
-  const activeCount = filters.length + (category ? 1 : 0) + (source !== 'all' ? 1 : 0);
+  const activeCount = filtersOn ? filters.length + (category ? 1 : 0) + (source !== 'all' ? 1 : 0) : 0;
 
   const summarize = useCallback((n) => {
     const noun = n === 1 ? 'spot' : 'spots';
+    if (!filtersOn) return `${n} ${noun}`;
     if (filters.length === 1 && !category && source === 'all') {
       const f = filters[0];
       return f === 'open_now' ? `${n} ${noun} open now` : f === 'open_late' ? `${n} ${noun} open late` : `${n} ${noun} with ${filterLabel(f).replace(/^(?!Wi-Fi|Cal ID)./, (c) => c.toLowerCase())}`;
@@ -74,7 +83,7 @@ export function useMapFilters({ prefs, userId }) {
     if (activeCount > 1) return `${n} ${noun} match ${activeCount} filters`;
     if (category) return `${n} ${categoryLabel(category).toLowerCase()} ${noun}`;
     return `${n} ${noun}`;
-  }, [filters, category, source, activeCount]);
+  }, [filtersOn, filters, category, source, activeCount]);
 
   return { query, setQuery, filters, toggle, category, setCategory, source, setSource, sort, setSort, params, activeCount, summarize, clearFilters, clearAll };
 }

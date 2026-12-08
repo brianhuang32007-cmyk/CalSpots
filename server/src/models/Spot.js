@@ -77,6 +77,8 @@ const spotSchema = new mongoose.Schema(
     // Saved (docs/saved-plan.md 1.3): how many students saved this spot. Kept by lib/saves.js (save, unsave,
     // migration, recount); never written anywhere else.
     saveCount: { type: Number, default: 0, min: 0 },
+    // Showcase mode (lib/showcase.js): featured spots outside the showcase are switched off, not deleted. Set only by the seed sync.
+    inactive: { type: Boolean, default: false, index: true },
     // Demo community spots (src/demo/communitySpots.js); `npm run clear:demo` deletes them. Never set on official spots.
     isDemo: { type: Boolean, default: false },
   },
@@ -95,7 +97,7 @@ spotSchema.pre('validate', function hoursFromString() {
 });
 
 /** Active spots (also older documents saved before status existed); not hidden by moderation (hiddenAt). */
-export const ACTIVE = { status: { $nin: ['hidden', 'removed'] }, hiddenAt: null };
+export const ACTIVE = { status: { $nin: ['hidden', 'removed'] }, hiddenAt: null, inactive: { $ne: true } };
 
 /** The card photo: the one marked isCover, else the first. */
 export const coverPhoto = (photos = []) => photos.find((p) => p.isCover) || photos[0] || null;

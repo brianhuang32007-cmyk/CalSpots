@@ -54,7 +54,9 @@ export default function Discover() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
 
-  const filters = useMemo(() => knownFilters((params.get('f') || '').split(',')), [params]);
+  // While FEATURES.filters is off the chips are hidden and any ?f= in the URL (or saved collection) is ignored.
+  const filtersOn = isOn('filters');
+  const filters = useMemo(() => (filtersOn ? knownFilters((params.get('f') || '').split(',')) : []), [params, filtersOn]);
   const urlQ = params.get('q') || '';
   const [qInput, setQInput] = useState(urlQ);
   const [fromCollection, setFromCollection] = useState(() => (params.get('f') ? lastCollection() : ''));
@@ -337,7 +339,7 @@ export default function Discover() {
               enterKeyHint="search"
             />
           </div>
-          <div className="dchips" role="group" aria-label="Filters">
+          {filtersOn && <div className="dchips" role="group" aria-label="Filters">
             <button type="button" className="pill" aria-pressed={!filters.length} onClick={() => { setFromCollection(''); setLocMsg(''); updateParams({ filters: [] }); }}>
               <Check className="pill__check" aria-hidden="true" />
               All
@@ -362,7 +364,7 @@ export default function Discover() {
                 <X className="dchip-extra__x" aria-hidden="true" />
               </button>
             ))}
-          </div>
+          </div>}
           {locMsg && (
             <p className="dnote" role="status">
               {locMsg}
@@ -383,7 +385,7 @@ export default function Discover() {
         {summary && (
           <div className="discover__summary">
             <p className="label-13" aria-live="polite">{fromCollection ? <>Showing <span className="medium">{summary}</span></> : summary}</p>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={clearAll}>Clear filters</button>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={clearAll}>{filtersOn ? 'Clear filters' : 'Clear search'}</button>
           </div>
         )}
 

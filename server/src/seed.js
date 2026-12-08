@@ -2,6 +2,7 @@ import { Spot } from './models/Spot.js';
 import { Thread } from './models/Post.js';
 import { hoursFromText } from './lib/hours.js';
 import { hashOf, bootJobDone, markBootJob, clearBootJob } from './lib/bootState.js';
+import { SHOWCASE_SPOTS, showcaseOn } from './lib/showcase.js';
 import { FEATURED_INFO, FEATURED_CHECKED } from './featured/index.js';
 
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
@@ -173,6 +174,18 @@ function lifecycleOps() {
   ];
 }
 
+/**
+ * Showcase mode (lib/showcase.js): featured spots (also ones only in the database) outside SHOWCASE_SPOTS get inactive: true,
+ * the showcase ones false; with the mode off every featured spot is active again. Community spots are never touched.
+ */
+function showcaseOps() {
+  if (!showcaseOn()) return [{ updateMany: { filter: { ...OWNED, inactive: true }, update: { $set: { inactive: false } }, timestamps: false } }];
+  return [
+    { updateMany: { filter: { ...OWNED, name: { $nin: SHOWCASE_SPOTS }, inactive: { $ne: true } }, update: { $set: { inactive: true } }, timestamps: false } },
+    { updateMany: { filter: { ...OWNED, name: { $in: SHOWCASE_SPOTS }, inactive: { $ne: false } }, update: { $set: { inactive: false } }, timestamps: false } },
+  ];
+}
+
 export async function syncSeedSpots() {
   await Spot.bulkWrite(lifecycleOps(), { ordered: true });
   // Their 'New spot' posts keep the old name in the title: follow the rename.
@@ -180,6 +193,7 @@ export async function syncSeedSpots() {
     await Thread.collection.updateMany({ type: 'new_spot', title: `New spot: ${from}` }, { $set: { title: `New spot: ${to}` } });
   }
   const res = await Spot.bulkWrite(seedOps(), { ordered: true });
+  await Spot.bulkWrite(showcaseOps(), { ordered: true });
   return res.upsertedCount;
 }
 
@@ -190,7 +204,7 @@ export async function syncSeedSpots() {
  */
 export async function syncSeedSpotsIfChanged() {
   // createdAt is only set on insert and is relative to now, so it stays out of the hash
-  const hash = hashOf(JSON.stringify([...lifecycleOps(), ...seedOps()], (k, v) => (k === 'createdAt' || k === 'updatedAt' ? undefined : v)));
+  const hash = hashOf(JSON.stringify([...lifecycleOps(), ...seedOps(), ...showcaseOps()], (k, v) => (k === 'createdAt' || k === 'updatedAt' ? undefined : v)));
   if (await bootJobDone('seedSpots', hash)) return 0;
   const added = await syncSeedSpots();
   await clearBootJob('migrations');

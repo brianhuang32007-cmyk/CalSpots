@@ -66,7 +66,7 @@ const coverPhoto = (spot) => {
 
 /** SpotCard-lite: what a chat card needs about a spot. */
 export function spotLite(spot, now = new Date()) {
-  if (!spot) return null;
+  if (!spot || spot.inactive) return null;
   const [lng, lat] = spot.location?.coordinates || [null, null];
   const open = openStatus(spot, now); // structured hours first, the old hours text as a fallback
   return {
@@ -84,7 +84,7 @@ export function spotLite(spot, now = new Date()) {
   };
 }
 
-const SPOT_FIELDS = { source: 1, name: 1, category: 1, categoryOther: 1, photos: 1, avgRating: 1, ratingCount: 1, features: 1, hours: 1, hoursText: 1, location: 1 };
+const SPOT_FIELDS = { source: 1, name: 1, category: 1, categoryOther: 1, photos: 1, avgRating: 1, ratingCount: 1, features: 1, hours: 1, hoursText: 1, location: 1, inactive: 1 };
 const USER_FIELDS = { username: 1, firstName: 1, lastName: 1, displayName: 1, avatar: 1, major: 1, gradYear: 1, settings: 1, blocked: 1 };
 
 /** The short line shown for a message in previews, reply quotes and notifications. */

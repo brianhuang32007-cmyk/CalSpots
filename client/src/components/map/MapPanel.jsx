@@ -7,6 +7,7 @@ import QuickChips from './QuickChips.jsx';
 import ActiveFilters from './ActiveFilters.jsx';
 import SortMenu from './SortMenu.jsx';
 import SourceFilter from './SourceFilter.jsx';
+import { isOn } from '../../lib/features.js';
 import { prefersReducedMotion } from '../../lib/prefs.js';
 
 /**
@@ -30,6 +31,7 @@ export default function MapPanel({
   }, [selectedId, status]);
 
   const { results } = f;
+  const filtersOn = isOn('filters');
   const narrowed = f.activeCount > 0 || !!f.query.trim();
   return (
     <section className="map-list-panel" aria-labelledby="spots-heading">
@@ -46,7 +48,7 @@ export default function MapPanel({
           </div>
         )}
         {nearSlot}
-        {!mobile && <SourceFilter source={f.source} onSource={f.setSource} counts={f.counts} />}
+        {!mobile && filtersOn && <SourceFilter source={f.source} onSource={f.setSource} counts={f.counts} />}
         {!mobile && (
           <div className="map-find">
             <div className="search">
@@ -55,22 +57,22 @@ export default function MapPanel({
               <input id={searchId} className="input" type="search" value={f.query} onChange={(e) => f.setQuery(e.target.value)} placeholder="Search spots" autoComplete="off" />
               {suggest}
             </div>
-            <button type="button" className="map-filters-btn" onClick={(e) => onFilters(e.currentTarget)} aria-haspopup="dialog" aria-expanded={filtersOpen} aria-label={f.activeCount ? `Filters, ${f.activeCount} on` : 'Filters'}>
+            {filtersOn && <button type="button" className="map-filters-btn" onClick={(e) => onFilters(e.currentTarget)} aria-haspopup="dialog" aria-expanded={filtersOpen} aria-label={f.activeCount ? `Filters, ${f.activeCount} on` : 'Filters'}>
               <SlidersHorizontal aria-hidden="true" />
               <span className="map-filters-btn__label">Filters</span>
               {f.activeCount > 0 && <span className="map-count" aria-hidden="true">{f.activeCount}</span>}
-            </button>
+            </button>}
           </div>
         )}
-        <QuickChips filters={f.filters} onToggle={f.toggle} />
+        {filtersOn && <QuickChips filters={f.filters} onToggle={f.toggle} />}
         {accessibleNote && <p className="form-alert">{accessibleNote}</p>}
-        <ActiveFilters filters={f.filters} category={f.category} source={f.source} onToggle={f.toggle} onCategory={f.setCategory} onSource={f.setSource} onClear={f.clearFilters} />
+        {filtersOn && <ActiveFilters filters={f.filters} category={f.category} source={f.source} onToggle={f.toggle} onCategory={f.setCategory} onSource={f.setSource} onClear={f.clearFilters} />}
       </div>
 
       {status === 'ready' && (
         <div className="map-listhead">
           <p className="label-13" aria-live="polite">{f.summary}</p>
-          <SortMenu sort={f.sort} onSort={f.setSort} />
+          {filtersOn && <SortMenu sort={f.sort} onSort={f.setSort} />}
         </div>
       )}
 
@@ -89,10 +91,10 @@ export default function MapPanel({
           </div>
         ) : (
           <EmptyState
-            title={narrowed ? 'No spots match those filters' : 'No spots here yet. Add one?'}
-            action={narrowed ? <button type="button" className="btn btn--secondary" onClick={f.clearAll}>Clear filters</button> : <Link to={addHref} className="btn btn--primary">Add a spot here</Link>}
+            title={narrowed ? (filtersOn ? 'No spots match those filters' : 'No spots match that search') : 'No spots here yet. Add one?'}
+            action={narrowed ? <button type="button" className="btn btn--secondary" onClick={f.clearAll}>{filtersOn ? 'Clear filters' : 'Clear search'}</button> : <Link to={addHref} className="btn btn--primary">Add a spot here</Link>}
           >
-            {narrowed ? 'Try turning a filter off, or search for something broader.' : 'Know a good place to study around here? Add it so others can find it.'}
+            {narrowed ? (filtersOn ? 'Try turning a filter off, or search for something broader.' : 'Try a different name.') : 'Know a good place to study around here? Add it so others can find it.'}
           </EmptyState>
         ))}
       </div>

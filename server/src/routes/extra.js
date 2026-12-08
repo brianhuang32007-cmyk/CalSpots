@@ -55,7 +55,7 @@ reviewsRouter.get('/spots/:id/reviews', async (req, res) => {
 reviewsRouter.post('/spots/:id/reviews', requireAuth, async (req, res) => {
   if (!ObjectId.isValid(req.params.id)) return res.status(404).json({ error: 'That spot doesn’t exist.' });
   const spot = await Spot.findById(req.params.id);
-  if (!spot) return res.status(404).json({ error: 'That spot doesn’t exist.' });
+  if (!spot || spot.inactive) return res.status(404).json({ error: 'That spot doesn’t exist.' });
   const parsed = reviewSchema.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ error: 'Check the highlighted fields.', fields: fieldErrors(parsed.error) });
   const anonymous = parsed.data.anonymous ?? req.user.resolvedSettings().privacy.anonymousReviews;
