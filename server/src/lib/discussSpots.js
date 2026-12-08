@@ -103,7 +103,7 @@ export function transactionsUnsupported(err) {
  *   spotData:    fields for Spot.create (name, category, features, location, address, hours, note, accessible,
  *                photos, …); source / createdBy are set here from `user`.
  *   user:        the poster (User doc). Required.
- *   review:      optional { rating 1–5, text } — the poster's first review, shown on the post's card.
+ *   review:      optional { rating 1–5 in half steps, text } — the poster's first review, shown on the post's card.
  *   alsoShareTo: optional Table ids / handles from the form's "Also share to…" step; Tables the poster can't post
  *                in are skipped (returned in `skippedTables`). Public / restricted ones join the post's `tables`;
  *                a private Table (poster is a member) gets a separate crosspost of the post, made after the spot

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
-import { Star, StarHalf } from 'lucide-react';
+import Stars from '../components/Stars.jsx';
 
 const STEPS = [
   ['Check the map before you walk over', 'Every spot shows what kind of place it is, what it has and where it is.'],
@@ -57,30 +57,13 @@ function Photo({ photo, className = '' }) {
   return (
     <figure className={`photo ${className}`}>
       <div className="photo__frame">
-        <img src={photo.src} alt={photo.alt} loading="lazy" />
+        {/* The photo's CC license requires a credit: it's the hover tooltip. */}
+        <img src={photo.src} alt={photo.alt} loading="lazy" title={`Photo: ${photo.credit}, ${photo.license} (Wikimedia Commons)`} />
       </div>
       <figcaption>
         <span className="body-14 medium">{photo.name}</span>
-        <span className="label-12 secondary">{photo.detail}</span>
-        <span className="photo__credit">
-          Photo: <a href={photo.source}>{photo.credit}</a>, <a href={photo.licenseUrl}>{photo.license}</a>
-        </span>
       </figcaption>
     </figure>
-  );
-}
-
-/** Whole or half stars only: the value is rounded to the nearest 0.5. */
-function Stars({ value }) {
-  const v = Math.round(value * 2) / 2;
-  return (
-    <span className="stars" role="img" aria-label={`${v} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((n) => (n <= v
-        ? <Star key={n} aria-hidden="true" />
-        : n - 0.5 === v
-          ? <span key={n} className="star-half" aria-hidden="true"><Star className="is-empty" /><StarHalf /></span>
-          : <Star key={n} className="is-empty" aria-hidden="true" />))}
-    </span>
   );
 }
 

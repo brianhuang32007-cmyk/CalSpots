@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import SaveButton from '../../saves/SaveButton.jsx';
-import { EyeOff, Star } from 'lucide-react';
+import { EyeOff } from 'lucide-react';
+import Stars from '../../Stars.jsx';
 import { EmptyState, ErrorState } from '../../States.jsx';
 import { Segmented } from '../../settings/ui.jsx';
 import SpotPhoto from '../../discover/SpotPhoto.jsx';
@@ -122,9 +123,7 @@ function Item({ item: it, tab, onTable }) {
         {(anon || r.anonymous) && <p className="pa__anon label-12 secondary"><EyeOff aria-hidden="true" />Posted anonymously</p>}
         <p className="pa-review__head">
           <SpotName isOfficial={r.spot.isOfficial} wrap><Link to={`/spots/${r.spot.id}`} className="pa-review__spot medium">{r.spot.name}</Link></SpotName>
-          <span className="pa-review__stars label-13" aria-label={`${r.rating} of 5 stars`}>
-            {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= r.rating ? 'is-on' : ''} aria-hidden="true" />)}
-          </span>
+          <Stars value={r.rating} />
         </p>
         {r.text && <p className="body-14 pa-review__text clamp-3">{r.text}</p>}
         <p className="label-12 secondary">

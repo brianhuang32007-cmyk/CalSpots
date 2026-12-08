@@ -4,6 +4,7 @@
  * check used by GET /api/spots/nearby.
  */
 import { z } from 'zod';
+import { starRating } from './rating.js';
 import {
   CATEGORY_KEYS, FEATURE_KEYS, CATEGORY_OTHER_MAX, ACCESS_NOTES_MAX, LEGACY_CATEGORY, LEGACY_FEATURE,
   findConflict, migrateCategory, migrateFeatures, validateHours, FEATURE_LABELS, cleanFeatures,
@@ -82,7 +83,7 @@ export const newSpotSchema = z
     review: z.union([
       z.null(),
       z.object({
-        rating: z.coerce.number({ error: 'Pick a rating' }).int().min(1, 'Pick 1 to 5 stars').max(5, 'Pick 1 to 5 stars'),
+        rating: starRating({ coerce: true }),
         text: text(LIMITS.reviewText, 'the review').optional().default(''),
       }).strict(),
     ]).optional().default(null),

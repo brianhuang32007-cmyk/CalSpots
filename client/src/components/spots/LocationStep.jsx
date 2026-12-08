@@ -8,6 +8,7 @@ import { useLiveLocation } from '../../lib/useLiveLocation.js';
 import { api } from '../../lib/api.js';
 import { categoryLabel } from '../../lib/spots.js';
 import { PLACE_MAX, inArea } from './spotDraft.js';
+import { isOn } from '../../lib/features.js';
 
 /** How to turn location back on, for the browser the student is using. */
 function deniedHelp() {
@@ -22,7 +23,7 @@ function deniedHelp() {
 /** The line under the map: what the pin is doing. */
 function PinStatus({ loc, draft, lookup, wantGps }) {
   if (draft.pos && !inArea(draft.pos)) {
-    return <p className="locate-status locate-status--warn" role="status"><TriangleAlert aria-hidden="true" /><span>That pin is outside Berkeley. Drag it, or search for the address.</span></p>;
+    return <p className="locate-status locate-status--warn" role="status"><TriangleAlert aria-hidden="true" /><span>{isOn('dropPin') ? 'That pin is outside Berkeley. Drag it, or search for the address.' : 'That location is outside Berkeley. Search for the address, or use your current location.'}</span></p>;
   }
   if (wantGps && loc.status === 'locating') {
     return <p className="locate-status" role="status"><LoaderCircle className="spin" aria-hidden="true" /><span>Finding where you are…</span></p>;
@@ -32,19 +33,19 @@ function PinStatus({ loc, draft, lookup, wantGps }) {
       <p className="locate-status locate-status--ok" role="status">
         {loc.refining ? <LoaderCircle className="spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
         <span>
-          {loc.refining ? 'Sharpening your location' : 'Pinned to where you are'}, {loc.fix.accuracy < 5 ? 'within a few meters' : `accurate to about ${loc.fix.accuracy} m`}.
-          {!loc.refining && ' Drag the pin if the spot is a few steps away.'}
+          {loc.refining ? 'Sharpening your location' : isOn('dropPin') ? 'Pinned to where you are' : 'Using where you are'}, {loc.fix.accuracy < 5 ? 'within a few meters' : `accurate to about ${loc.fix.accuracy} m`}.
+          {!loc.refining && isOn('dropPin') && ' Drag the pin if the spot is a few steps away.'}
         </span>
       </p>
     );
   }
   if (!draft.pos) {
-    return <p className="locate-status" role="status"><MapPin aria-hidden="true" /><span>No pin yet. Use your location, search above, or tap the map where the spot is.</span></p>;
+    return <p className="locate-status" role="status"><MapPin aria-hidden="true" /><span>{isOn('dropPin') ? 'No pin yet. Use your location, search above, or tap the map where the spot is.' : 'No location yet. Use your current location or search for the address above.'}</span></p>;
   }
   return (
     <p className="locate-status" role="status">
       <MapPin aria-hidden="true" />
-      <span>{draft.posSource === 'search' ? 'Pinned from your search.' : 'Pin placed by you.'} {lookup === 'loading' ? 'Finding the address…' : 'Drag it to fine-tune.'}</span>
+      <span>{draft.posSource === 'search' ? (isOn('dropPin') ? 'Pinned from your search.' : 'Set from your search.') : (isOn('dropPin') ? 'Pin placed by you.' : 'Set from your location.')} {lookup === 'loading' ? 'Finding the address…' : isOn('dropPin') ? 'Drag it to fine-tune.' : ''}</span>
     </p>
   );
 }
@@ -157,7 +158,7 @@ export default function LocationStep({ draft, set, errors, edit, nearby, onOpenE
         <div className="sf-fixed-loc">
           <div className="stack-1">
             <p className="label-13">Address</p>
-            <p className="body-14 break-anywhere">{draft.address || 'No street address. The pin marks the spot.'}</p>
+            <p className="body-14 break-anywhere">{draft.address || 'No street address. The map marks the spot.'}</p>
           </div>
           <p className="body-14 secondary">The pin can’t be moved here, so links and directions others saved keep working. If it’s in the wrong place, suggest a fix and a moderator will move it.</p>
           <button type="button" className="btn btn--secondary sf-fixed-loc__btn" onClick={onSuggestLocation}>Suggest a location fix</button>
@@ -182,7 +183,7 @@ export default function LocationStep({ draft, set, errors, edit, nearby, onOpenE
           </p>
           <p className="body-14">
             {loc.status === 'denied' ? deniedHelp() : loc.status === 'unsupported' ? '' : 'Try again near a window or outside. '}
-            {' '}You can also search for the address below, or tap the map where the spot is.
+            {' '}You can also search for the address below{isOn('dropPin') ? ', or tap the map where the spot is' : ''}.
           </p>
           {loc.status !== 'unsupported' && <button type="button" className="btn btn--secondary btn--sm" onClick={useMine}>Try again</button>}
         </div>
@@ -198,7 +199,7 @@ export default function LocationStep({ draft, set, errors, edit, nearby, onOpenE
           describedBy="sf-address-hint"
         />
         <p id="sf-address-hint" className="field__hint">
-          {lookup === 'loading' ? 'Finding the address for the pin…' : query.trim() && query !== lastAddress.current ? 'Pick a result to move the pin there.' : 'Fills in from the pin. Search to move the pin.'}
+          {lookup === 'loading' ? 'Finding the address…' : query.trim() && query !== lastAddress.current ? (!isOn('placeSuggestions') ? 'Press Enter or Search to set the location.' : isOn('dropPin') ? 'Pick a result to move the pin there.' : 'Pick a result to set the location.') : (isOn('dropPin') ? 'Fills in from the pin. Search to move the pin.' : 'Search for the address, or use your current location above.')}
         </p>
       </div>
 
@@ -209,7 +210,7 @@ export default function LocationStep({ draft, set, errors, edit, nearby, onOpenE
           follow={draft.posSource === 'gps' || draft.posSource === 'search'}
           category={draft.category}
           onMove={movePin}
-          label={`New spot pin${draft.name ? `: ${draft.name}` : ''}. Drag to move.`}
+          label={`New spot location${draft.name ? `: ${draft.name}` : ''}${isOn('dropPin') ? '. Drag to move.' : ''}`}
         />
       </div>
       <PinStatus loc={loc} draft={draft} lookup={lookup} wantGps={wantGps} />

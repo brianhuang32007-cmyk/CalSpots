@@ -47,7 +47,7 @@ const reviewSchema = new Schema(
   {
     spot: { type: Schema.Types.ObjectId, ref: 'Spot', required: true, index: true },
     user: { type: Schema.Types.ObjectId, ref: 'User', default: null, index: true }, // null after "keep as Deleted user"
-    rating: { type: Number, min: 1, max: 5, required: true },
+    rating: { type: Number, min: 1, max: 5, required: true, validate: { validator: (n) => Number.isInteger(n * 2), message: 'Ratings go in half-star steps' } },
     text: { type: String, default: '', maxlength: 1000 },
     anonymous: { type: Boolean, default: false },
     helpfulBy: [{ type: Schema.Types.ObjectId, ref: 'User' }],

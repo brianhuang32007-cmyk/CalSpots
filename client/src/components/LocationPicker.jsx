@@ -7,6 +7,7 @@ import { prefersReducedMotion } from '../lib/prefs.js';
 import { categoryIconSvg } from '../lib/categoryIcons.jsx';
 import { CAMPUS_CENTER } from './SpotMap.jsx';
 import { tileLayerProps } from './map/tiles.js';
+import { isOn } from '../lib/features.js';
 
 const TILES = tileLayerProps();
 
@@ -51,6 +52,7 @@ export default function LocationPicker({ pos, accuracy, follow, category, onMove
   const markerRef = useRef(null);
   const icon = useMemo(() => pickIcon(category), [category]);
   const start = pos || CAMPUS_CENTER;
+  const movable = isOn('dropPin'); // off: the marker is static, no tap-to-place and no dragging
 
   return (
     <MapContainer
@@ -67,7 +69,7 @@ export default function LocationPicker({ pos, accuracy, follow, category, onMove
     >
       <TileLayer {...TILES} />
       <Follow pos={pos} follow={follow} />
-      <TapToMove onMove={onMove} />
+      {movable && <TapToMove onMove={onMove} />}
       {pos && accuracy > 0 && follow && (
         <Circle center={[pos.lat, pos.lng]} radius={accuracy} pathOptions={{ className: 'location-picker__accuracy', interactive: false }} />
       )}
@@ -76,9 +78,10 @@ export default function LocationPicker({ pos, accuracy, follow, category, onMove
           ref={markerRef}
           position={[pos.lat, pos.lng]}
           icon={icon}
-          draggable
-          autoPan
-          keyboard
+          draggable={movable}
+          autoPan={movable}
+          keyboard={movable}
+          interactive={movable}
           title={label}
           alt={label}
           eventHandlers={{

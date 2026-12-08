@@ -134,6 +134,8 @@ export const router = createBrowserRouter(
 const plainNavigate = router.navigate.bind(router);
 const motionOff = () =>
   document.documentElement.hasAttribute('data-reduce-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-router.navigate = (to, opts) =>
-  plainNavigate(to, typeof to === 'number' || motionOff() ? opts : { ...opts, viewTransition: opts?.viewTransition ?? true }); // links send viewTransition: undefined
+router.navigate = (to, opts) => {
+  if (!isOn('pageTransitions')) return plainNavigate(to, typeof to === 'number' ? opts : { ...opts, viewTransition: false }); // simpler mode: pages switch instantly
+  return plainNavigate(to, typeof to === 'number' || motionOff() ? opts : { ...opts, viewTransition: opts?.viewTransition ?? true }); // links send viewTransition: undefined
+};
 

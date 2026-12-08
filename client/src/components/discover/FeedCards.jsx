@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Star } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import Stars from '../Stars.jsx';
 import Avatar from '../Avatar.jsx';
 import SpotPhoto from './SpotPhoto.jsx';
 import { relativeDay } from '../../lib/spots.js';
@@ -48,9 +49,7 @@ export function ActivityCard({ activity, onOpen }) {
         </p>
       </div>
       {activity.rating != null && (
-        <span className="stars" role="img" aria-label={`${activity.rating} out of 5 stars`}>
-          {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= activity.rating ? '' : 'is-empty'} aria-hidden="true" />)}
-        </span>
+        <Stars value={activity.rating} />
       )}
       {activity.text && <p className="fcard__quote">{activity.text}</p>}
       {spot.photo && <SpotPhoto photo={spot.photo} category={spot.category || 'library'} ratio={0.56} credit={false} className="fcard__thumb" />}

@@ -331,9 +331,6 @@ a.mod-item__title:hover { text-decoration: underline; text-underline-offset: 3px
 .pa-review__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: 0; }
 .pa-review__spot { color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
 .pa-review__spot:hover { text-decoration: underline; text-underline-offset: 3px; }
-.pa-review__stars { display: inline-flex; gap: 1px; }
-.pa-review__stars svg { width: 14px; height: 14px; color: var(--color-border); fill: currentColor; }
-.pa-review__stars svg.is-on { color: var(--color-accent); }
 .pa-review__text { margin: 0; overflow-wrap: anywhere; }
 .admin-reports__filters { gap: var(--space-2) var(--space-3); }
 

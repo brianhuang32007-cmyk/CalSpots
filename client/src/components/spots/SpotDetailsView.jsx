@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import Stars from '../Stars.jsx';
 import Avatar from '../Avatar.jsx';
 import PhotoCarousel from './PhotoCarousel.jsx';
 import { RatingLine, placeLine } from '../discover/SpotCard.jsx';
@@ -160,9 +160,7 @@ export function ReviewList({ reviews, appearance = {}, empty = 'No reviews yet.'
           <div className="stack-1 sd__review-body">
             <p className="row wrap sd__review-head">
               {r.user ? <Link to={`/u/${r.user.username}`} className="medium sd__reviewer">{r.user.name}</Link> : <span className="medium">Anonymous student</span>}
-              <span className="stars" role="img" aria-label={`${r.rating} out of 5 stars`}>
-                {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= r.rating ? '' : 'is-empty'} aria-hidden="true" />)}
-              </span>
+              <Stars value={r.rating} />
               <time className="label-12 secondary" dateTime={r.at}>{formatDate(r.at, appearance)}</time>
             </p>
             {r.text && <p className="body-14 break-anywhere">{r.text}</p>}

@@ -32,12 +32,13 @@ const EMPTY = { table: isOn('chooseTable') ? null : GENERAL, label: '', title: '
 
 /** Where the location section is: nothing yet, asking the browser, or showing the pin map. */
 function LocationField({ value, onChange, error }) {
+  const pinOn = isOn('dropPin'); // off: no Drop a pin, no pin map; the location is shown as a static marker
   const [mode, setMode] = useState(value ? 'pin' : 'none'); // 'none' | 'locating' | 'pin'
   const [problem, setProblem] = useState('');
   const labelId = useId();
 
   const locate = () => {
-    if (!('geolocation' in navigator)) { setProblem('This browser can’t share your location. Drop a pin instead.'); return; }
+    if (!('geolocation' in navigator)) { setProblem('This browser can’t share your location.' + (pinOn ? ' Drop a pin instead.' : '')); return; }
     setProblem('');
     setMode('locating');
     navigator.geolocation.getCurrentPosition(
@@ -45,8 +46,8 @@ function LocationField({ value, onChange, error }) {
       (err) => {
         setMode(value ? 'pin' : 'none');
         setProblem(err.code === 1
-          ? 'Location is off for CalSpots. Turn it on in your browser’s site settings, or drop a pin instead.'
-          : 'Your location couldn’t be found. Try again, or drop a pin instead.');
+          ? 'Location is off for CalSpots. Turn it on in your browser’s site settings' + (pinOn ? ', or drop a pin instead.' : '.')
+          : 'Your location couldn’t be found. Try again' + (pinOn ? ', or drop a pin instead.' : '.'));
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
     );
@@ -60,12 +61,14 @@ function LocationField({ value, onChange, error }) {
             {mode === 'locating' ? <LoaderCircle className="spin" aria-hidden="true" /> : <LocateFixed aria-hidden="true" />}
             {mode === 'locating' ? 'Finding you…' : 'Use my current location'}
           </button>
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setProblem(''); setMode('pin'); }}>
-            <MapPin aria-hidden="true" />
-            Drop a pin
-          </button>
+          {pinOn && (
+            <button type="button" className="btn btn--secondary btn--sm" onClick={() => { setProblem(''); setMode('pin'); }}>
+              <MapPin aria-hidden="true" />
+              Drop a pin
+            </button>
+          )}
         </div>
-        <p className="field__hint">Your browser asks before sharing your location. Only the pin is saved with the post.</p>
+        <p className="field__hint">Your browser asks before sharing your location. Only the spot is saved with the post, never where you are later.</p>
         {problem && <p className="locate-status locate-status--warn" role="status"><TriangleAlert aria-hidden="true" /><span>{problem}</span></p>}
       </div>
     );
@@ -74,9 +77,9 @@ function LocationField({ value, onChange, error }) {
   return (
     <div className="pt-loc">
       <div className={`location-picker pt-loc__map ${error ? 'is-invalid' : ''}`}>
-        <LocationPicker pos={value} follow={false} onMove={(p) => onChange({ ...p, label: value?.label || '' })} label="Post location pin. Drag to move." />
+        <LocationPicker pos={value} follow={!pinOn} onMove={(p) => onChange({ ...p, label: value?.label || '' })} label={pinOn ? 'Post location pin. Drag to move.' : 'Post location'} />
       </div>
-      <p className="label-12 secondary">{value ? 'Drag the pin or tap the map to move it.' : 'Tap the map where it is.'}</p>
+      {pinOn && <p className="label-12 secondary">{value ? 'Drag the pin or tap the map to move it.' : 'Tap the map where it is.'}</p>}
       {problem && <p className="locate-status locate-status--warn" role="status"><TriangleAlert aria-hidden="true" /><span>{problem}</span></p>}
       <div className="pt-loc__row">
         <div className="field pt-loc__label">
@@ -277,7 +280,7 @@ export default function PostThread() {
     else if (title.length > LIMITS.title) e.title = `Keep the title under ${LIMITS.title} characters.`;
     if (form.body.length > LIMITS.body) e.body = `Shorten the post to ${LIMITS.body.toLocaleString('en-US')} characters (now ${form.body.length.toLocaleString('en-US')}).`;
     if (form.classTag.trim().length > LIMITS.classTag) e.classTag = `Class tags are up to ${LIMITS.classTag} characters.`;
-    if (form.location && !inArea(form.location)) e.location = 'Put the pin somewhere in Berkeley, or remove the location.';
+    if (form.location && !inArea(form.location)) e.location = isOn('dropPin') ? 'Put the pin somewhere in Berkeley, or remove the location.' : 'The location needs to be in Berkeley. Use your current location again, or remove it.';
     if (photosBusy(photos)) e.photos = 'Wait for the photos to finish uploading.';
     else if (photosFailed(photos)) e.photos = 'A photo didn’t upload. Retry it or remove it.';
     return e;

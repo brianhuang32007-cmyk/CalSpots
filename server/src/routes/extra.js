@@ -9,6 +9,7 @@ import { config, isTest } from '../config.js';
 import { fieldErrors } from '../lib/validation.js';
 import { notify } from '../lib/notify.js';
 import { logEvent } from '../lib/events.js';
+import { starRating } from '../lib/rating.js';
 import { sendMail, mailMode } from '../lib/mailer.js';
 
 const { ObjectId } = mongoose.Types;
@@ -31,7 +32,7 @@ imagesRouter.get('/:id', async (req, res) => {
 export const reviewsRouter = Router();
 
 const reviewSchema = z.object({
-  rating: z.number().int().min(1, 'Pick 1 to 5 stars').max(5, 'Pick 1 to 5 stars'),
+  rating: starRating(),
   text: z.string().trim().max(1000, 'Keep your review under 1,000 characters').optional().default(''),
   anonymous: z.boolean().optional(),
 });

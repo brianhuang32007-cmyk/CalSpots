@@ -1,5 +1,5 @@
-import { useId } from 'react';
-import { Check, Star } from 'lucide-react';
+import { useId, useState } from 'react';
+import { Check, Star, StarHalf } from 'lucide-react';
 import PhotoUploader from '../posts/PhotoUploader.jsx';
 import { CategoryIcon } from '../../lib/categoryIcons.jsx';
 import { CATEGORIES, CATEGORY_OTHER_MAX, CATEGORY_OTHER_PROMPT, FEATURES, toggleFeature } from '../../lib/spots.js';
@@ -111,20 +111,59 @@ export function DetailsStep({ draft, set, errors, part = 'all' }) {
 }
 
 const STAR_WORDS = ['', 'Not great', 'Okay', 'Good', 'Really good', 'One of the best'];
+const starText = (v) => (v ? `${v} out of 5 stars` : 'No rating yet');
 
-/** 1–5 stars as a radio group: arrow keys move, a second tap on the same star clears it. */
+/**
+ * 1-5 stars in half steps, one slider. Mouse and touch: the left half of a star picks x.5, the right half picks x,
+ * and picking the value already chosen clears it. Keyboard: arrows step by 0.5, Home is 1, End is 5, Backspace clears.
+ */
 export function StarPicker({ value, onChange, labelledBy, invalid }) {
-  const name = useId();
+  const [hover, setHover] = useState(null);
+  const shown = hover ?? value;
+  const at = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = Math.min(Math.max(e.clientX - box.left, 0), box.width - 0.01);
+    return Math.floor((x / box.width) * 10) / 2 + 0.5;
+  };
+  const pick = (v) => onChange(v === value ? 0 : v);
+  const onKeyDown = (e) => {
+    const next = {
+      ArrowRight: Math.min(5, (value || 0.5) + 0.5), ArrowUp: Math.min(5, (value || 0.5) + 0.5),
+      ArrowLeft: Math.max(1, (value || 1.5) - 0.5), ArrowDown: Math.max(1, (value || 1.5) - 0.5),
+      Home: 1, End: 5, Backspace: 0, Delete: 0,
+    }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    onChange(next);
+  };
   return (
-    <div className="sf-stars" role="radiogroup" aria-labelledby={labelledBy} aria-invalid={invalid || undefined}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <label key={n} className={`sf-star ${n <= value ? 'is-on' : ''}`}>
-          <input type="radio" name={name} value={n} checked={value === n} onChange={() => onChange(n)} onClick={() => { if (value === n) onChange(0); }} />
-          <Star aria-hidden="true" />
-          <span className="visually-hidden">{n} {n === 1 ? 'star' : 'stars'}, {STAR_WORDS[n]}</span>
-        </label>
-      ))}
-      <span className="sf-stars__word label-13" aria-hidden="true">{STAR_WORDS[value] || 'Tap a star'}</span>
+    <div className="sf-stars" aria-invalid={invalid || undefined}>
+      <div
+        className="sf-stars__track"
+        role="slider"
+        tabIndex={0}
+        aria-labelledby={labelledBy}
+        aria-valuemin={1}
+        aria-valuemax={5}
+        aria-valuenow={value || undefined}
+        aria-valuetext={starText(value)}
+        aria-invalid={invalid || undefined}
+        onKeyDown={onKeyDown}
+        onClick={(e) => pick(at(e))}
+        onPointerMove={(e) => { if (e.pointerType === 'mouse') setHover(at(e)); }}
+        onPointerLeave={() => setHover(null)}
+      >
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span key={n} className={`sf-star ${n <= shown ? 'is-on' : ''}`} aria-hidden="true">
+            {n - 0.5 === shown
+              ? <span className="sf-star__half"><Star className="is-empty" /><StarHalf /></span>
+              : <Star className={n <= shown ? '' : 'is-empty'} />}
+          </span>
+        ))}
+      </div>
+      <span className="sf-stars__word label-13" aria-live="polite">
+        {value ? <><span className="medium">{value}</span> · {STAR_WORDS[Math.round(value)]}</> : 'Tap a star'}
+      </span>
     </div>
   );
 }

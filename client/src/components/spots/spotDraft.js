@@ -3,6 +3,7 @@
  * in localStorage (one per student, so a reload or a closed tab doesn't lose the work). Edit mode builds its
  * draft from the spot and never touches localStorage.
  */
+import { isOn } from '../../lib/features.js';
 import {
   CATEGORY_OTHER_MAX, ACCESS_NOTES_MAX, DAYS, DAY_NAMES, emptyHours, hasHours, validateHours, findConflict,
 } from '../../lib/spots.js';
@@ -126,8 +127,8 @@ export function suggestedName(draft) {
 export function checkStep(key, draft, ctx = {}) {
   const e = {};
   if (key === 'location' && !ctx.edit) {
-    if (!draft.pos) e.location = 'Set where the spot is: use your location, search for the address, or tap the map.';
-    else if (!inArea(draft.pos)) e.location = 'That pin is outside Berkeley. Move it to where the spot is.';
+    if (!draft.pos) e.location = isOn('dropPin') ? 'Set where the spot is: use your location, search for the address, or tap the map.' : 'Set where the spot is: use your current location or search for the address.';
+    else if (!inArea(draft.pos)) e.location = isOn('dropPin') ? 'That pin is outside Berkeley. Move it to where the spot is.' : 'That location is outside Berkeley. Search for the address or use your current location.';
     else if (ctx.dupesOpen) e.dupes = 'Tell us whether one of these is the same place first.';
   }
   if (key === 'location') {

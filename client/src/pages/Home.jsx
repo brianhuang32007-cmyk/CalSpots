@@ -342,8 +342,8 @@ export default function Home() {
     nearSlot: !extras ? null : (
       <div className="near">
         <NearChip
-          near={near} locating={nearApi.locating} pin={pin} onMe={nearApi.chooseMe} onDefault={nearApi.chooseDefault}
-          onPlace={(r) => { f0.setSort('distance'); nearApi.choosePlace(r); }} onPin={(p) => nearApi.choosePlace({ name: 'Dropped pin', lat: p.lat, lng: p.lng }, 'pin')}
+          near={near} locating={nearApi.locating} pin={isOn('dropPin') ? pin : null} onMe={nearApi.chooseMe} onDefault={nearApi.chooseDefault}
+          onPlace={(r) => { f0.setSort('distance'); nearApi.choosePlace(r); }} onPin={isOn('dropPin') ? (p) => nearApi.choosePlace({ name: 'Dropped pin', lat: p.lat, lng: p.lng }, 'pin') : undefined}
         />
         <WalkFilter walk={nearApi.walk} onWalk={nearApi.setWalk} />
       </div>
@@ -371,8 +371,8 @@ export default function Home() {
             selectedId={selectedId}
             onSelect={select}
             onViewport={q.onViewport}
-            onPlace={openPlace}
-            placePin={pin}
+            onPlace={isOn('dropPin') ? openPlace : undefined}
+            placePin={isOn('dropPin') ? pin : null}
             card={card}
             cardMode={cardMode}
             onDismissCard={dismissCard}

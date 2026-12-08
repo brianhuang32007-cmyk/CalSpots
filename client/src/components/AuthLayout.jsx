@@ -11,7 +11,7 @@ export default function AuthLayout({ children }) {
       <main className="auth__form" id="main">{children}</main>
       <footer className="auth__footer">
         <Campanile height={28} />
-        <span className="label-12 secondary">Made by Berkeley students. Not affiliated with UC Berkeley.</span>
+        <span className="label-12 secondary">Made by Brian Huang, Kotaro Kim, Tabitha Choi, Priya Sharma</span>
       </footer>
     </div>
   );

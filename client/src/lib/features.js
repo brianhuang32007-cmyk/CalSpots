@@ -29,6 +29,7 @@ export const FEATURES = {
   nameSuggestion: false, // the spot form's suggested name (placeholder + 'Use “…”' button) from the chosen place
   navDividers: false, // the divider lines between nav groups (e.g. between Map and Discussion)
   leaveConfirm: false, // the spot form's 'Leave this spot?' / 'Leave without saving?' prompt and the browser's leave warning
+  pageTransitions: false, // the cross-fade between pages (View Transitions); off = pages switch instantly
   spotDrafts: false, // the Post a spot draft: autosave ('Draft saved on this device') and 'Picked up your draft from …' (off = nothing is saved until you post)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored
