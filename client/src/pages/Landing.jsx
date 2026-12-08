@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
-import Campanile from '../components/Campanile.jsx';
-import SpotMap from '../components/SpotMap.jsx';
-import { CATEGORY_LABELS, CATEGORY_ORDER, categoryLabel, featureSentence, relativeDay, spotOpenState, useSpots } from '../lib/spots.js';
-import { CategoryIcon } from '../lib/categoryIcons.jsx';
+import { Star } from 'lucide-react';
+import { categoryLabel, relativeDay, useSpots } from '../lib/spots.js';
 
 const STEPS = [
   ['Check the map before you walk over', 'Every spot shows what kind of place it is, what it has and where it is.'],
@@ -43,6 +41,19 @@ const PHOTOS = [
   },
 ];
 
+// Hero photo of Moffitt Library (Wikimedia Commons, CC BY-SA 4.0). The license requires the credit shown under it.
+const MOFFITT = {
+  src: '/images/spots/moffitt-library.jpg',
+  alt: 'Study tables and purple couches on a floor of Moffitt Library, with glass-walled rooms behind',
+  credit: 'Jean.ferguson', license: 'CC BY-SA 4.0',
+  source: 'https://commons.wikimedia.org/wiki/File:Moffitt_Library.jpg',
+  licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+};
+const REVIEW = {
+  name: 'Priya S.', year: '’27', initials: 'PS', rating: 4.6,
+  text: 'The group tables on the 4th floor are the best part, and the outlets by the windows are easy to find. During midterms I get there before 10am or there are no seats left.',
+};
+
 function Photo({ photo, className = '' }) {
   return (
     <figure className={`photo ${className}`}>
@@ -62,27 +73,9 @@ function Photo({ photo, className = '' }) {
 
 export default function Landing() {
   const { status, spots } = useSpots();
-  const [selectedId, setSelectedId] = useState(null);
-  const [hidden, setHidden] = useState(() => new Set());
-  const counts = useMemo(() => spots.reduce((acc, s) => ({ ...acc, [s.category]: (acc[s.category] || 0) + 1 }), {}), [spots]);
-  const visibleSpots = useMemo(() => spots.filter((s) => !hidden.has(s.category)), [spots, hidden]);
-  const toggleCategory = (c) => {
-    setSelectedId(null);
-    setHidden((h) => { const next = new Set(h); next.has(c) ? next.delete(c) : next.add(c); return next; });
-  };
   useEffect(() => { document.title = 'CalSpots · Study spots at UC Berkeley'; }, []);
 
   const recent = spots.slice(0, 4);
-
-  const preview = (s) => (
-    <div className="spot-preview">
-      <span className="label-12 secondary">{[categoryLabel(s.category, s.categoryOther), spotOpenState(s).label].filter(Boolean).join(' · ')}</span>
-      <p className="display-20">{s.name}</p>
-      {s.features.length > 0 && <span className="body-14 secondary">{featureSentence(s.features)}</span>}
-      {(s.description || s.note) && <span className="body-14 secondary">{s.description || s.note}</span>}
-      <Link to="/signup" className="btn btn--primary btn--sm">Sign up to see more</Link>
-    </div>
-  );
 
   return (
     <div className="landing">
@@ -108,30 +101,32 @@ export default function Landing() {
             </div>
             <p className="label-12 secondary">Free for anyone with a @berkeley.edu email.</p>
           </div>
-          <div className="landing__map">
-            <div className="landing__preview card">
-              <SpotMap
-                spots={status === 'ready' ? visibleSpots : []}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                renderPreview={preview}
-                scrollZoom={false}
-                center={{ lat: 37.8727, lng: -122.2597 }}
-              />
-            </div>
-            {status === 'ready' && (
-              <div className="map-legend" role="group" aria-label="Kinds of spots shown on the map">
-                {CATEGORY_ORDER.filter((c) => counts[c]).map((c) => (
-                  <button key={c} type="button" className="legend-chip" aria-pressed={!hidden.has(c)} onClick={() => toggleCategory(c)}>
-                    <span className="legend-chip__icon"><CategoryIcon category={c} size={13} /></span>
-                    {CATEGORY_LABELS[c]}
-                    <span className="legend-chip__count">{counts[c]}</span>
-                  </button>
-                ))}
+          <figure className="moffitt">
+            <div className="moffitt__stage">
+              <div className="moffitt__frame">
+                <img src={MOFFITT.src} alt={MOFFITT.alt} width="1280" height="853" />
               </div>
-            )}
-            <p className="label-12 secondary">{spots.length ? `${spots.length} spots so far. ` : ''}Drag to move around campus, pinch or use + and − to zoom, and tap a pin to see the spot. Tap a category to hide or show it.</p>
-          </div>
+              <div className="moffitt__review">
+                <div className="moffitt__who">
+                  <span className="avatar" aria-hidden="true">{REVIEW.initials}</span>
+                  <div className="moffitt__meta">
+                    <span className="body-14 medium">{REVIEW.name}, {REVIEW.year}</span>
+                    <span className="label-12 secondary">Moffitt Library, 4th floor</span>
+                  </div>
+                </div>
+                <div className="row moffitt__rating">
+                  <span className="stars" role="img" aria-label={`${REVIEW.rating} out of 5 stars`}>
+                    {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= Math.round(REVIEW.rating) ? '' : 'is-empty'} aria-hidden="true" />)}
+                  </span>
+                  <span className="rating">{REVIEW.rating}/5</span>
+                </div>
+                <p className="body-14">{REVIEW.text}</p>
+              </div>
+            </div>
+            <figcaption className="photo__credit">
+              Photo: <a href={MOFFITT.source}>{MOFFITT.credit}</a>, <a href={MOFFITT.licenseUrl}>{MOFFITT.license}</a>. Review shown as an example.
+            </figcaption>
+          </figure>
         </section>
 
         <section className="landing__about container" aria-labelledby="about-heading">
@@ -192,22 +187,12 @@ export default function Landing() {
           {status === 'error' && <p className="body-14 secondary">The list of spots didn’t load. Refresh to try again.</p>}
         </section>
 
-        <section className="landing__cta" aria-labelledby="cta-heading">
-          <div className="container landing__cta-inner">
-            <div className="stack-2">
-              <h2 id="cta-heading" className="display-28">Midterms are coming. Find your spot now.</h2>
-              <p className="body-14">It takes about a minute to sign up.</p>
-              <Link to="/signup" className="btn btn--gold">Create an account</Link>
-            </div>
-            <Campanile height={150} className="landing__cta-tower" />
-          </div>
-        </section>
       </main>
 
       <footer className="landing__footer">
         <div className="container landing__footer-inner">
           <Logo />
-          <span className="label-12">Made by Berkeley students. Not affiliated with UC Berkeley.</span>
+          <span className="label-12">Made by Berkeley students.</span>
           <a className="label-12" href="https://github.com/brianhuang32007-cmyk/CalSpots">Source on GitHub</a>
         </div>
       </footer>
