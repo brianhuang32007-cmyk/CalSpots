@@ -394,17 +394,16 @@ body.is-resizing-panel .explore__map { pointer-events: none; } /* the map must n
 .map-pill__btn { border-color: transparent; background: var(--color-bg-subtle); }
 .map-pill__btn:hover { background: var(--color-border); }
 
-/* ---------------------------------------------------------------- Phones: list under the map (bottom sheet slot) */
+/* ---------------------------------------------------------------- Phones: the map fills the screen, the list is a bottom sheet */
 @media (max-width: 768px) {
   .explore {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 45dvh minmax(0, 1fr);
+    --sheet-h: 50dvh;
+    position: relative;
+    display: block;
     height: calc(100dvh - var(--topbar-height));
+    overflow: hidden;
   }
-  .explore__map { grid-row: 1; }
-  /* Slot for the bottom sheet (peek / half / full). Until it exists the list sits under the map. */
-  .map-sheet { grid-row: 2; min-height: 0; border-top: 1px solid var(--color-border); background: var(--color-bg); padding-bottom: env(safe-area-inset-bottom); }
+  .explore__map { position: absolute; inset: 0; }
   .map-list-panel__top { padding: var(--space-3) var(--space-4) var(--space-2); }
   .map-listhead { padding-inline: var(--space-4) var(--space-2); }
   .map-list { padding-inline: var(--space-4); }
@@ -412,6 +411,11 @@ body.is-resizing-panel .explore__map { pointer-events: none; } /* the map must n
   .map-overlay--top-left { top: var(--space-3); left: var(--space-3); right: calc(var(--space-3) + var(--control-height) + var(--space-3)); }
   .map-quick .pill, .map-chip, .map-sort, .map-active__clear, .map-linkbtn { min-height: var(--control-height); }
   .map-filters__scroll .pill { min-height: var(--control-height); }
+  /* The live toggle and Leaflet's attribution ride above the sheet */
+  .explore__map .live-share { bottom: calc(var(--sheet-h) + 40px); right: var(--space-3); } /* above the attribution line */
+  .explore[data-snap="full"] .live-share { display: none; }
+  .explore__map .leaflet-bottom { bottom: var(--sheet-h); }
+  .explore[data-snap="full"] .leaflet-bottom { display: none; }
 }
 @media (pointer: coarse) {
   .map-quick .pill, .map-chip, .map-sort, .map-active__clear, .map-linkbtn, .map-filters__scroll .pill { min-height: var(--control-height); }
@@ -425,3 +429,188 @@ html[data-reduce-motion] .map-panel,
 html[data-reduce-motion] .map-panel__body,
 html[data-reduce-motion] .map-panel__strip,
 html[data-reduce-motion] .map-row { transition: none; }
+
+/* ---------------------------------------------------------------- Bottom sheet (phones) */
+.map-sheet {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: var(--z-map-sheet);
+  display: flex;
+  flex-direction: column;
+  height: 96px;
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--color-bg);
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 0.12);
+  transition: height 200ms ease-out;
+}
+.map-sheet.is-dragging { transition: none; }
+.map-sheet__handle {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 64px;
+  padding: 10px var(--space-4) 0;
+  border: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  touch-action: none;
+  cursor: grab;
+}
+.map-sheet.is-dragging .map-sheet__handle { cursor: grabbing; }
+.map-sheet__handle:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--color-focus-ring); }
+.map-sheet__grip { width: 40px; height: 4px; border-radius: var(--radius-pill); background: var(--color-control-border); }
+.map-sheet__title { max-width: 100%; font-size: calc(15px * var(--text-scale, 1)); font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-sheet__body { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+.map-sheet[data-snap="peek"] .map-sheet__body { overflow: hidden; visibility: hidden; }
+.map-sheet__body > .map-list-panel { height: auto; min-height: 100%; }
+.map-sheet .map-list-panel { height: 100%; }
+
+/* ---------------------------------------------------------------- Pins, clusters, session flags */
+.pin-icon > .cluster,
+.pin-icon > .pin-drop { position: absolute; left: 0; top: 0; translate: -50% -50%; }
+.pin.pin--icon { position: relative; transition: transform var(--duration) var(--ease-out), opacity var(--duration) var(--ease-out), box-shadow var(--duration) var(--ease-out); }
+.pin.pin--icon.is-closed { opacity: 0.55; }
+.pin.pin--icon.is-selected { transform: scale(1.25); box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--color-accent-line), var(--shadow-soft); }
+.pin__mark {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-gold);
+  color: #002676;
+}
+.pin__mark svg { width: 8px; height: 8px; }
+.pin.pin--icon .pin__mark svg { fill: none; stroke: currentColor; color: inherit; }
+
+.cluster {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-pin);
+  color: #ffffff;
+  font-size: calc(14px * var(--text-scale, 1));
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  transition: transform var(--duration) var(--ease-out), box-shadow var(--duration) var(--ease-out);
+}
+.cluster--s { width: 36px; height: 36px; }
+.cluster--m { width: 44px; height: 44px; }
+.cluster--l { width: 52px; height: 52px; }
+.cluster.is-hover { box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--color-accent-line); }
+.pin-icon:focus-visible > .cluster { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.leaflet-cluster-anim .leaflet-marker-icon, .leaflet-cluster-anim .leaflet-marker-shadow { transition: transform 0.25s ease-out, opacity 0.25s ease-in; }
+
+.pin-drop { display: grid; place-items: center; width: 22px; height: 22px; border: 3px solid var(--color-pin); border-radius: 50%; background: var(--color-surface); box-shadow: var(--shadow-soft); pointer-events: none; }
+.pin-drop__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-pin); }
+
+/* Group session flags: the calendar icon alone; the time label only when zoomed in, hovered, focused or tapped */
+.spot-map .pin--session { padding: 0; width: 26px; justify-content: center; gap: 0; transition: width var(--duration) var(--ease-out); }
+.spot-map .pin--session__label { display: none; }
+.spot-map.is-zoomed-in .pin--session,
+.spot-map .pin-icon:hover .pin--session,
+.spot-map .pin-icon:focus-visible .pin--session,
+.spot-map .pin--session.is-open { width: auto; padding: 0 8px 0 6px; gap: 4px; }
+.spot-map.is-zoomed-in .pin--session__label,
+.spot-map .pin-icon:hover .pin--session__label,
+.spot-map .pin-icon:focus-visible .pin--session__label,
+.spot-map .pin--session.is-open .pin--session__label { display: inline; }
+.spot-map .pin-icon:hover, .spot-map .pin-icon:focus-visible { z-index: 5000 !important; }
+
+/* ---------------------------------------------------------------- Search this area, list notes, source control */
+.map-area-btn { min-height: var(--control-height); box-shadow: var(--shadow-soft); background: var(--color-surface); white-space: nowrap; }
+.explore[data-pill] .map-overlay--top-center { top: calc(var(--space-4) + var(--control-height) + var(--space-3) + 8px); }
+@media (max-width: 768px) {
+  .explore[data-pill] .map-overlay--top-center { top: calc(var(--space-3) + var(--control-height) + var(--space-3) + 8px); }
+}
+.map-note { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex: none; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5); border-bottom: 1px solid var(--color-border); background: var(--color-accent-tint); }
+.map-note p { margin: 0; min-width: 0; }
+p.map-note { display: block; background: none; }
+.map-list.is-refreshing .spot-list { opacity: 0.5; transition: opacity var(--duration) var(--ease-out); }
+.map-source--panel label { gap: 6px; }
+.map-source__n { font-variant-numeric: tabular-nums; opacity: 0.8; }
+
+/* ---------------------------------------------------------------- Spot and place cards */
+.map-card {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-soft);
+}
+.map-card--popup { width: min(320px, calc(100vw - 72px)); max-height: min(560px, 68dvh); }
+.map-overlay--card { display: flex; flex-direction: column; justify-content: flex-end; max-height: calc(100% - 40px - 88px); }
+.map-card--slot { max-height: 100%; }
+.map-card--sheet { border: 0; border-radius: 0; box-shadow: none; max-height: none; overflow: visible; }
+.map-card__media { position: relative; }
+.map-card__media .sphoto { border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: hidden; }
+.map-card--sheet .map-card__media .sphoto { border-radius: 0; }
+.map-card__close, .map-card__x {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.map-card__close { position: absolute; top: 4px; right: 4px; background: color-mix(in srgb, var(--color-surface) 92%, transparent); color: var(--color-text); }
+.map-card__close:hover, .map-card__x:hover { background: var(--color-bg-subtle); }
+.map-card__close svg, .map-card__x svg { width: 18px; height: 18px; }
+.map-card__body { display: grid; gap: var(--space-2); padding: var(--space-4); }
+.map-card__title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.map-card__title .display-20 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.map-card__title .map-card__x { margin: -8px -8px -8px auto; flex: none; }
+.map-card__line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-3); margin: 0; }
+.map-card__open { color: var(--color-success); font-weight: var(--weight-medium); }
+.map-card__tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.map-card__tags li { padding: 2px 8px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); font-size: calc(12px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.map-card__actions { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.map-card__primary { justify-content: center; width: 100%; }
+.map-card__secondary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.map-card__secondary > * { justify-content: center; min-width: 0; }
+.map-card__secondary .btn svg { width: 16px; height: 16px; }
+.map-card--place .map-card__actions { grid-template-columns: 1fr; }
+.map-place__group { display: grid; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--color-border); }
+.map-place__floor { display: grid; }
+.map-place__floor-label { margin: var(--space-1) 0 0; }
+.map-place__spot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-height: var(--control-height); padding: 4px var(--space-2); margin-inline: calc(var(--space-2) * -1); border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.map-place__spot:hover { background: var(--color-bg-subtle); }
+.map-place__spot-text { display: grid; min-width: 0; }
+.map-place__spot-name { font-weight: var(--weight-medium); }
+.map-place__all { justify-self: start; padding-inline: 0; }
+.map-place__sk-title { display: block; width: 60%; height: 22px; border-radius: var(--radius-sm); }
+.map-place__sk-row { display: block; width: 100%; height: 40px; border-radius: var(--radius-sm); }
+
+/* the popup's own frame is the card */
+.cs-popup .map-card { max-width: none; }
+/* Leaflet's popup styles give every <p> an 18 px margin: the card sets its own spacing */
+.leaflet-popup-content .map-card p,
+.leaflet-popup-content .map-card h2,
+.leaflet-popup-content .map-card ul { margin: 0; }
+.map-card__secondary .btn { padding-inline: 8px; gap: 4px; }
+
+/* A card in the card corner of a narrow map would cover the live toggle: it moves under the zoom and locate buttons */
+@container map (max-width: 760px) {
+  .explore__map[data-card="slot"] .live-share { top: calc(var(--space-4) + 2 * var(--control-height) + var(--control-height) + var(--space-3) * 2 + var(--space-2)); bottom: auto; }
+}

@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '../States.jsx';
 import QuickChips from './QuickChips.jsx';
 import ActiveFilters from './ActiveFilters.jsx';
 import SortMenu from './SortMenu.jsx';
+import SourceFilter from './SourceFilter.jsx';
 import { prefersReducedMotion } from '../../lib/prefs.js';
 
 /**
@@ -15,8 +16,8 @@ import { prefersReducedMotion } from '../../lib/prefs.js';
  * `nearSlot` is where the Near chip goes; `emptySlot` extends the empty state.
  */
 export default function MapPanel({
-  mobile = false, panel, f, status, retry, spotCount, units, selectedId, onSelect, onHover, onFilters, filtersOpen,
-  nearSlot, accessibleNote,
+  mobile = false, panel, f, status, retry, units, selectedId, onSelect, onHover, onFilters, filtersOpen,
+  nearSlot, suggest, accessibleNote, listNote, refreshing = false, addHref = '/post/spot',
 }) {
   const scroller = useRef(null);
   const searchId = panel.mode === 'open' ? 'spot-search' : 'spot-search-hidden'; // the pill owns #spot-search while the panel is closed
@@ -29,6 +30,7 @@ export default function MapPanel({
   }, [selectedId, status]);
 
   const { results } = f;
+  const narrowed = f.activeCount > 0 || !!f.query.trim();
   return (
     <section className="map-list-panel" aria-labelledby="spots-heading">
       <div className="map-list-panel__top">
@@ -44,12 +46,14 @@ export default function MapPanel({
           </div>
         )}
         {nearSlot}
+        {!mobile && <SourceFilter source={f.source} onSource={f.setSource} counts={f.counts} />}
         {!mobile && (
           <div className="map-find">
             <div className="search">
               <Search aria-hidden="true" />
               <label htmlFor={searchId} className="visually-hidden">Search spots</label>
               <input id={searchId} className="input" type="search" value={f.query} onChange={(e) => f.setQuery(e.target.value)} placeholder="Search spots" autoComplete="off" />
+              {suggest}
             </div>
             <button type="button" className="map-filters-btn" onClick={(e) => onFilters(e.currentTarget)} aria-haspopup="dialog" aria-expanded={filtersOpen} aria-label={f.activeCount ? `Filters, ${f.activeCount} on` : 'Filters'}>
               <SlidersHorizontal aria-hidden="true" />
@@ -70,23 +74,25 @@ export default function MapPanel({
         </div>
       )}
 
-      <div className="map-list" ref={scroller}>
+      {listNote}
+
+      <div className={`map-list${refreshing ? ' is-refreshing' : ''}`} ref={scroller} aria-busy={refreshing || undefined}>
         {status === 'loading' && <SkeletonRows />}
         {status === 'error' && <ErrorState title="Couldn’t load spots" onRetry={retry}>Check your connection, then try again.</ErrorState>}
         {status === 'ready' && (results.length ? (
           <div className="spot-list">
             {results.map((s) => (
               <div key={s.id} className="map-row" data-spot-id={s.id} onMouseEnter={() => onHover?.(s.id)} onMouseLeave={() => onHover?.(null)} onFocus={() => onHover?.(s.id)} onBlur={() => onHover?.(null)}>
-                <SpotRow spot={s} distance={s.distance} units={units} selected={s.id === selectedId} onClick={() => onSelect(s.id)} />
+                <SpotRow spot={s} distance={s.distanceMi} units={units} selected={s.id === selectedId} onClick={() => onSelect(s.id)} />
               </div>
             ))}
           </div>
         ) : (
           <EmptyState
-            title={spotCount ? 'No spots match those filters' : 'No spots yet'}
-            action={spotCount ? <button type="button" className="btn btn--secondary" onClick={f.clearAll}>Clear filters</button> : <Link to="/post" className="btn btn--primary">Post the first spot</Link>}
+            title={narrowed ? 'No spots match those filters' : 'No spots here yet. Add one?'}
+            action={narrowed ? <button type="button" className="btn btn--secondary" onClick={f.clearAll}>Clear filters</button> : <Link to={addHref} className="btn btn--primary">Add a spot here</Link>}
           >
-            {spotCount ? 'Try turning a filter off, or search for something broader.' : 'Know a good place to study? Add it so others can find it.'}
+            {narrowed ? 'Try turning a filter off, or search for something broader.' : 'Know a good place to study around here? Add it so others can find it.'}
           </EmptyState>
         ))}
       </div>

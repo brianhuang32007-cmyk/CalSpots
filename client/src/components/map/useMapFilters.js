@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { migrateFilter } from '@shared/taxonomy.js';
-import { COMPUTED_LABELS, FEATURES, FEATURE_LABELS, categoryLabel, matchesFilters, milesBetween, pickFeatures, spotOpenState, spotSearchText } from '../../lib/spots.js';
+import { COMPUTED_LABELS, FEATURES, FEATURE_LABELS, categoryLabel, pickFeatures } from '../../lib/spots.js';
 
 export const FILTER_KEYS = ['open_now', 'open_late', ...FEATURES.map((f) => f.key)];
 export const filterLabel = (f) => FEATURE_LABELS[f] || COMPUTED_LABELS[f] || (f === 'open_now' ? 'Open now' : f === 'open_late' ? 'Open late' : f);
@@ -29,12 +29,14 @@ const startSource = (userId, pref) => {
   return pref === 'seed' || pref === 'official' ? 'official' : pref === 'student' || pref === 'community' ? 'community' : 'all';
 };
 
+const SORT_PARAM = { distance: 'closest', rating: 'rating', reviews: 'reviews', newest: 'newest', name: 'name' };
+
 /**
- * Filter, search and sort state of the Map page plus the list it produces. Today it works on the full spot
- * list in the browser; the map-browsing work replaces `results` with the area query (same return shape).
+ * Filter, search and sort state of the Map page. The list itself comes from the server (lib/useMapQuery.js):
+ * `params` is this state as /api/spots query keys, `summarize(n)` words the list header for n results.
  * Silent and Talking allowed turn each other off.
  */
-export function useMapFilters({ spots, origin, prefs, accessibleOnly, userId }) {
+export function useMapFilters({ prefs, userId }) {
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(() => startFilters(prefs.defaultFilters));
   const [category, setCategory] = useState('');
@@ -49,36 +51,21 @@ export function useMapFilters({ spots, origin, prefs, accessibleOnly, userId }) 
   const clearFilters = useCallback(() => { setFilters([]); setCategory(''); setSource('all'); }, [setSource]);
   const clearAll = useCallback(() => { clearFilters(); setQuery(''); }, [clearFilters]);
 
-  const counts = useMemo(() => {
-    const official = spots.filter(isOfficialSpot).length;
-    return { all: spots.length, official, community: spots.length - official };
-  }, [spots]);
-
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const now = new Date();
-    let list = spots.map((s) => ({ ...s, distance: milesBetween(origin, s), openState: spotOpenState(s, now) }));
-    if (source === 'official') list = list.filter(isOfficialSpot);
-    else if (source === 'community') list = list.filter((s) => !isOfficialSpot(s));
-    if (accessibleOnly) list = list.filter((s) => s.accessible !== false); // unknown stays visible
-    if (q) list = list.filter((s) => spotSearchText(s).toLowerCase().includes(q));
-    if (category) list = list.filter((s) => s.category === category);
-    if (filters.length) list = list.filter((s) => matchesFilters(s, filters, { state: s.openState }));
-    if (prefs.hideClosed) list = list.filter((s) => s.openState.status !== 'closed'); // spots without hours stay
-    const byDistance = (a, b) => a.distance - b.distance;
-    const num = (v) => (Number.isFinite(v) ? v : 0);
-    if (sort === 'newest') list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    else if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-    else if (sort === 'rating') list.sort((a, b) => num(b.avgRating) - num(a.avgRating) || num(b.ratingCount) - num(a.ratingCount) || byDistance(a, b));
-    else if (sort === 'reviews') list.sort((a, b) => num(b.ratingCount) - num(a.ratingCount) || byDistance(a, b));
-    else list.sort(byDistance);
-    return list;
-  }, [spots, query, filters, category, source, sort, origin, prefs.hideClosed, accessibleOnly]);
+  const params = useMemo(() => {
+    const p = { sort: SORT_PARAM[sort] || 'closest' };
+    if (source !== 'all') p.source = source;
+    if (category) p.category = category;
+    const features = filters.filter((f) => f !== 'open_now' && f !== 'open_late');
+    if (features.length) p.features = features.join(',');
+    if (filters.includes('open_late')) p.open = 'late';
+    else if (filters.includes('open_now')) p.open = 'now';
+    if (query.trim()) p.q = query.trim();
+    return p;
+  }, [filters, category, source, sort, query]);
 
   const activeCount = filters.length + (category ? 1 : 0) + (source !== 'all' ? 1 : 0);
 
-  const summary = useMemo(() => {
-    const n = results.length;
+  const summarize = useCallback((n) => {
     const noun = n === 1 ? 'spot' : 'spots';
     if (filters.length === 1 && !category && source === 'all') {
       const f = filters[0];
@@ -87,7 +74,7 @@ export function useMapFilters({ spots, origin, prefs, accessibleOnly, userId }) 
     if (activeCount > 1) return `${n} ${noun} match ${activeCount} filters`;
     if (category) return `${n} ${categoryLabel(category).toLowerCase()} ${noun}`;
     return `${n} ${noun}`;
-  }, [results.length, filters, category, source, activeCount]);
+  }, [filters, category, source, activeCount]);
 
-  return { query, setQuery, filters, toggle, category, setCategory, source, setSource, sort, setSort, results, counts, activeCount, summary, clearFilters, clearAll };
+  return { query, setQuery, filters, toggle, category, setCategory, source, setSource, sort, setSort, params, activeCount, summarize, clearFilters, clearAll };
 }

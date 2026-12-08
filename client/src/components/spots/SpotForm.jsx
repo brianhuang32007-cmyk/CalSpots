@@ -45,7 +45,7 @@ const savedAgo = (iso) => {
  * The step-by-step spot form. mode 'create' (/post/spot, drafts saved per student) or 'edit' (/spots/:id/edit, the
  * poster changes everything except the pin). shareTo: a group chat to share the new spot into, then return there.
  */
-export default function SpotForm({ mode = 'create', original = null, shareTo = null }) {
+export default function SpotForm({ mode = 'create', original = null, shareTo = null, initialPos = null }) {
   const edit = mode === 'edit';
   const steps = edit ? EDIT_STEPS : STEPS;
   const { user } = useAuth();
@@ -56,8 +56,13 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
 
   // ---------------------------------------------------------------- draft + restore
   const restored = useRef(edit ? null : loadDraft(user.id));
-  const [draft, setDraft] = useState(() => (edit ? draftFromSpot(original) : restored.current?.draft || emptyDraft()));
-  const [step, setStep] = useState(() => (edit ? 0 : Math.min(restored.current?.step || 0, restored.current?.draft?.furthest ?? 0)));
+  const [draft, setDraft] = useState(() => {
+    if (edit) return draftFromSpot(original);
+    // A point handed over by the Map ("Add a spot here") wins over an older saved draft's pin.
+    if (initialPos) return { ...(restored.current?.draft || emptyDraft()), pos: { lat: initialPos.lat, lng: initialPos.lng }, posSource: 'pin', placeName: initialPos.placeName || '', address: '' };
+    return restored.current?.draft || emptyDraft();
+  });
+  const [step, setStep] = useState(() => (edit || initialPos ? 0 : Math.min(restored.current?.step || 0, restored.current?.draft?.furthest ?? 0)));
   const [restoredAt, setRestoredAt] = useState(() => (restored.current && draftHasContent(restored.current.draft) ? restored.current.savedAt : null));
   const [photoItems, setPhotoItems] = useState(() => itemsFromPhotos(edit ? draftFromSpot(original).photos : restored.current?.draft?.photos || []));
   const [errors, setErrors] = useState({});

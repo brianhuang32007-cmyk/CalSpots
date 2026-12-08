@@ -5,9 +5,9 @@ import 'leaflet/dist/leaflet.css';
 import { useResolvedTheme } from '../../lib/theme.js';
 import { prefersReducedMotion } from '../../lib/prefs.js';
 import { categoryIconSvg } from '../../lib/categoryIcons.jsx';
+import { tileLayerProps } from '../map/tiles.js';
 
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const TILES = tileLayerProps();
 
 /** A small map with the spot's pin that can't be moved (edit mode: the location isn't editable). */
 export default function PinMap({ pos, category, label }) {
@@ -30,7 +30,7 @@ export default function PinMap({ pos, category, label }) {
       scrollWheelZoom={false}
       className={`spot-map spot-map--${theme} location-picker__map sf-pinmap`}
     >
-      <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
+      <TileLayer {...TILES} />
       <Marker position={[pos.lat, pos.lng]} icon={icon} interactive={false} keyboard={false} title={label} alt={label} />
     </MapContainer>
   );

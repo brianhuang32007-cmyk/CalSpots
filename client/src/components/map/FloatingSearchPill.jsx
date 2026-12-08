@@ -4,7 +4,7 @@ import { List, Search, SlidersHorizontal, X } from 'lucide-react';
  * Search and Filters floating at the top left of the map: always on phones, and on desktop only while the
  * list panel is closed (then it also has "Show list", which restores the last width).
  */
-export default function FloatingSearchPill({ query, onQuery, activeCount, onFilters, filtersOpen, onShowList, count, inputId = 'spot-search' }) {
+export default function FloatingSearchPill({ query, onQuery, suggest, activeCount, onFilters, filtersOpen, onShowList, count, inputId = 'spot-search' }) {
   return (
     <div className="map-pill" role="search">
       <div className="map-pill__search">
@@ -12,6 +12,7 @@ export default function FloatingSearchPill({ query, onQuery, activeCount, onFilt
         <label htmlFor={inputId} className="visually-hidden">Search spots</label>
         <input id={inputId} type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search spots" autoComplete="off" />
         {query && <button type="button" className="map-pill__clear" onClick={() => onQuery('')} aria-label="Clear search"><X aria-hidden="true" /></button>}
+        {suggest}
       </div>
       <button type="button" className="map-pill__btn" onClick={(e) => onFilters(e.currentTarget)} aria-haspopup="dialog" aria-expanded={filtersOpen} aria-label={activeCount ? `Filters, ${activeCount} on` : 'Filters'}>
         <SlidersHorizontal aria-hidden="true" />

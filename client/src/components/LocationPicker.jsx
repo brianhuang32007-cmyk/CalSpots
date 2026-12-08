@@ -6,9 +6,9 @@ import { useResolvedTheme } from '../lib/theme.js';
 import { prefersReducedMotion } from '../lib/prefs.js';
 import { categoryIconSvg } from '../lib/categoryIcons.jsx';
 import { CAMPUS_CENTER } from './SpotMap.jsx';
+import { tileLayerProps } from './map/tiles.js';
 
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const TILES = tileLayerProps();
 
 const pickIcon = (category) =>
   L.divIcon({
@@ -65,7 +65,7 @@ export default function LocationPicker({ pos, accuracy, follow, category, onMove
       scrollWheelZoom={false}
       className={`spot-map spot-map--${theme} location-picker__map`}
     >
-      <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
+      <TileLayer {...TILES} />
       <Follow pos={pos} follow={follow} />
       <TapToMove onMove={onMove} />
       {pos && accuracy > 0 && follow && (

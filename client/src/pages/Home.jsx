@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, LoaderCircle, Navigation } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { LoaderCircle, Navigation } from 'lucide-react';
 import { metersBetween, startLive, stopLive, useLiveLocation } from '../lib/liveLocation.js';
 import AppShell from '../components/AppShell.jsx';
 import SpotMap from '../components/SpotMap.jsx';
@@ -12,18 +12,27 @@ import FloatingSearchPill from '../components/map/FloatingSearchPill.jsx';
 import FiltersPopover from '../components/map/FiltersPopover.jsx';
 import { usePanelState, useIsMobile } from '../components/map/usePanelState.js';
 import { useMapFilters } from '../components/map/useMapFilters.js';
+import NearChip from '../components/map/NearChip.jsx';
+import WalkFilter, { WalkRadius } from '../components/map/WalkFilter.jsx';
+import PlaceSuggest from '../components/map/PlaceSuggest.jsx';
+import DirectionsLayer from '../components/map/DirectionsLayer.jsx';
+import DirectionsPanel, { useDirections } from '../components/map/DirectionsPanel.jsx';
+import { useNear } from '../components/map/useNear.js';
 import '../styles/map.css';
+import '../styles/map-near.css';
 import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { api, cached } from '../lib/api.js';
-import { formatDistance } from '../lib/format.js';
-import { DOE_LIBRARY, categoryLabel, featureSentence, milesBetween, spotOpenState, useSpots } from '../lib/spots.js';
+import MapBottomSheet from '../components/map/MapBottomSheet.jsx';
+import SpotPreviewCard from '../components/map/SpotPreviewCard.jsx';
+import PlaceCard from '../components/map/PlaceCard.jsx';
+import { useMapQuery } from '../lib/useMapQuery.js';
+import { api } from '../lib/api.js';
+import { DOE_LIBRARY } from '../lib/spots.js';
 
 const MEMORIAL_GLADE = { lat: 37.87316, lng: -122.25939 };
 
 export default function Home() {
   const { user } = useAuth();
-  const { status, spots, retry } = useSpots();
   const toast = useToast();
   const prefs = user.settings.map;
   const privacy = user.settings.privacy;
@@ -34,7 +43,8 @@ export default function Home() {
   const [selectedId, setSelectedId] = useState(() => params.get('spot')); // /map?spot=… opens that spot (from Saved)
   const [userPos, setUserPos] = useState(null);
   const [locating, setLocating] = useState(false);
-  const [saved, setSaved] = useState(() => new Set(cached('/me/saved')?.spots.map((s) => s.id)));
+  const dir = useDirections(); // walking route to a spot (components/map/DirectionsPanel.jsx)
+  const [focus, setFocus] = useState(null);
 
   // Where the map opens (Settings › Map and Study Preferences).
   const [start] = useState(() => {
@@ -43,7 +53,6 @@ export default function Home() {
   });
 
   useEffect(() => { document.title = 'Map · CalSpots'; }, []);
-  useEffect(() => { api('/me/saved').then((d) => setSaved(new Set(d.spots.map((s) => s.id)))).catch(() => {}); }, []);
 
   // Upcoming study sessions of public groups, shown as small flags above their spots (additive; the map
   // behaves the same when there are none or the request fails).
@@ -81,15 +90,39 @@ export default function Home() {
   }, [live.status, toast]);
   const toggleLive = () => (liveOn ? stopLive() : startLive());
   const onLocateButton = () => {
+    nearApi.wantMe();
     if (liveOn && live.fix) setFlyTarget({ lat: live.fix.lat, lng: live.fix.lng });
     else locate(false);
   };
 
-  // Distances come from you only if you allow it; otherwise from Doe Library.
-  const origin = userPos && privacy.sortByDistance ? userPos : DOE_LIBRARY;
+  // "Near": where distances are measured from (Doe Library, you, a place or a dropped pin) plus the walking-time
+  // filter. Fresh on every visit. nearApi.query is { lat, lng, radius? }; the spots query gets it below.
+  const nearApi = useNear({
+    userPos, setUserPos, sortByDistance: privacy.sortByDistance, precise: privacy.preciseLocation, toast,
+    onMove: useCallback((pt) => setFocus({ lat: pt.lat, lng: pt.lng, zoom: 16 }), []),
+  });
+  const { near, origin } = nearApi;
 
-  const f = useMapFilters({ spots, origin, prefs, accessibleOnly: accessibility.accessibleOnly, userId: user.id });
-  const { results, query } = f;
+  // Filters live in the browser; the list is whatever the server returns for the visible area plus those filters.
+  const f0 = useMapFilters({ prefs, userId: user.id });
+  const { query } = f0;
+  const [override, setOverride] = useState(null); // { lat, lng, label }: list the spots around a tapped point instead of the area
+  const [pin, setPin] = useState(null); // the temporary pin of a tapped point
+  // The walking-time circle lists everything inside it (around the Near origin), wherever the map is panned.
+  const walkOverride = useMemo(() => (nearApi.radiusM ? { lat: origin.lat, lng: origin.lng, radius: nearApi.radiusM } : null), [nearApi.radiusM, origin]);
+  const q = useMapQuery({ params: f0.params, origin, override: override || walkOverride });
+  const results = useMemo(() => {
+    let list = q.spots;
+    if (accessibility.accessibleOnly) list = list.filter((s) => s.accessible !== false); // unknown stays visible
+    if (prefs.hideClosed) list = list.filter((s) => s.open?.status !== 'closed');
+    return list;
+  }, [q.spots, accessibility.accessibleOnly, prefs.hideClosed]);
+  const status = q.status; // 'loading' | 'ready' | 'error'
+  const f = useMemo(() => ({
+    ...f0, results, counts: q.counts,
+    summary: nearApi.walk ? `${results.length} ${results.length === 1 ? 'spot' : 'spots'} within a ${nearApi.walk} min walk` : f0.summarize(results.length),
+    clearAll: () => { f0.clearAll(); nearApi.setWalk(null); },
+  }), [f0, results, q.counts, nearApi.walk, nearApi.setWalk]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Left panel (desktop): open / collapsed / closed and its width, remembered per user. Phones use the sheet slot.
   const panel = usePanelState(user.id);
@@ -126,10 +159,125 @@ export default function Home() {
     const t = setTimeout(() => api('/me/history/search', { method: 'POST', body: { q } }).catch(() => {}), 1500);
     return () => clearTimeout(t);
   }, [query]);
-  const select = (id) => {
+  const [picked, setPicked] = useState(null); // a spot chosen from a place card or ?spot=, kept even when it is outside the list
+  const [place, setPlace] = useState(null); // { lat, lng, key, status, name, address, inside, near, spotsStatus }
+  const [snap, setSnap] = useState('half'); // phone sheet: peek | half | full
+  const [sheetH, setSheetH] = useState(0);
+  const select = useCallback((id, spot = null) => {
+    if (id) dir.clear(); // one card at a time: opening a spot ends the route card
     setSelectedId(id);
-    if (id) api('/me/history/spot', { method: 'POST', body: { spotId: id } }).catch(() => {});
-  };
+    setPicked(spot);
+    if (id) {
+      setPlace(null);
+      setSnap((s) => (s === 'peek' ? 'half' : s));
+      api('/me/history/spot', { method: 'POST', body: { spotId: id } }).catch(() => {});
+    }
+  }, [dir.clear]);
+
+  // /map?spot=<id> (from Saved) may name a spot outside the first area: fetch it and fly there.
+  const urlSpot = useRef(params.get('spot'));
+  useEffect(() => {
+    const id = urlSpot.current;
+    if (!id) return;
+    urlSpot.current = null;
+    api(`/spots/${id}`).then((d) => {
+      const sp = d.spot || d;
+      if (sp?.lat == null) return;
+      setPicked(sp);
+      setFocus({ lat: sp.lat, lng: sp.lng, zoom: 17 });
+    }).catch(() => {});
+  }, []);
+  const selectedSpot = useMemo(() => {
+    if (!selectedId) return null;
+    return results.find((s) => s.id === selectedId) || (picked?.id === selectedId ? picked : null);
+  }, [selectedId, results, picked]);
+  const mapSpots = useMemo(() => (selectedSpot && !results.some((s) => s.id === selectedSpot.id) ? [...results, selectedSpot] : results), [results, selectedSpot]);
+
+  // Tapping empty map, right-click or long press: look the point up (place name, spots inside, spots near).
+  const placeCtrl = useRef(null);
+  const openPlace = useCallback(({ lat, lng }) => {
+    placeCtrl.current?.abort();
+    const ctrl = new AbortController();
+    placeCtrl.current = ctrl;
+    const key = `place:${lat.toFixed(5)},${lng.toFixed(5)}:${Date.now()}`;
+    dir.clear();
+    setSelectedId(null);
+    setPicked(null);
+    setPin({ lat, lng });
+    setSnap((s) => (s === 'peek' ? 'half' : s));
+    setPlace({ lat, lng, key, status: 'loading', spotsStatus: 'loading', name: '', address: '', inside: [], near: [] });
+    const spotsFor = (building) => {
+      const qs = new URLSearchParams({ lat: lat.toFixed(6), lng: lng.toFixed(6), radius: '600', limit: '50' });
+      if (building) qs.set('building', building);
+      return api(`/places/spots?${qs}`, { signal: ctrl.signal });
+    };
+    api(`/places/reverse?lat=${lat.toFixed(6)}&lng=${lng.toFixed(6)}`, { signal: ctrl.signal })
+      .catch((err) => { if (err.name === 'AbortError') throw err; return null; })
+      .then((r) => {
+        const pl = r?.place;
+        const name = pl?.kind && pl.kind !== 'none' ? pl.name || '' : '';
+        setPlace((p) => (p?.key === key ? { ...p, status: 'ready', name, address: pl?.address || '' } : p));
+        return spotsFor(name);
+      })
+      .then(async (d) => {
+        // Nominatim often answers with something small inside a building (an exhibit, a cafe counter). When the
+        // lookup name found no spots inside but a spot with a building sits right at the tap, use that building.
+        const close = (d.near || []).find((s) => s.building && s.distanceM != null && s.distanceM <= 50);
+        if (!(d.inside || []).length && close) {
+          const again = await spotsFor(close.building);
+          if ((again.inside || []).length) { setPlace((p) => (p?.key === key ? { ...p, name: close.building } : p)); return again; }
+        }
+        return d;
+      })
+      .then((d) => setPlace((p) => (p?.key === key ? { ...p, spotsStatus: 'ready', inside: d.inside || [], near: d.near || [] } : p)))
+      .catch((err) => { if (err.name !== 'AbortError') setPlace((p) => (p?.key === key ? { ...p, status: 'ready', spotsStatus: 'ready' } : p)); });
+  }, [dir.clear]);
+  const closeCard = useCallback(() => { placeCtrl.current?.abort(); setSelectedId(null); setPicked(null); setPlace(null); setPin(null); }, []);
+  const seeAllNear = useCallback(() => {
+    if (!place) return;
+    setOverride({ lat: place.lat, lng: place.lng, label: place.name || 'the dropped pin', radius: 600 });
+    setPlace(null);
+    setSnap((s) => (s === 'peek' ? 'half' : s));
+  }, [place]);
+  const clearOverride = useCallback(() => { setOverride(null); setPin(null); }, []);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape' && !document.body.classList.contains('modal-open') && (selectedId || place)) closeCard(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedId, place, closeCard]);
+
+  // Walking directions to a spot: from the place chosen in Near, else your position, else Doe Library. The route card
+  // takes the spot card's place, so the spot card closes.
+  const resolveFrom = useCallback(async () => {
+    if (near.kind === 'place' || near.kind === 'pin') return { lat: near.lat, lng: near.lng, label: near.label };
+    if (userPos) return { ...userPos, label: 'your location' };
+    const here = await new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }), () => resolve(null), { enableHighAccuracy: privacy.preciseLocation, timeout: 8000, maximumAge: 60000 });
+    });
+    return here ? { ...here, label: 'your location' } : { ...DOE_LIBRARY, label: 'Doe Library', prompt: true };
+  }, [near, userPos, privacy.preciseLocation]);
+  const onDirections = useCallback((spot) => {
+    // After the click has finished bubbling: closing the card inside the click would let it reach the map as a tap.
+    setTimeout(() => {
+      placeCtrl.current?.abort();
+      setSelectedId(null); setPicked(null); setPlace(null); setPin(null);
+      setSnap((s) => (s === 'peek' ? 'half' : s));
+      dir.start(spot, resolveFrom);
+    }, 0);
+  }, [dir.start, resolveFrom]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Began at Doe Library because there was no position, and then a start was chosen in Near: draw it again.
+  useEffect(() => { if (dir.state?.from?.prompt && near.kind !== 'default') onDirections(dir.state.spot); }, [near]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chooseStart = () => { const chip = document.getElementById('near-chip'); if (chip?.offsetParent) chip.click(); };
+
+  // Search box suggestions: a spot opens on the map, a place becomes the Near origin.
+  const suggest = (
+    <PlaceSuggest
+      query={query} near={origin}
+      onPickSpot={(r) => { f0.setQuery(''); select(r.id); setFocus({ lat: r.lat, lng: r.lng, zoom: 17 }); }}
+      onPickPlace={(r) => { f0.setQuery(''); f0.setSort('distance'); nearApi.choosePlace(r); }}
+    />
+  );
 
   const moveTimer = useRef(0);
   const onMoveEnd = useCallback((pos) => {
@@ -138,51 +286,70 @@ export default function Home() {
     moveTimer.current = setTimeout(() => api('/me/map-position', { method: 'PUT', body: pos }).catch(() => {}), 1200);
   }, [privacy.rememberMapPosition]);
 
-  const toggleSave = async (s) => {
-    const isSaved = saved.has(s.id);
-    setSaved((set) => { const n = new Set(set); if (isSaved) n.delete(s.id); else n.add(s.id); return n; });
-    try {
-      await api(`/me/saved/${s.id}`, { method: isSaved ? 'DELETE' : 'PUT' });
-      toast(isSaved ? `Removed ${s.name} from saved` : `Saved ${s.name}`);
-    } catch (err) {
-      setSaved((set) => { const n = new Set(set); if (isSaved) n.add(s.id); else n.delete(s.id); return n; });
-      toast(err.message);
+  // Where the card goes: next to the pin (popup) when the list panel is showing and the map is wide, in the card
+  // corner of the map otherwise, in the bottom sheet on phones.
+  const mapEl = useRef(null);
+  const [mapW, setMapW] = useState(1000);
+  useEffect(() => {
+    const el = mapEl.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(() => setMapW(el.clientWidth));
+    ro.observe(el);
+    setMapW(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  const cardMode = mobile ? 'sheet' : panel.mode !== 'closed' && mapW >= 720 ? 'popup' : 'slot';
+  const cardVariant = cardMode === 'sheet' ? 'sheet' : cardMode;
+  const card = useMemo(() => {
+    if (selectedSpot) {
+      return {
+        lat: selectedSpot.lat, lng: selectedSpot.lng, key: `spot:${selectedSpot.id}`,
+        node: <SpotPreviewCard spot={selectedSpot} units={prefs.units} variant={cardVariant} onClose={closeCard} onDirections={onDirections} />,
+      };
     }
-  };
+    if (place) {
+      return {
+        lat: place.lat, lng: place.lng, key: place.key,
+        node: <PlaceCard place={place} variant={cardVariant} onClose={closeCard} onUseAsNear={(pl) => nearApi.choosePlace({ name: pl.name || 'Dropped pin', lat: pl.lat, lng: pl.lng }, 'pin')} onSelectSpot={(id) => select(id, [...place.inside, ...place.near].find((s) => s.id === id))} onSeeAll={seeAllNear} />,
+      };
+    }
+    return null;
+  }, [selectedSpot, place, prefs.units, cardVariant, closeCard, onDirections, select, seeAllNear]);
+  const dismissCard = useCallback((key) => { if (card?.key === key) closeCard(); }, [card, closeCard]);
 
-  const preview = (s) => (
-    <div className="spot-preview">
-      <span className="label-12 secondary">{[categoryLabel(s.category, s.categoryOther), formatDistance(milesBetween(origin, s), prefs.units), spotOpenState(s).label].filter(Boolean).join(' · ')}</span>
-      <p className="display-20">{s.name}</p>
-      {s.features.length > 0 && <span className="body-14 secondary">{featureSentence(s.features)}</span>}
-      {(s.description || s.note) && <span className="body-14 secondary">{s.description || s.note}</span>}
-      <div className="row wrap">
-        <Link to={`/spots/${s.id}`} className="btn btn--primary btn--sm">View spot</Link>
-        <button type="button" className="btn btn--secondary btn--sm" aria-pressed={saved.has(s.id)} onClick={() => toggleSave(s)}>
-          {saved.has(s.id) ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-          {saved.has(s.id) ? 'Saved' : 'Save'}
-        </button>
-      </div>
+  const mapCenter = q.view?.center || start.center;
+  const addHref = `/post/spot?lat=${mapCenter.lat.toFixed(6)}&lng=${mapCenter.lng.toFixed(6)}`;
+  const listNote = override ? (
+    <div className="map-note">
+      <p className="label-13 truncate">Spots near {override.label}, closest first</p>
+      <button type="button" className="map-linkbtn" onClick={clearOverride}>Show this area</button>
     </div>
-  );
-
-  const distanceNote = userPos && privacy.sortByDistance ? 'Distances from where you are' : 'Distances from Doe Library'; // Near chip replaces this
+  ) : q.truncated ? (
+    <p className="map-note label-13 secondary">Showing the first {results.length} spots. Zoom in to see the rest.</p>
+  ) : null;
 
   const panelProps = {
-    panel, f, status, retry, spotCount: spots.length, units: prefs.units, selectedId, onSelect: select, onHover: setHoverId,
+    panel, f, status, retry: q.retry, units: prefs.units, selectedId, onSelect: select, onHover: setHoverId,
     onFilters: openFilters, filtersOpen: !!filtersAnchor,
-    nearSlot: <p className="body-14 secondary map-near">{distanceNote}</p>, // Near chip slot (nearby-search work)
+    suggest,
+    nearSlot: (
+      <div className="near">
+        <NearChip
+          near={near} locating={nearApi.locating} pin={pin} onMe={nearApi.chooseMe} onDefault={nearApi.chooseDefault}
+          onPlace={(r) => { f0.setSort('distance'); nearApi.choosePlace(r); }} onPin={(p) => nearApi.choosePlace({ name: 'Dropped pin', lat: p.lat, lng: p.lng }, 'pin')}
+        />
+        <WalkFilter walk={nearApi.walk} onWalk={nearApi.setWalk} />
+      </div>
+    ),
     accessibleNote: accessibility.accessibleOnly ? '“Show only accessible spots” is on, but no spots have accessibility info yet, so all are shown.' : null,
+    listNote, refreshing: q.refreshing, addHref,
   };
   const pillShown = mobile || panel.mode === 'closed';
 
   return (
     <AppShell flush>
-      <div className="explore" data-layout={mobile ? 'mobile' : 'desktop'}>
-        {mobile ? (
-          // Phones: the list sits under the map. `.map-sheet` is the slot for the bottom sheet (peek / half / full).
-          <div className="map-sheet" data-sheet="half"><MapPanel {...panelProps} mobile /></div>
-        ) : (
+      <div className="explore" data-layout={mobile ? 'mobile' : 'desktop'} data-pill={pillShown || undefined} data-snap={mobile ? snap : undefined}>
+        {!mobile && (
           <ResizablePanel
             panel={panel}
             strip={<PanelStrip onOpen={panel.open} onSearch={searchFromStrip} onFilters={openFilters} activeCount={f.activeCount} filtersOpen={!!filtersAnchor} count={results.length} />}
@@ -191,36 +358,51 @@ export default function Home() {
           </ResizablePanel>
         )}
 
-        <section className="explore__map" aria-label="Map of study spots">
+        <section className="explore__map" aria-label="Map of study spots" ref={mapEl} data-card={cardMode === 'slot' && card ? 'slot' : undefined}>
           <SpotMap
-            spots={status === 'ready' ? results : []}
+            spots={mapSpots}
             selectedId={selectedId}
             onSelect={select}
+            onViewport={q.onViewport}
+            onPlace={openPlace}
+            placePin={pin}
+            card={card}
+            cardMode={cardMode}
+            onDismissCard={dismissCard}
+            insets={mobile ? { bottom: sheetH } : null}
+            focus={focus}
             userPos={userPos}
             livePos={liveOn ? live.fix : null}
             flyTarget={liveOn ? flyTarget : null}
             onLocate={onLocateButton}
             locating={locating}
-            renderPreview={preview}
             center={start.center}
             zoom={start.zoom}
             mapStyle={appearance.mapStyle}
             onMoveEnd={onMoveEnd}
             sessionPins={sessionPins}
             highlightId={hoverId}
-          />
+          >
+            <WalkRadius origin={origin} radiusM={nearApi.radiusM} showPoint={near.kind === 'place' || near.kind === 'pin'} fitKey={`${near.kind}|${near.lat}|${near.lng}`} bottomInset={mobile ? sheetH : 0} />
+            <DirectionsLayer state={dir.state} bottomInset={mobile ? sheetH : 0} />
+          </SpotMap>
           {pillShown && (
             <div className="map-overlay map-overlay--top-left">
               <FloatingSearchPill
-                query={f.query} onQuery={f.setQuery} activeCount={f.activeCount} onFilters={openFilters} filtersOpen={!!filtersAnchor}
+                query={f.query} onQuery={f.setQuery} suggest={suggest} activeCount={f.activeCount} onFilters={openFilters} filtersOpen={!!filtersAnchor}
                 onShowList={mobile ? null : panel.open} count={results.length}
               />
             </div>
           )}
           {/* Slots for the map-browsing work. Each is empty until it is given content; none overlaps another corner:
               top center (Search this area), card (selected spot or place, bottom left, above the attribution). */}
-          <div className="map-overlay map-overlay--top-center" data-slot="top-center" />
-          <div className="map-overlay map-overlay--card" data-slot="preview" />
+          <div className="map-overlay map-overlay--top-center" data-slot="top-center">
+            {q.stale && !override && !dir.state && (
+              <button type="button" className="btn btn--secondary map-area-btn" onClick={q.searchArea}>Search this area</button>
+            )}
+          </div>
+          <div className="map-overlay map-overlay--card" data-slot="preview">{cardMode === 'slot' && !dir.state && card?.node}</div>
+          {!mobile && <DirectionsPanel state={dir.state} units={prefs.units} onClear={dir.clear} onChooseStart={chooseStart} />}
           <div className="live-share">
             <button type="button" className={`live-share__button ${liveOn ? 'is-on' : ''}`} aria-pressed={liveOn} onClick={toggleLive}>
               {live.status === 'starting' ? <LoaderCircle className="spin" aria-hidden="true" /> : liveOn ? <span className="live-share__dot" aria-hidden="true" /> : <Navigation aria-hidden="true" />}
@@ -230,12 +412,17 @@ export default function Home() {
             {liveOn && live.fix && <p className="live-share__note" role="status">Only you can see your dot{live.fix.accuracy > 50 ? ` · accurate to about ${live.fix.accuracy} m` : ''}</p>}
           </div>
         </section>
+        {mobile && (
+          <MapBottomSheet snap={snap} onSnap={setSnap} title={dir.state ? `Walk to ${dir.state.spot.name}` : card ? (selectedSpot?.name || place?.name || 'Dropped pin') : f.summary} onHeight={setSheetH}>
+            {dir.state ? <DirectionsPanel variant="sheet" state={dir.state} units={prefs.units} onClear={dir.clear} /> : card ? card.node : <MapPanel {...panelProps} mobile />}
+          </MapBottomSheet>
+        )}
       </div>
       {filtersAnchor && (
         <FiltersPopover
           anchor={filtersAnchor} sheet={mobile} onClose={closeFilters}
           filters={f.filters} onToggle={f.toggle} category={f.category} onCategory={f.setCategory}
-          source={f.source} onSource={f.setSource} counts={f.counts} resultCount={results.length}
+          source={f.source} onSource={f.setSource} counts={q.counts} resultCount={results.length}
           activeCount={f.activeCount} onClear={f.clearFilters}
         />
       )}

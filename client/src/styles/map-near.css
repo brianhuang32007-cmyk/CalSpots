@@ -1,0 +1,161 @@
+/* Map page: the Near chip, the walking-time filter, place suggestions, the walk circle, the route and its card
+   (docs/map-plan.md 5.2 to 5.4). Tokens only; both themes. */
+
+/* ---------------------------------------------------------------- Near chip + walk filter (panel top) */
+.near { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-top: calc(var(--space-1) * -1); min-width: 0; }
+.near-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--control-height);
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: calc(14px * var(--text-scale, 1));
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease-out);
+}
+.near-chip:hover,
+.near-chip[aria-expanded="true"] { background: var(--color-bg-subtle); }
+.near-chip svg { width: 16px; height: 16px; flex: none; }
+.near-chip__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.near-chip__label { font-weight: var(--weight-medium); }
+.near-chip__caret { color: var(--color-text-secondary); }
+
+.near-walk { display: grid; gap: 4px; min-width: 0; }
+.near-walk__seg { max-width: 100%; }
+.near-walk .segmented label { padding: 0 11px; }
+.near-walk .segmented > span { display: flex; }
+@media (max-width: 380px) { .near-walk .segmented { gap: 0; } .near-walk .segmented label { padding: 0 8px; } }
+@media (max-width: 768px), (pointer: coarse) {
+  .near-walk .segmented label { min-height: var(--control-height); }
+}
+
+/* The picker (portal): same popover shell as Sort and Filters */
+.near-pop__body { display: grid; gap: var(--space-2); padding: var(--space-3); min-height: 0; overflow-y: auto; }
+.near-pop__title { margin: 0; padding: 0 var(--space-1); }
+.near-search { position: relative; }
+.near-search > svg { position: absolute; left: 14px; top: 50%; width: 16px; height: 16px; translate: 0 -50%; color: var(--color-text-secondary); pointer-events: none; }
+.near-search .input { padding-left: 40px; padding-right: 44px; }
+.near-search__clear { position: absolute; right: 2px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--color-text-secondary); cursor: pointer; }
+.near-search__clear svg { width: 16px; height: 16px; }
+.near-quick { display: grid; gap: 2px; }
+.near-quick__main { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.map-menu-item .near-quick__icon { width: 16px; height: 16px; color: var(--color-text-secondary); }
+.near-results { display: grid; max-height: min(320px, 50dvh); overflow-y: auto; overscroll-behavior: contain; }
+
+/* ---------------------------------------------------------------- Result rows (Near picker and search suggestions) */
+.place-opt {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.place-opt:hover,
+.place-opt.is-active { background: var(--color-bg-subtle); }
+.place-opt:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.place-opt__name { font-size: calc(14px * var(--text-scale, 1)); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place-opt__line { font-size: calc(12px * var(--text-scale, 1)); color: var(--color-text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.place-group { margin: 0; padding: var(--space-2) var(--space-3) 0; font-weight: var(--weight-medium); }
+.place-group:first-child { padding-top: var(--space-1); }
+.place-note { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: var(--space-3); font-size: calc(14px * var(--text-scale, 1)); color: var(--color-text-secondary); }
+.place-note svg { width: 14px; height: 14px; }
+.place-credit { margin: var(--space-1) 0 0; padding: var(--space-2) var(--space-3) var(--space-1); border-top: 1px solid var(--color-border); }
+
+/* Suggestions under the search box (panel search, floating pill) */
+.place-suggest {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: grid;
+  max-height: min(340px, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+}
+.place-suggest[hidden] { display: none; }
+/* The list panel's search box is narrow too: the list runs the panel's full width (20 px in, 16 px margin). */
+.map-find .search > .place-suggest { right: auto; width: calc(100cqw - 36px); }
+/* The pill's search is narrow: let the list be wider than it, left-aligned with the pill, inside the map. */
+.map-pill__search > .place-suggest { top: calc(100% + 8px); left: -5px; right: auto; width: min(360px, calc(100cqw - 2 * var(--space-4))); }
+@media (max-width: 768px) {
+  .map-pill__search > .place-suggest { width: calc(100cqw - 2 * var(--space-3)); max-height: max(160px, calc(100dvh - var(--sheet-h, 360px) - 170px)); }
+}
+/* While suggestions are open the pill's corner sits above the live-location button. */
+.explore__map .map-overlay--top-left { z-index: calc(var(--z-map-ui) + 2); }
+
+/* ---------------------------------------------------------------- On the map */
+.walk-radius { stroke: var(--color-pin); stroke-width: 2px; fill: var(--color-pin); fill-opacity: 0.06; pointer-events: none; }
+.spot-map--dark .walk-radius { stroke: var(--color-accent); fill: var(--color-accent); }
+.near-pin { display: block; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 4px solid var(--color-pin); background: var(--color-surface); box-shadow: 0 0 0 2px var(--color-surface), var(--shadow-soft); }
+
+.route-casing { stroke: #ffffff; stroke-opacity: 0.95; stroke-linecap: round; stroke-linejoin: round; fill: none; pointer-events: none; }
+.route-line { stroke: var(--color-pin); stroke-linecap: round; stroke-linejoin: round; fill: none; pointer-events: none; }
+.spot-map--dark .route-casing { stroke: #0b1220; }
+.spot-map--dark .route-line { stroke: var(--color-accent); }
+.route-start { stroke: var(--color-pin); fill: #ffffff; fill-opacity: 1; stroke-opacity: 1; pointer-events: none; }
+.route-end { stroke: var(--color-pin); fill: #fdb515; fill-opacity: 1; stroke-opacity: 1; pointer-events: none; }
+/* Dark tiles from the provider are already dark: skip the invert filter used for OpenStreetMap's light tiles. */
+.spot-map.spot-map--tiles-dark .leaflet-tile-pane { filter: none; }
+
+/* ---------------------------------------------------------------- Route summary card */
+.route-card-wrap { bottom: 40px; }
+.route-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  min-width: 0;
+}
+.route-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.route-card__title { min-width: 0; }
+.route-card__title p { margin: 0; }
+.route-card__name { font-family: var(--font-display); font-size: calc(18px * var(--text-scale, 1)); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.route-card__close { flex: none; display: grid; place-items: center; width: var(--control-height); height: var(--control-height); margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) calc(var(--space-2) * -1) 0; border: 0; border-radius: 50%; background: none; color: var(--color-text-secondary); cursor: pointer; transition: background-color var(--duration) var(--ease-out); }
+.route-card__close:hover { background: var(--color-bg-subtle); color: var(--color-text); }
+.route-card__close svg { width: 18px; height: 18px; }
+.route-card p { margin: 0; }
+.route-card__min { font-family: var(--font-display); font-size: calc(24px * var(--text-scale, 1)); line-height: 1.2; letter-spacing: -0.01em; }
+.route-card__sum { font-size: calc(14px * var(--text-scale, 1)); }
+.route-card__busy { display: flex; align-items: center; gap: var(--space-2); font-size: calc(14px * var(--text-scale, 1)); color: var(--color-text-secondary); min-height: 44px; }
+.route-card__busy svg { width: 16px; height: 16px; }
+.route-card__change { min-height: 0; padding: 0; vertical-align: baseline; }
+.route-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.route-card__details { justify-self: start; text-decoration: none; padding-inline: 0; }
+.route-card-wrap--sheet { padding: var(--space-1) var(--space-4) var(--space-4); }
+.route-card-wrap--sheet .route-card { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+.route-card-wrap--sheet { position: relative; bottom: auto; }
+.route-card-wrap--sheet .route-card__title { display: none; } /* the sheet's own title says "Walk to ..." */
+.route-card-wrap--sheet .route-card__head { position: absolute; top: 0; right: var(--space-2); }
+.route-card-wrap--sheet .route-card__close { margin: 0; }
+.route-card-wrap--sheet .route-card__sum { padding-right: var(--control-height); }
+
+/* A narrow map (list panel open on a small screen): the route card spans nearly the full width, so the
+   live-location button moves up under the zoom and locate buttons instead of sitting behind it. */
+@container map (max-width: 720px) {
+  .explore__map:has(.route-card-wrap:not(.route-card-wrap--sheet)) .live-share { bottom: auto; top: 200px; }
+}

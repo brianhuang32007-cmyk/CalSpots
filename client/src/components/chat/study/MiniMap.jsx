@@ -6,10 +6,10 @@ import '../../../styles/live-location.css';
 import { useResolvedTheme } from '../../../lib/theme.js';
 import { prefersReducedMotion } from '../../../lib/prefs.js';
 import { CAMPUS_CENTER } from '../../SpotMap.jsx';
+import { tileLayerProps } from '../../map/tiles.js';
 
 // Same tiles and attribution as SpotMap / LocationPicker.
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const TILES = tileLayerProps();
 
 // Lucide map-pin, as a string for Leaflet's HTML marker.
 const PIN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>';
@@ -75,7 +75,7 @@ export function StillMap({ lat, lng, accuracy = 0, kind = 'place', zoom = 16, la
           keyboard={false}
           className={`spot-map spot-map--${theme}`}
         >
-          <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
+          <TileLayer {...TILES} />
           <PlainPrefix />
           <Recenter lat={lat} lng={lng} smooth={kind === 'live'} />
           {kind === 'live' && accuracy > 15 && accuracy < 400 && (
@@ -112,7 +112,7 @@ export function PinPicker({ pos, onPlace, start }) {
       scrollWheelZoom={false}
       className={`spot-map spot-map--${theme} study-pin-picker`}
     >
-      <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
+      <TileLayer {...TILES} />
       <PlainPrefix />
       <TapToPlace onPlace={onPlace} />
       {pos && (
