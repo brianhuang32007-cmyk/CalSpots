@@ -447,7 +447,9 @@ describe('demo data', () => {
     expect(crewViews.every((v) => crewMembers.has(String(v.user)))).toBe(true);
 
     // Clearing: no demo Tables or relations left, real counts restored.
-    const demoSpotComment = await Comment.findOne({ isDemo: true, post: { $in: await Thread.distinct('_id', { type: 'new_spot' }) } }).lean();
+    // An official spot's post: those stay after clearing (demo community spots and their posts are deleted outright).
+    const officialSpotIds = await Spot.distinct('_id', { source: 'official' });
+    const demoSpotComment = await Comment.findOne({ isDemo: true, post: { $in: await Thread.distinct('_id', { type: 'new_spot', spot: { $in: officialSpotIds } }) } }).lean();
     const spotPost = await Thread.findById(demoSpotComment.post).lean();
     expect(spotPost.commentCount).toBeGreaterThan(0);
     expect(spotPost.score).toBeGreaterThan(0);
