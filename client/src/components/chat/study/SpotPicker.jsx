@@ -8,6 +8,7 @@ import { EmptyState, ErrorState } from '../../States.jsx';
 import SpotPhoto, { creditText } from '../../discover/SpotPhoto.jsx';
 import { CHIPS, learnRatings, matchesChip, matchesQuery, normalizeSpot, withRating } from './spotData.js';
 import { distanceTo, getPosition, useLastFix } from './geo.js';
+import { SpotName } from '../../spots/SpotBadge.jsx';
 
 const TABS = [
   { value: 'suggested', label: 'Suggested' },
@@ -121,7 +122,7 @@ function SpotChoice({ spot, distance, selected, onPick }) {
         <SpotPhoto photo={spot.photo} category={spot.category} ratio={1} credit={false} sizes="56px" />
       </span>
       <span className="study-row__text">
-        <span className="study-row__name">{spot.name}</span>
+        <span className="study-row__name"><SpotName name={spot.name} isOfficial={spot.isOfficial} showTip={false} /></span>
         <SpotLine spot={spot} distance={distance} />
         <OpenLine open={spot.open} />
       </span>

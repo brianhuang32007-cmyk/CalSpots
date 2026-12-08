@@ -14,6 +14,7 @@ import { DirectionsLink } from './SpotMessageCard.jsx';
 import { normalizeSpot } from './spotData.js';
 import { patchFrom, showNewMessage, studyApi } from './studyApi.js';
 import { firstName } from './LocationCards.jsx';
+import { SpotName } from '../../spots/SpotBadge.jsx';
 
 export const NOTE_MAX = 280;
 const MAX_HOURS = 12;
@@ -42,7 +43,7 @@ export function ChosenSpot({ spot, onChange, onRemove, changeLabel = 'Change' })
     <div className="study-chosen">
       <span className="study-row__thumb"><SpotPhoto photo={spot.photo} category={spot.category} ratio={1} credit={false} sizes="56px" /></span>
       <span className="study-row__text">
-        <span className="study-row__name">{spot.name}</span>
+        <span className="study-row__name"><SpotName name={spot.name} isOfficial={spot.isOfficial} showTip={false} /></span>
         <OpenLine open={spot.open} />
       </span>
       {onChange && <button type="button" className="btn btn--ghost btn--sm" onClick={onChange}>{changeLabel}<span className="visually-hidden"> spot</span></button>}
@@ -269,7 +270,7 @@ export function SessionCard({ message, group, me, mine, onUpdate }) {
           <Link to={`/spots/${spot.id}`} className="study-session__spot">
             <span className="study-row__thumb"><SpotPhoto photo={spot.photo} category={spot.category} ratio={1} credit={false} sizes="56px" /></span>
             <span className="study-row__text">
-              <span className="study-row__name">{spot.name}</span>
+              <span className="study-row__name"><SpotName name={spot.name} isOfficial={spot.isOfficial} showTip={false} /></span>
               {!closed && <OpenLine open={spot.open} />}
             </span>
           </Link>

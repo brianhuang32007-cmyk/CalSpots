@@ -29,6 +29,7 @@ export function normalizeSpot(s) {
     building: s.building || '',
     description: s.description || s.note || '',
     note: s.description || s.note || '',
+    isOfficial: !!s.isOfficial,
     isSaved: s.isSaved ?? s.saved, // undefined when the source doesn't say; the save store asks the server
   };
 }

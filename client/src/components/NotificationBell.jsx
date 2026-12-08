@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AtSign, Bell, MessageCircle, Settings, Star, UserCheck, UserPlus } from 'lucide-react';
+import SpotBadge from './spots/SpotBadge.jsx';
 import { loadNotifications, markAllRead, markRead, shortAgo, useNotifications } from '../lib/notifications.js';
 
 const ICONS = {
@@ -115,7 +116,7 @@ export default function NotificationBell({ variant = 'row', onOpen }) {
                       <button type="button" className={`notif__item ${n.readAt ? '' : 'is-unread'}`} onClick={() => openItem(n)}>
                         <span className={`notif__type notif__type--${n.type}`} aria-hidden="true"><Icon /></span>
                         <span className="notif__text">
-                          <span className="notif__title">{n.title}</span>
+                          <span className="notif__title">{n.title}{n.spot?.isOfficial && <SpotBadge isOfficial showTip={false} className="spot-badge--after" />}</span>
                           {n.body && <span className="notif__desc clamp-2">{n.body}</span>}
                           <span className="notif__time"><time dateTime={n.createdAt}>{shortAgo(n.createdAt)}</time>{!n.readAt && <span className="visually-hidden">, unread</span>}</span>
                         </span>

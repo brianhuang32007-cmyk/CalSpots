@@ -6,6 +6,7 @@ import { useSaved } from '../../lib/saves.js';
 import SpotPhoto from './SpotPhoto.jsx';
 import { FEATURE_LABELS, categoryLabel, hoursTags, spotOpenState } from '../../lib/spots.js';
 import { formatDistance } from '../../lib/format.js';
+import SpotBadge from '../spots/SpotBadge.jsx';
 
 const LONG_PRESS_MS = 500;
 // Features worth a tag on a small card, most telling first.
@@ -120,6 +121,7 @@ export default function SpotCard({ card, units, hidden, onHide, onUndoHide, onOp
           <Link ref={linkRef} to={`/spots/${spot.id}`} className="dcard__link" onClick={() => onOpen(spot)} draggable="false">
             {spot.name}
           </Link>
+          <SpotBadge isOfficial={spot.isOfficial} className="spot-badge--after" />
         </h3>
         <p className="dcard__meta">
           <RatingLine spot={spot} />

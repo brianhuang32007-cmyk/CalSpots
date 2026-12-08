@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { CATEGORY_LABELS, useSpots } from '../../lib/spots.js';
 import { CategoryIcon } from '../../lib/categoryIcons.jsx';
 import { ErrorState } from '../States.jsx';
+import { SpotName } from '../spots/SpotBadge.jsx';
 
 const fold = (s) => (s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -48,7 +49,7 @@ export default function HomeSpotPicker({ value, onChange, labelledBy }) {
               <button type="button" className="gr-spot-option" onClick={() => onChange({ id: s.id, name: s.name })}>
                 <span className="gr-spot-picked__icon" aria-hidden="true"><CategoryIcon category={s.category} /></span>
                 <span className="gr-spot-picked__text">
-                  <span className="gr-spot-picked__name">{s.name}</span>
+                  <span className="gr-spot-picked__name"><SpotName name={s.name} isOfficial={s.isOfficial} showTip={false} /></span>
                   <span className="gr-spot-picked__meta">{CATEGORY_LABELS[s.category]}</span>
                 </span>
               </button>

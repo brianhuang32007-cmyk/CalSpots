@@ -6,6 +6,7 @@ import { CATEGORY_LABELS, FEATURE_LABELS, categoryLabel } from '../lib/spots.js'
 import { migrateCategory, migrateFeatures } from '@shared/taxonomy.js';
 import { formatDate } from '../lib/format.js';
 import '../styles/profile.css';
+import SpotBadge from './spots/SpotBadge.jsx';
 
 export const TIME_LABELS = { morning: 'Mornings', afternoon: 'Afternoons', evening: 'Evenings', late_night: 'Late nights' };
 export const MODE_LABELS = { solo: 'Studies solo', group: 'Studies with a group', both: 'Studies solo or with a group' };
@@ -138,7 +139,7 @@ function FavoriteSpot({ spot }) {
       <h2 className="pcard__label">Favorite spot</h2>
       <Link to={`/spots/${spot.id}`} className="pfav">
         <SpotPhoto photo={photo} category={spot.category || 'library'} ratio={0.62} credit={false} className="pfav__photo" />
-        <span className="pfav__name clamp-2">{spot.name}</span>
+        <span className="pfav__name clamp-2">{spot.name}<SpotBadge isOfficial={spot.isOfficial} showTip={false} className="spot-badge--after" /></span>
         {category && <span className="label-12 secondary">{category}</span>}
       </Link>
       {photo?.url && <PhotoCredit photo={photo} className="pfav__credit label-12 secondary truncate" />}

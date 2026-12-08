@@ -5,6 +5,7 @@ import './styles/calspots.css';
 import './styles/app.css';
 import './styles/settings.css';
 import './styles/saves.css';
+import './styles/spot-badge.css';
 import { router } from './App.jsx';
 import { AuthProvider } from './auth/AuthContext.jsx';
 import { ToastProvider } from './components/Toast.jsx';

@@ -5,6 +5,7 @@ import { useSlidingIndicator } from '../lib/useSlidingIndicator.js';
 import { CATEGORY_LABELS, featureSentence } from '../lib/spots.js';
 import { formatDate } from '../lib/format.js';
 import { EmptyState, ErrorState, SkeletonRows } from './States.jsx';
+import { SpotName } from './spots/SpotBadge.jsx';
 
 const EMPTY = {
   self: {
@@ -79,7 +80,7 @@ export default function ProfileTabs({ username, isSelf, tabs = { spots: true, re
               <li key={it.id}>
                 <Link to={`/spots/${shown === 'reviews' ? it.spot.id : it.id}`} className="spot-row">
                   <span className="spot-row__text">
-                    <span className="spot-row__name truncate">{shown === 'reviews' ? it.spot.name : it.name}</span>
+                    <SpotName className="spot-row__name" name={shown === 'reviews' ? it.spot.name : it.name} isOfficial={shown === 'reviews' ? it.spot.isOfficial : it.isOfficial} showTip={false} />
                     <span className="spot-row__meta truncate">
                       {shown === 'reviews'
                         ? [`${it.rating} of 5`, it.anonymous ? 'Posted anonymously' : null, formatDate(it.createdAt, appearance)].filter(Boolean).join(' · ')

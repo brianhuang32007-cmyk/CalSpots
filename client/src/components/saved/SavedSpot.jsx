@@ -6,6 +6,7 @@ import SpotPhoto from '../discover/SpotPhoto.jsx';
 import NoteEdit from './NoteEdit.jsx';
 import { categoryLabel, hoursTags, spotOpenState } from '../../lib/spots.js';
 import { formatDate, formatDistance } from '../../lib/format.js';
+import { SpotName } from '../spots/SpotBadge.jsx';
 
 function Rating({ spot }) {
   if (!spot.ratingCount) return <span className="sav-quiet">{spot.isNew ? 'Just added' : 'No ratings yet'}</span>;
@@ -76,7 +77,7 @@ export default function SavedSpot({ item, note, collectionIds, view, units, coll
         <SpotPhoto photo={spot.photo} category={spot.category} ratio={view === 'list' ? 0.75 : 0.62} sizes={view === 'list' ? '120px' : '(min-width: 1024px) 340px, 50vw'} credit={view !== 'list'} />
       </div>
       <div className="sav-spot__body">
-        <h3 className="sav-spot__name"><Link to={`/spots/${spot.id}`}>{spot.name}</Link></h3>
+        <h3 className="sav-spot__name"><SpotName isOfficial={spot.isOfficial} wrap><Link to={`/spots/${spot.id}`}>{spot.name}</Link></SpotName></h3>
         {details}
         <Actions item={item} note={note} editing={editing} setEditing={setEditing} />
       </div>

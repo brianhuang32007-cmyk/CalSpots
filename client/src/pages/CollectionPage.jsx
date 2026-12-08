@@ -13,6 +13,7 @@ import { collectionsApi, loadCollection, spotCountLabel } from '../components/co
 import { categoryLabel } from '../lib/spots.js';
 import '../styles/discover.css'; // SpotPhoto styles
 import '../styles/collections.css';
+import { SpotName } from '../components/spots/SpotBadge.jsx';
 
 const ratingText = (s) => (s.avgRating != null && s.ratingCount ? `${Number(s.avgRating).toFixed(1)} (${s.ratingCount})` : null);
 
@@ -260,7 +261,7 @@ export default function CollectionPage() {
                         <Link to={`/spots/${it.spot.id}`} className="crow__main">
                           <SpotPhoto photo={it.spot.photo} category={it.spot.category} ratio={1} credit={false} className="crow__photo" sizes="64px" />
                           <span className="crow__text">
-                            <span className="crow__name truncate">{it.spot.name}</span>
+                            <SpotName className="crow__name" name={it.spot.name} isOfficial={it.spot.isOfficial} showTip={false} />
                             <span className="label-13 secondary truncate">
                               {[categoryLabel(it.spot.category, it.spot.categoryOther), it.spot.building, ratingText(it.spot)].filter(Boolean).join(' · ')}
                             </span>

@@ -9,6 +9,7 @@ import { directionsUrl, distanceTo, useLastFix } from './geo.js';
 import { OpenLine, SpotLine } from './SpotPicker.jsx';
 import StudyModal from './StudyModal.jsx';
 import SpotPicker from './SpotPicker.jsx';
+import { SpotName } from '../../spots/SpotBadge.jsx';
 
 export function DirectionsLink({ spot }) {
   if (spot.lat == null || spot.lng == null) return null;
@@ -38,7 +39,7 @@ export function SpotMessageCard({ message, me }) {
       {spot.photo?.credit && <PhotoCredit photo={spot.photo} className="study-card__credit" />}
       <div className="study-card__body">
         <h3 className="study-card__title">
-          <Link to={`/spots/${spot.id}`}>{spot.name}</Link>
+          <SpotName isOfficial={spot.isOfficial} wrap><Link to={`/spots/${spot.id}`}>{spot.name}</Link></SpotName>
         </h3>
         <SpotLine spot={spot} distance={distanceTo(fix, spot, units)} />
         {features && <p className="study-card__features">{features}</p>}

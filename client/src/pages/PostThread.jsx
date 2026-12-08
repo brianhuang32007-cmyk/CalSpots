@@ -209,7 +209,7 @@ export default function PostThread() {
     api(`/spots/${prefillSpot}`, { signal: ctrl.signal }).then((d) => {
       const s = d.spot || d;
       if (!s?.id) return;
-      const linked = { id: s.id, name: s.name, category: s.category, photo: s.photo || null };
+      const linked = { id: s.id, name: s.name, category: s.category, photo: s.photo || null, isOfficial: !!s.isOfficial };
       setForm((f) => {
         if (f.spots.some((x) => x.id === linked.id) || f.spots.length >= LIMITS.spots) return f;
         const next = { ...f, spots: [...f.spots, linked] };

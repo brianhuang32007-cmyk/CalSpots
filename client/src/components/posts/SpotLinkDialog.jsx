@@ -19,7 +19,7 @@ export default function SpotLinkDialog({ onPick, onClose, taken = [] }) {
           postLink={false}
           selectedId={taken[taken.length - 1] || null}
           onPick={(s) => {
-            if (!taken.includes(s.id)) onPick({ id: s.id, name: s.name, category: s.category, photo: s.photo || null });
+            if (!taken.includes(s.id)) onPick({ id: s.id, name: s.name, category: s.category, photo: s.photo || null, isOfficial: !!s.isOfficial });
             onClose();
           }}
         />

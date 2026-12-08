@@ -13,6 +13,8 @@ import CommentResult from '../search/CommentResult.jsx';
 import PagedFooter from '../search/PagedFooter.jsx';
 import usePaged from '../search/usePaged.js';
 import ProfileCollections from '../../collections/ProfileCollections.jsx';
+import { SpotName } from '../../spots/SpotBadge.jsx';
+import SpotBadge from '../../spots/SpotBadge.jsx';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -118,7 +120,7 @@ function Item({ item: it, tab, onTable }) {
       <article className="pa-review">
         {(anon || r.anonymous) && <p className="pa__anon label-12 secondary"><EyeOff aria-hidden="true" />Posted anonymously</p>}
         <p className="pa-review__head">
-          <Link to={`/spots/${r.spot.id}`} className="pa-review__spot medium">{r.spot.name}</Link>
+          <SpotName isOfficial={r.spot.isOfficial} wrap><Link to={`/spots/${r.spot.id}`} className="pa-review__spot medium">{r.spot.name}</Link></SpotName>
           <span className="pa-review__stars label-13" aria-label={`${r.rating} of 5 stars`}>
             {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={n <= r.rating ? 'is-on' : ''} aria-hidden="true" />)}
           </span>
@@ -138,7 +140,7 @@ function Item({ item: it, tab, onTable }) {
       <div className="pa-spot-wrap">
         <Link to={`/spots/${s.id}`} className="pa-spot">
           <SpotPhoto photo={s.photo} category={s.category || 'library'} ratio={0.68} credit={false} className="pa-spot__photo" sizes="(max-width: 600px) 50vw, 240px" />
-          <span className="pa-spot__name clamp-2">{s.name}</span>
+          <span className="pa-spot__name clamp-2">{s.name}<SpotBadge isOfficial={s.isOfficial} showTip={false} className="spot-badge--after" /></span>
           <span className="label-12 secondary">{[CATEGORY_LABELS[s.category], it.saved ? 'Saved' : ago(it.at)].filter(Boolean).join(' · ')}</span>
         </Link>
         <SaveButton type="spot" id={s.id} name={s.name} initialSaved={s.isSaved} size="sm" variant="icon" className="pa-spot__save" placement="profile-spots" />

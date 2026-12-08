@@ -5,6 +5,8 @@ import SpotPhoto from '../discover/SpotPhoto.jsx';
 import { CategoryIcon } from '../../lib/categoryIcons.jsx';
 import { CATEGORY_LABELS } from '../../lib/spots.js';
 import { TOPIC_LABEL, ago, fullDate } from './postsApi.js';
+import SpotBadge from '../spots/SpotBadge.jsx';
+import { SpotName } from '../spots/SpotBadge.jsx';
 
 /** Gray avatar for "Anonymous student": no initials, no color, nothing that hints at who it is. */
 export function AnonAvatar({ size = 32 }) {
@@ -53,6 +55,7 @@ export function SpotChip({ spot }) {
     <Link to={`/spots/${spot.id}`} className="spot-chip" onClick={(e) => e.stopPropagation()}>
       <CategoryIcon category={spot.category} size={14} />
       <span className="truncate">{spot.name}</span>
+      <SpotBadge isOfficial={spot.isOfficial} showTip={false} />
     </Link>
   );
 }
@@ -63,7 +66,7 @@ export function SpotLinkCard({ spot, onRemove }) {
     <>
       <span className="spot-link__thumb"><SpotPhoto photo={spotPhoto(spot)} category={spot.category} ratio={1} credit={false} sizes="48px" /></span>
       <span className="spot-link__text">
-        <span className="spot-link__name">{spot.name}</span>
+        <span className="spot-link__name"><SpotName name={spot.name} isOfficial={spot.isOfficial} showTip={false} wrap /></span>
         <span className="label-12 secondary truncate">{CATEGORY_LABELS[spot.category] || 'Study spot'}</span>
       </span>
     </>

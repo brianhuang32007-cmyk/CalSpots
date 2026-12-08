@@ -6,6 +6,7 @@ import SpotPhoto, { creditName } from '../discover/SpotPhoto.jsx';
 import { RatingLine, placeLine } from '../discover/SpotCard.jsx';
 import { FEATURES, FEATURE_LABELS, hasHours, hoursTags, relativeDay, spotOpenState, weekRows } from '../../lib/spots.js';
 import { formatDate } from '../../lib/format.js';
+import { SpotName } from './SpotBadge.jsx';
 
 const FEATURE_ORDER = FEATURES.map((f) => f.key);
 
@@ -69,9 +70,16 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
 
       <header className="sd__head">
         <div className="sd-section-head">
-          <h1 className="display-28 break-anywhere">{spot.name}</h1>
+          <h1 className="display-28 break-anywhere">
+            <SpotName name={spot.name} isOfficial={spot.isOfficial} size="md" wrap />
+          </h1>
           {editSlot('details')}
         </div>
+        {!spot.isOfficial && spot.postedBy?.username && (
+          <p className="sd__posted label-13 secondary">
+            Posted by <Link to={`/u/${spot.postedBy.username}`}>@{spot.postedBy.username}</Link>
+          </p>
+        )}
         <p className="sd__meta">
           <RatingLine spot={spot} />
           {place && <span>{place}</span>}

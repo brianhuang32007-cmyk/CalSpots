@@ -7,6 +7,7 @@ import { formatDate, formatTime } from '../../../lib/format.js';
 import { CATEGORY_LABELS } from '../../../lib/spots.js';
 import { Segmented } from '../../settings/ui.jsx';
 import { ago, groupsApi } from '../groupsApi.js';
+import { SpotName } from '../../spots/SpotBadge.jsx';
 
 const TABS = [
   { value: 'spots', label: 'Spots' },
@@ -79,7 +80,7 @@ export default function SharedContent({ group: g }) {
           <ul className="gr-shared__list">
             {state.items.map((m, i) => (
               <li key={keyOf(m, i)}>
-                <Link to={`/spots/${m.spot.id}`} className="gr-shared__name">{m.spot.name}</Link>
+                <SpotName isOfficial={m.spot.isOfficial} wrap><Link to={`/spots/${m.spot.id}`} className="gr-shared__name">{m.spot.name}</Link></SpotName>
                 <span className="gr-shared__meta">{[CATEGORY_LABELS[m.spot.category], by(m)].filter(Boolean).join(' · ')}</span>
               </li>
             ))}

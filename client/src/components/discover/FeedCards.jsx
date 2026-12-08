@@ -3,6 +3,7 @@ import { ArrowRight, Star } from 'lucide-react';
 import Avatar from '../Avatar.jsx';
 import SpotPhoto from './SpotPhoto.jsx';
 import { relativeDay } from '../../lib/spots.js';
+import { SpotName } from '../spots/SpotBadge.jsx';
 
 /**
  * The cards mixed into the Discover grid between spots. Each is a quiet bordered panel, set apart
@@ -43,7 +44,7 @@ export function ActivityCard({ activity, onOpen }) {
         <Avatar person={user} size={32} />
         <p className="fcard__line">
           <span className="medium">{user.name}</span> {VERB[activity.kind] || 'liked'}{' '}
-          <Link to={`/spots/${spot.id}`} className="fcard__link" onClick={() => onOpen?.(spot)}>{spot.name}</Link>
+          <SpotName isOfficial={spot.isOfficial} wrap><Link to={`/spots/${spot.id}`} className="fcard__link" onClick={() => onOpen?.(spot)}>{spot.name}</Link></SpotName>
         </p>
       </div>
       {activity.rating != null && (

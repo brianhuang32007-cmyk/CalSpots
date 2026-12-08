@@ -1,0 +1,52 @@
+/* The Official tag: Berkeley Blue pill next to a spot's name. Community spots show nothing. */
+.spot-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  height: 18px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-blue);
+  color: var(--color-on-blue);
+  font-family: var(--font-body);
+  font-size: calc(11px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.spot-badge--md { height: 22px; padding: 0 10px; font-size: calc(12px * var(--text-scale, 1)); }
+button.spot-badge { position: relative; z-index: 2; cursor: help; font-family: var(--font-body); }
+/* 44px tap target around the small pill */
+button.spot-badge::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+button.spot-badge:focus-visible { outline: 2px solid var(--color-focus-border); outline-offset: 2px; }
+/* A selected row/pin can be navy-ish; a thin light edge keeps the pill legible on the Berkeley frame */
+:root[data-theme="berkeley"] :is(.sidebar, .topbar) .spot-badge { box-shadow: 0 0 0 1px var(--color-on-blue-secondary); }
+
+.spot-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; vertical-align: bottom; }
+.spot-name__text { min-width: 0; }
+.spot-name--wrap { display: inline; }
+.spot-name--wrap .spot-badge { margin-left: 8px; }
+/* Inside a flex/grid column that already truncates its own name, the row stays one line */
+.spot-row__name.spot-name, .crow__name.spot-name { display: flex; }
+
+.spot-badge__pop {
+  position: fixed;
+  z-index: calc(var(--z-popover) + 10);
+  max-width: min(240px, calc(100vw - 16px));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-toast-bg);
+  color: var(--color-toast-text);
+  font-size: calc(13px * var(--text-scale, 1));
+  line-height: 1.4;
+  font-weight: var(--weight-regular);
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+}
+.spot-badge--after { margin-left: 6px; vertical-align: 2px; }
+.sd__posted { margin: 0 0 var(--space-2); }
+.sd__posted a { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: 3px; }

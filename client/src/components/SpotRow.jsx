@@ -1,5 +1,6 @@
 import { categoryLabel, featureSentence, spotOpenState } from '../lib/spots.js';
 import { formatDistance } from '../lib/format.js';
+import { SpotName } from './spots/SpotBadge.jsx';
 
 /** A plain list row. Pass onClick to make it a button, or meta to override the second line. */
 export default function SpotRow({ spot, distance, units = 'mi', selected = false, onClick, meta }) {
@@ -8,7 +9,7 @@ export default function SpotRow({ spot, distance, units = 'mi', selected = false
   const content = (
     <>
       <span className="spot-row__text">
-        <span className="spot-row__name truncate">{spot.name}</span>
+        <SpotName className="spot-row__name" name={spot.name} isOfficial={spot.isOfficial} showTip={!onClick} />
         <span className="spot-row__meta truncate">{line2}</span>
         {spot.features?.length > 0 && <span className="spot-row__features">{featureSentence(spot.features)}</span>}
       </span>

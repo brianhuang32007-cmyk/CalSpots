@@ -12,6 +12,7 @@ import { CATEGORY_LABELS, FEATURE_LABELS } from '../../lib/spots.js';
 import { clearApiCache } from '../../lib/api.js';
 import { TableIcon } from './tables/ui.jsx';
 import { absolute, compactCount, discussApi } from './discussApi.js';
+import { SpotName } from '../spots/SpotBadge.jsx';
 
 /* Pieces shared by the feed card (PostCard) and the post page (DiscussPost). */
 
@@ -94,7 +95,7 @@ export function NewSpotCard({ spot, link = true }) {
         <SpotPhoto photo={spot.photo} category={spot.category} ratio={0.62} credit={false} sizes="(max-width: 768px) 100vw, 560px" />
       </span>
       <span className="pc-spot__text">
-        <span className="pc-spot__name">{spot.name}</span>
+        <span className="pc-spot__name"><SpotName name={spot.name} isOfficial={spot.isOfficial} showTip={false} wrap /></span>
         <span className="label-12 secondary pc-spot__meta">
           {CATEGORY_LABELS[spot.category] || 'Study spot'}
           {spot.open?.status && spot.open.status !== 'unknown' && <> · <OpenLine open={spot.open} /></>}
