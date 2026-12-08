@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
 import { Vote, LIMITS } from '../models/Post.js';
@@ -148,13 +149,13 @@ async function cardsById(viewer, ids) {
 const spotCard = (s) => {
   if (!s) return null;
   const p = s.photos?.[0];
-  return { id: idStr(s), name: s.name, category: s.category, photo: p ? { url: p.url, width: p.width, height: p.height } : null };
+  return { id: idStr(s), name: s.name, category: s.category, isOfficial: isOfficialSource(s.source), photo: p ? { url: p.url, width: p.width, height: p.height } : null };
 };
 
 async function spotsById(ids) {
   const uniq = [...new Set(ids.filter(Boolean).map(idStr))];
   if (!uniq.length) return new Map();
-  const spots = await Spot.find({ _id: { $in: uniq } }, { name: 1, category: 1, photos: { $slice: 1 } }).lean();
+  const spots = await Spot.find({ _id: { $in: uniq } }, { name: 1, category: 1, source: 1, photos: { $slice: 1 } }).lean();
   return new Map(spots.map((s) => [idStr(s), spotCard(s)]));
 }
 

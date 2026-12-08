@@ -57,6 +57,10 @@ async function loadSpot(id, viewer) {
   return spot;
 }
 
+/** Fields only the app can set (docs/map-plan.md 1.3): dropped from any client body, never an error. */
+const PRIVILEGED = ['source', 'isOfficial', 'promotedAt', 'promotedBy'];
+const withoutPrivileged = (body) => Object.fromEntries(Object.entries(body && typeof body === 'object' ? body : {}).filter(([k]) => !PRIVILEGED.includes(k)));
+
 export function spotWriteRoutes(router) {
   /** Possible duplicates of a spot about to be posted. */
   router.get('/nearby', requireAuth, async (req, res) => {
@@ -83,7 +87,7 @@ export function spotWriteRoutes(router) {
 
   /** The full "Post a spot" form. */
   router.post('/', requireAuth, async (req, res) => {
-    const parsed = newSpotSchema.safeParse(req.body ?? {});
+    const parsed = newSpotSchema.safeParse(withoutPrivileged(req.body));
     if (!parsed.success) return badFields(res, parsed.error);
     const v = parsed.data;
 
@@ -132,7 +136,7 @@ export function spotWriteRoutes(router) {
     } else {
       // CALL SITE (Discussion): createSpotWithPost from lib/discussSpots.js makes the spot and its "New spot" post in
       // one transaction. Without it, the spot is created alone; ensureSpotPost() makes its post later.
-      spot = await Spot.create({ ...spotData, source: 'student', createdBy: req.user._id });
+      spot = await Spot.create({ ...spotData, source: 'community', createdBy: req.user._id });
       if (v.review) await Review.create({ spot: spot._id, user: req.user._id, rating: v.review.rating, text: v.review.text });
     }
     res.status(201).json({ spot: spot.toPublic(), postId, skippedTables });
@@ -142,7 +146,7 @@ export function spotWriteRoutes(router) {
   router.patch('/:id', requireAuth, async (req, res) => {
     const spot = await loadSpot(req.params.id, req.user);
     if (!spot.createdBy?.equals(req.user._id)) return res.status(403).json({ error: 'Only the student who posted this spot can edit it. Suggest a fix instead.' });
-    const body = req.body ?? {};
+    const body = withoutPrivileged(req.body);
     if (LOCATION_KEYS.some((k) => k in body)) {
       return res.status(400).json({ error: 'The location can’t be changed here. Use Suggest a fix to move the pin.', fields: { location: 'The location can’t be changed' } });
     }

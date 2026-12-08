@@ -92,7 +92,7 @@ export const DEFAULT_SETTINGS = {
     defaultFilters: [], // features to turn on when the map opens
     hideClosed: false,
     sortBy: 'distance', // 'distance' | 'rating' | 'reviews' | 'newest'
-    sources: 'all', // 'all' | 'seed' | 'student'
+    sources: 'all', // 'all' | 'official' | 'community' (old 'seed' / 'student' / 'both' read as the new values)
     minRating: 0,
   },
   discuss: {
@@ -179,7 +179,7 @@ export const SETTINGS_SCHEMAS = {
       defaultFilters: mapFilters,
       hideClosed: bool,
       sortBy: z.enum(['distance', 'rating', 'reviews', 'newest']),
-      sources: z.enum(['all', 'seed', 'student']),
+      sources: z.preprocess((v) => ({ seed: 'official', student: 'community', both: 'all' }[v] ?? v), z.enum(['all', 'official', 'community'])),
       minRating: z.number().min(0).max(4.5).multipleOf(0.5),
     })
     .partial()
@@ -218,6 +218,7 @@ export function resolveSettings(stored = {}) {
   // Settings for removed features (check-ins, crowd alerts) never come back, even before the migration cleans them.
   if (out.privacy && 'showCheckIns' in out.privacy) { out.privacy = { ...out.privacy }; delete out.privacy.showCheckIns; }
   if (out.notifications?.types && 'crowd_alerts' in out.notifications.types) { out.notifications = { ...out.notifications, types: { ...out.notifications.types } }; delete out.notifications.types.crowd_alerts; }
+  if (out.map && ['seed', 'student', 'both'].includes(out.map.sources)) out.map = { ...out.map, sources: { seed: 'official', student: 'community', both: 'all' }[out.map.sources] };
   if (out.appearance?.theme === 'dark') out.appearance = { ...out.appearance, theme: 'berkeley' };
   if (out.appearance?.theme === 'system') out.appearance = { ...out.appearance, theme: 'light' };
   // Old map filter names (quiet, group, late) read as their new keys until the migration rewrites them.

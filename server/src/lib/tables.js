@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import { Table, TableMember, ModAction, MOD_ACTIONS, handleProblem } from '../models/Table.js';
 import { User } from '../models/User.js';
 import { Post } from '../models/Post.js';
@@ -300,7 +301,7 @@ export async function liveOnlineCount(table) {
 const spotRef = (s) => {
   if (!s) return null;
   const p = s.photos?.[0];
-  return { id: idStr(s), name: s.name, category: s.category, photo: p ? { url: p.url, width: p.width ?? null, height: p.height ?? null } : null };
+  return { id: idStr(s), name: s.name, category: s.category, isOfficial: isOfficialSource(s.source), photo: p ? { url: p.url, width: p.width ?? null, height: p.height ?? null } : null };
 };
 
 /**
@@ -318,7 +319,7 @@ export async function tableDetail(table, viewer, member, { blocked = new Set() }
   })();
   const [cards, spot, online] = await Promise.all([
     modCards,
-    table.homeSpot ? Spot.findById(table.homeSpot, { name: 1, category: 1, photos: { $slice: 1 } }).lean() : null,
+    table.homeSpot ? Spot.findById(table.homeSpot, { name: 1, category: 1, source: 1, photos: { $slice: 1 } }).lean() : null,
     canView(table, viewer, member) ? liveOnlineCount(table) : 0,
   ]);
   const owner = ownerId ? cards.find((c) => c.id === ownerId) || null : null;

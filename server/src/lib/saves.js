@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import { Save, SAVE_TYPES, NOTE_MAX } from '../models/Save.js';
 import { Collection, COLLECTION_LIMITS } from '../models/Collection.js';
 import { Spot, ACTIVE, coverPhoto } from '../models/Spot.js';
@@ -560,7 +561,7 @@ export async function collectionCards(viewer, cols) {
   if (!list.length) return [];
   const coverIds = oids(list.flatMap((c) => [c.coverSpot, ...(c.spots || []).slice(0, 8)].filter(Boolean)));
   const [spots, owners] = await Promise.all([
-    coverIds.length ? Spot.find({ _id: { $in: coverIds }, ...ACTIVE }, { name: 1, category: 1, photos: 1 }).lean() : [],
+    coverIds.length ? Spot.find({ _id: { $in: coverIds }, ...ACTIVE }, { name: 1, category: 1, source: 1, photos: 1 }).lean() : [],
     User.find({ _id: { $in: oids(list.map((c) => c.user)) } }, { username: 1, firstName: 1, lastName: 1, displayName: 1, avatar: 1, settings: 1 }).lean(),
   ]);
   const spotById = new Map(spots.map((s) => [idStr(s), s]));
@@ -576,7 +577,7 @@ export async function collectionCards(viewer, cols) {
       description: c.description || '',
       isPublic: !!c.isPublic,
       spotCount: c.spotCount ?? (c.spots || []).length,
-      cover: cover ? { spotId: idStr(cover), name: cover.name, category: cover.category, photo: photoView(coverPhoto(cover.photos || [])) } : null,
+      cover: cover ? { spotId: idStr(cover), name: cover.name, category: cover.category, isOfficial: isOfficialSource(cover.source), photo: photoView(coverPhoto(cover.photos || [])) } : null,
       coverSpotId: c.coverSpot ? idStr(c.coverSpot) : null,
       owner: ownerView(ownerById.get(idStr(c.user)), isMine),
       isMine,

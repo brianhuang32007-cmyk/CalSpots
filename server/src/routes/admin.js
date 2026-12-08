@@ -9,6 +9,8 @@ import { idStr, isId, isAdmin, bad, notFound, forbidden, snippet, ANONYMOUS } fr
 import { displayNameOf } from '../lib/friends.js';
 import { Table } from '../models/Table.js';
 import { logModAction } from '../lib/tables.js';
+import { spotLite } from '../lib/messages.js';
+import { normalizeSource } from '../../../shared/spotSource.js';
 
 /*
  * Moderation (User.role === 'admin'; set with `npm run make-admin -- <username>`).
@@ -72,6 +74,27 @@ async function previews(targets) {
   }));
   return out;
 }
+
+// Official / community (docs/map-plan.md 1.3): only moderators can change a spot's source.
+//   POST /api/admin/spots/:id/promote → { spot }  community → official (promotedAt, promotedBy set; createdBy kept)
+//   POST /api/admin/spots/:id/demote  → { spot }  official → community; built-in spots (no poster) can't be demoted
+async function setSpotSource(req, res, to) {
+  if (!isId(req.params.id)) throw notFound('That spot doesn’t exist.');
+  const spot = await Spot.findById(req.params.id);
+  if (!spot || spot.status === 'removed') throw notFound('That spot doesn’t exist.');
+  const was = normalizeSource(spot.source);
+  if (to === 'community' && !spot.createdBy) throw bad('Built-in spots can’t be made community spots.');
+  if (was !== to) {
+    spot.source = to;
+    spot.promotedAt = to === 'official' ? new Date() : null;
+    spot.promotedBy = to === 'official' ? req.user._id : null;
+    await spot.save();
+    console.log(`[admin] spot ${idStr(spot)} "${spot.name}" ${was} -> ${to} by ${req.user.username}`);
+  }
+  res.json({ spot: { ...spotLite(spot), source: to, isOfficial: to === 'official', promotedAt: spot.promotedAt || null } });
+}
+adminRouter.post('/spots/:id/promote', (req, res) => setSpotSource(req, res, 'official'));
+adminRouter.post('/spots/:id/demote', (req, res) => setSpotSource(req, res, 'community'));
 
 const REPORT_TARGET_FILTER = ['spot', 'thread', 'comment', 'message', 'group', 'table', 'user'];
 

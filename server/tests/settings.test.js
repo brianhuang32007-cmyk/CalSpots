@@ -381,7 +381,7 @@ describe('posting a spot', () => {
     const a = await agentFor(51);
     const res = await a.post('/api/spots').send(await withPhoto(a, good)).expect(201);
     // Old keys from older pages map to the new lists (quiet → Silent); the hours text becomes structured hours.
-    expect(res.body.spot).toMatchObject({ name: 'Moffitt 5th floor', category: 'library', features: ['silent', 'outlets'], lat: 37.8726, lng: -122.2608, address: 'Moffitt Library, Memorial Way, Berkeley', source: 'student', hoursText: '8 AM – 2 AM' });
+    expect(res.body.spot).toMatchObject({ name: 'Moffitt 5th floor', category: 'library', features: ['silent', 'outlets'], lat: 37.8726, lng: -122.2608, address: 'Moffitt Library, Memorial Way, Berkeley', source: 'community', hoursText: '8 AM – 2 AM' });
     expect(res.body.spot.hours.mon).toEqual({ mode: 'hours', ranges: [{ open: '08:00', close: '02:00' }] });
     const saved = await Spot.findById(res.body.spot.id);
     expect(String(saved.createdBy)).toBe(String((await User.findOne({ usernameLower: 'student_51' }))._id));

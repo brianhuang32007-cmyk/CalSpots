@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { Spot, ACTIVE } from '../models/Spot.js';
+import { User } from '../models/User.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { isTest } from '../config.js';
 import { reverseGeocode, searchPlaces } from '../lib/geocode.js';
@@ -13,6 +14,7 @@ import { openStatus } from '../lib/hours.js';
 import { logEvent } from '../lib/events.js';
 import { AREA, inArea } from '../lib/spotForm.js';
 import { spotWriteRoutes, lastUpdate } from './spotWrites.js';
+import { queryMapSpots, parseMapQuery } from '../lib/mapSpots.js';
 // Discussion (Agent 3): spot comments live on the spot's new_spot post; see the routes at the end of this file.
 import { loadVisiblePost, commentNodes, commentQuery, linkedDiscussions, visibleTablesOf } from '../lib/discussPosts.js';
 import { ensureSpotPost } from '../lib/discussSpots.js';
@@ -26,23 +28,22 @@ const lookupLimit = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders:
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Every active spot (hidden and removed ones are left out), newest first, up to 500. Each spot also carries
- * isSaved, saveCount and friendsSaved (docs/saved-plan.md 3.3).
- *   ?q=      name, building or address contains the text
- *   ?saved=1 only spots the signed-in viewer saved ("Saved by me"; empty when signed out)
+ * Spots on the map (docs/map-plan.md 2.2). With no query it is every active spot (hidden and removed ones are left
+ * out), as before, plus `counts`. Every spot carries isOfficial, isSaved, saveCount and friendsSaved.
+ *   ?bbox=west,south,east,north  only spots inside the box (the visible map area)
+ *   ?source=all|official|community   (counts ignore it)
+ *   ?category=a,b  ?features=a,b  ?open=now|late  ?q=text (name, building, address, labels)
+ *   ?lat=&lng=     origin: adds distanceMi, distanceM, walkMin and makes "closest" the default sort
+ *   ?radius=       meters around lat/lng (the walk-time circle)
+ *   ?sort=closest|rating|reviews|newest|name   ?limit= (default 300, max 500)
+ *   ?saved=1       only spots the signed-in viewer saved ("Saved by me"; empty when signed out)
+ * → { spots: SpotMapItem[], counts: { all, official, community }, truncated, origin }
  */
 spotsRouter.get('/', async (req, res) => {
-  const filter = { ...ACTIVE };
-  const q = String(req.query.q || '').trim().slice(0, 80);
-  if (q) {
-    const re = new RegExp(escapeRe(q), 'i');
-    filter.$or = [{ name: re }, { building: re }, { address: re }];
-  }
-  if (req.query.saved === '1' || req.query.saved === 'true') {
-    filter._id = { $in: req.user ? await savedTargetIds(req.user, 'spot') : [] };
-  }
-  const spots = await Spot.find(filter).sort({ createdAt: -1 }).limit(500);
-  res.json({ spots: await decorateSpots(req.user, spots.map((s) => s.toPublic())) });
+  const parsed = parseMapQuery(req.query);
+  if (parsed.error) return res.status(400).json({ error: parsed.error });
+  const ids = req.query.saved === '1' || req.query.saved === 'true' ? (req.user ? await savedTargetIds(req.user, 'spot') : []) : null;
+  res.json(await queryMapSpots({ ...parsed.value, viewer: req.user, ids }));
 });
 
 /** Street address for a pin, so students don't have to type one. Empty when none is found. */
@@ -104,6 +105,7 @@ spotsRouter.get('/:id', async (req, res) => {
   const ratingCount = reviews.length;
   const avgRating = ratingCount ? Math.round((reviews.reduce((n, r) => n + r.rating, 0) / ratingCount) * 10) / 10 : null;
   const p = spot.toPublic();
+  const poster = !p.isOfficial && spot.createdBy ? await User.findById(spot.createdBy).select('username firstName lastName displayName avatar blocked deactivatedAt').lean() : null;
   const lat = Number(req.query.lat);
   const lng = Number(req.query.lng);
   const open = openStatus(spot);
@@ -121,6 +123,7 @@ spotsRouter.get('/:id', async (req, res) => {
       friendsSaved: friends.get(String(spot._id)) || null,
       mySave: saved ? { note: saved.note, collectionIds: saved.collectionIds, savedAt: saved.savedAt } : null, // the viewer's own note ("Your note")
       isMine,
+      postedBy: poster && !poster.deactivatedAt && !blockedEither(poster) ? personOf(poster) : null, // "Posted by @username" on community spots
       updated,
       reviews: visible.slice(0, 20).map((r) => ({ id: r._id.toString(), rating: r.rating, text: r.text, at: r.createdAt, user: r.anonymous ? null : personOf(r.user) })),
     },

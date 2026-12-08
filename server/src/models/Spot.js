@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import {
   CATEGORY_KEYS, FEATURE_KEYS, CATEGORY_OTHER_MAX, ACCESS_NOTES_MAX, migrateCategory, migrateFeatures, validateHours, findConflict, isNewSpot,
 } from '../../../shared/taxonomy.js';
+import { SOURCE_VALUES, normalizeSource, isOfficialSource } from '../../../shared/spotSource.js';
 import { hoursFromText } from '../lib/hours.js';
 
 /** The shared lists (shared/taxonomy.js). Kept as exports here for older imports. */
@@ -60,7 +61,11 @@ const spotSchema = new mongoose.Schema(
     accessNotes: { type: String, default: '', trim: true, maxlength: ACCESS_NOTES_MAX }, // "Swipe in after 6pm"
     hoursCheckedAt: { type: Date, default: null },
     photos: { type: [photoSchema], default: [] },
-    source: { type: String, enum: ['seed', 'student'], default: 'student' },
+    // 'official' (built in / promoted by an admin) or 'community'. Old 'seed' / 'student' values still load during the
+    // transition (shared/spotSource.js); users can never set it through the API.
+    source: { type: String, enum: SOURCE_VALUES, default: 'community' },
+    promotedAt: { type: Date, default: null },
+    promotedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
     hiddenAt: { type: Date, default: null }, // set by lib/discussSpots.js#onSpotHidden
     communityEditedAt: { type: Date, default: null }, // last applied SpotEdit (seed sync then leaves the details alone)
@@ -76,6 +81,7 @@ const spotSchema = new mongoose.Schema(
 );
 
 spotSchema.index({ location: '2dsphere' });
+spotSchema.index({ source: 1, status: 1 });
 
 spotSchema.pre('validate', function hoursFromString() {
   if (typeof this.hours !== 'string') return;
@@ -117,7 +123,8 @@ spotSchema.methods.toPublic = function toPublic() {
     accessNotes: this.accessNotes || '',
     hoursCheckedAt: this.hoursCheckedAt || null,
     photos: orderedPhotos(this.photos || []).map(photoView),
-    source: this.source,
+    source: normalizeSource(this.source),
+    isOfficial: isOfficialSource(this.source),
     status: this.status || 'active',
     accessible: this.accessible,
     isNew: isNewSpot(this.createdAt),

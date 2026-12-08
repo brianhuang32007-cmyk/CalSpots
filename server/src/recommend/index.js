@@ -17,6 +17,7 @@ import { SOURCE_LIST, candidateKey, mergeCandidates } from './sources.js';
 import { CANDIDATE_HYDRATORS } from './candidateHydrators.js';
 import { FILTER_LIST, KNOWN_FILTERS } from './filters.js';
 import { migrateFilter } from '../../../shared/taxonomy.js';
+import { parseSourceFilter } from '../../../shared/spotSource.js';
 import { SCORERS, seedFor } from './scorers.js';
 import { topKSelector, decodeCursor, encodeCursor, paginate, requestKey } from './selector.js';
 import { blender } from './blender.js';
@@ -79,12 +80,13 @@ export const FOR_YOU_PIPELINE = {
 const locationNeeded = () => Object.assign(new Error('Turn on location to see spots near you.'), { code: 'location_needed', status: 400 });
 
 /** Validates the request and builds the pipeline query (page 1, or page N from its cursor). */
-export function buildRequest({ viewerId, cursor = null, filters = [], q = '', location = null, limit = SELECT.defaultLimit, now = new Date() }) {
+export function buildRequest({ viewerId, cursor = null, filters = [], q = '', source = 'all', location = null, limit = SELECT.defaultLimit, now = new Date() }) {
+  const src = parseSourceFilter(source);
   // Old filter names (quiet, group, late) map to silent, talking, open_late.
   const applied = [...new Set((Array.isArray(filters) ? filters : String(filters).split(',')).map((f) => migrateFilter(String(f).trim())).filter((f) => KNOWN_FILTERS.includes(f)))];
   const search = String(q || '').trim();
   const lim = Math.min(SELECT.maxLimit, Math.max(1, Math.floor(Number(limit)) || SELECT.defaultLimit));
-  const key = requestKey(applied, search);
+  const key = requestKey(applied, search, src);
   const validLoc = location && Number.isFinite(Number(location.lat)) && Number.isFinite(Number(location.lng)) ? { lat: Number(location.lat), lng: Number(location.lng) } : null;
   let req;
   if (cursor) {
@@ -95,7 +97,7 @@ export function buildRequest({ viewerId, cursor = null, filters = [], q = '', lo
     req = { offset: 0, now: t, snapshotAt: new Date(Math.max(Date.now(), t.getTime())), seed: seedFor(String(viewerId), t), location: validLoc };
   }
   if (applied.includes('near_me') && !req.location) throw locationNeeded();
-  return { ...req, viewerId: String(viewerId), filters: applied, q: search, limit: lim, requestKey: key };
+  return { ...req, viewerId: String(viewerId), filters: applied, q: search, source: src, limit: lim, requestKey: key };
 }
 
 /** Runs the pipeline. Returns { body, run } (run = the full pipeline result, for explain). */
@@ -108,6 +110,7 @@ export async function runForYou(opts) {
     nextCursor: run.result.nextCursor,
     viewer: { isNew: !!query.isNewViewer, hasLocation: !!query.location, spotTypes: query.viewer.study.spotTypes },
     appliedFilters: query.filters,
+    source: query.source || 'all',
   };
   return { body, run };
 }

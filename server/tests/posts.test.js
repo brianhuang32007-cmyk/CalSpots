@@ -114,7 +114,7 @@ describe('threads', () => {
     const ok = await newThread(maya, { spotIds: ids.slice(0, 3) });
     expect(ok.status).toBe(201);
     expect(ok.body.thread.spots.map((s) => s.name)).toEqual(['Moffitt Library', 'Doe Library', 'Kresge Engineering Library']);
-    expect(ok.body.thread.spots[0]).toEqual({ id: ids[0], name: 'Moffitt Library', category: 'library', photo: null });
+    expect(ok.body.thread.spots[0]).toEqual({ id: ids[0], name: 'Moffitt Library', category: 'library', isOfficial: true, photo: null });
     expect((await newThread(maya, { spotIds: ids })).body.fields.spotIds).toMatch(/up to 3/);
     const unknown = await newThread(maya, { spotIds: [ids[0], new mongoose.Types.ObjectId().toString()] });
     expect(unknown.status).toBe(400);

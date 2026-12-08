@@ -1,4 +1,5 @@
 import { decorateSpots } from '../lib/spotSaves.js';
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
@@ -366,13 +367,13 @@ meRouter.post('/history/search', async (req, res) => {
 /** Spots I opened recently, newest first (the chat spot picker's Recent tab). */
 meRouter.get('/recent-spots', async (req, res) => {
   const ids = (req.user.recentSpots || []).map((r) => r.spot);
-  const spots = await Spot.find({ _id: { $in: ids } }, { name: 1, category: 1, categoryOther: 1, photos: 1, features: 1, hours: 1, hoursText: 1, location: 1 }).lean();
+  const spots = await Spot.find({ _id: { $in: ids } }, { name: 1, category: 1, categoryOther: 1, source: 1, photos: 1, features: 1, hours: 1, hoursText: 1, location: 1 }).lean();
   const byId = new Map(spots.map((s) => [String(s._id), s]));
   res.json({
     spots: req.user.recentSpots
       .map((r) => ({ at: r.at, s: byId.get(String(r.spot)) }))
       .filter((x) => x.s)
-      .map(({ at, s }) => ({ id: String(s._id), name: s.name, category: s.category, features: s.features || [], hours: s.hours && typeof s.hours === 'object' ? s.hours : null, hoursText: s.hoursText || (typeof s.hours === 'string' ? s.hours : ''), lat: s.location?.coordinates?.[1], lng: s.location?.coordinates?.[0], photo: s.photos?.[0] ? { url: s.photos[0].url, width: s.photos[0].width, height: s.photos[0].height, credit: s.photos[0].credit || '', isPlaceholder: !!s.photos[0].isPlaceholder } : null, viewedAt: at })),
+      .map(({ at, s }) => ({ id: String(s._id), name: s.name, category: s.category, isOfficial: isOfficialSource(s.source), features: s.features || [], hours: s.hours && typeof s.hours === 'object' ? s.hours : null, hoursText: s.hoursText || (typeof s.hours === 'string' ? s.hours : ''), lat: s.location?.coordinates?.[1], lng: s.location?.coordinates?.[0], photo: s.photos?.[0] ? { url: s.photos[0].url, width: s.photos[0].width, height: s.photos[0].height, credit: s.photos[0].credit || '', isPlaceholder: !!s.photos[0].isPlaceholder } : null, viewedAt: at })),
   });
 });
 
@@ -473,8 +474,8 @@ meRouter.get('/notifications', async (req, res) => {
   const spotIds = [...new Set(items.map((n) => /^\/spots\/([a-f0-9]{24})/.exec(n.link || '')?.[1]).filter(Boolean))];
   const cards = new Map();
   if (spotIds.length) {
-    const spots = await Spot.find({ _id: { $in: spotIds }, ...ACTIVE }, { name: 1, category: 1 }).lean();
-    spots.forEach((s) => cards.set(String(s._id), { id: String(s._id), name: s.name, category: s.category }));
+    const spots = await Spot.find({ _id: { $in: spotIds }, ...ACTIVE }, { name: 1, category: 1, source: 1 }).lean();
+    spots.forEach((s) => cards.set(String(s._id), { id: String(s._id), name: s.name, category: s.category, isOfficial: isOfficialSource(s.source) }));
     await decorateSpots(req.user, [...cards.values()]);
   }
   for (const n of items) n.spot = cards.get(/^\/spots\/([a-f0-9]{24})/.exec(n.link || '')?.[1]) || null; // null when it isn't about a spot, or the spot is gone

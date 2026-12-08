@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { SOURCE_OFFICIAL } from '../../../shared/spotSource.js';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
 import { Thread, Comment, Vote, Report, PostMedia, SpotEdit } from '../models/Post.js';
@@ -343,7 +344,7 @@ export async function seedPosts(world = {}, { seed = 11 } = {}) {
   const r = rng(seed);
   const users = await User.find({ isDemo: true }, { firstName: 1, username: 1 }).sort({ createdAt: 1, _id: 1 }).lean();
   if (!users.length) return { threads: 0, comments: 0, votes: 0, saves: 0 };
-  const spots = await Spot.find({ source: 'seed' }, { name: 1 }).lean();
+  const spots = await Spot.find({ source: SOURCE_OFFICIAL }, { name: 1 }).lean();
   const spotByName = new Map(spots.map((s) => [s.name, s._id]));
   const byFirst = new Map(users.map((u) => [u.firstName, u]));
   let fallback = 0;

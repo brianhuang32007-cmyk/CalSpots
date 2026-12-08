@@ -1,4 +1,5 @@
 import { decorateSpots } from './spotSaves.js';
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import mongoose from 'mongoose';
 import { Group, GroupMember, Message, StudySession, Poll, REACTION_EMOJI } from '../models/Group.js';
 import { User } from '../models/User.js';
@@ -72,6 +73,7 @@ export function spotLite(spot, now = new Date()) {
     id: idStr(spot),
     name: spot.name,
     category: spot.category,
+    isOfficial: isOfficialSource(spot.source),
     photo: coverPhoto(spot),
     avgRating: spot.ratingCount ? spot.avgRating : null,
     ratingCount: spot.ratingCount || 0,
@@ -82,7 +84,7 @@ export function spotLite(spot, now = new Date()) {
   };
 }
 
-const SPOT_FIELDS = { name: 1, category: 1, categoryOther: 1, photos: 1, avgRating: 1, ratingCount: 1, features: 1, hours: 1, hoursText: 1, location: 1 };
+const SPOT_FIELDS = { source: 1, name: 1, category: 1, categoryOther: 1, photos: 1, avgRating: 1, ratingCount: 1, features: 1, hours: 1, hoursText: 1, location: 1 };
 const USER_FIELDS = { username: 1, firstName: 1, lastName: 1, displayName: 1, avatar: 1, major: 1, gradYear: 1, settings: 1, blocked: 1 };
 
 /** The short line shown for a message in previews, reply quotes and notifications. */
@@ -195,7 +197,7 @@ function renderPoll(p, ctx) {
     return {
       id: o.id,
       text: o.text || spot?.name || '',
-      spot: o.spot ? { id: idStr(o.spot), name: spot?.name || o.text || 'Spot' } : null,
+      spot: o.spot ? { id: idStr(o.spot), name: spot?.name || o.text || 'Spot', isOfficial: isOfficialSource(spot?.source) } : null,
       votes: (o.votes || []).length,
       mine: !!ctx.viewerId && (o.votes || []).some((v) => idStr(v) === ctx.viewerId),
     };

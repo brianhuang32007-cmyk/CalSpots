@@ -1,4 +1,5 @@
 import { decorateSpots } from './spotSaves.js';
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import mongoose from 'mongoose';
 import { Post, Comment, Vote } from '../models/Post.js';
 import { Save } from '../models/Save.js';
@@ -210,7 +211,7 @@ function ownReviewsSource(ctx, { anonymous = false } = {}) {
   const base = { user: ctx.owner._id, anonymous };
   return {
     key: (r) => [num(r.createdAt), idStr(r)],
-    fetch: (after, n) => Review.find({ ...base, ...below('createdAt', after, true) }).sort({ createdAt: -1, _id: -1 }).limit(n).populate('spot', 'name category photos').lean(),
+    fetch: (after, n) => Review.find({ ...base, ...below('createdAt', after, true) }).sort({ createdAt: -1, _id: -1 }).limit(n).populate('spot', 'name category source photos').lean(),
     accept: async (rows) => rows.filter((r) => r.spot).map((r) => ({
       kind: 'review', id: idStr(r), at: r.createdAt, key: [num(r.createdAt), idStr(r)], review: r, anonymous,
     })),
@@ -299,7 +300,7 @@ function upvotedSource(ctx) {
 const spotRef = (s) => {
   if (!s) return null;
   const p = s.photos?.[0];
-  return { id: idStr(s), name: s.name, category: s.category, photo: p ? { url: p.url, width: p.width ?? null, height: p.height ?? null } : null };
+  return { id: idStr(s), name: s.name, category: s.category, isOfficial: isOfficialSource(s.source), photo: p ? { url: p.url, width: p.width ?? null, height: p.height ?? null } : null };
 };
 
 /** ActivityItem[] for the chosen entries (batched: one postCards call, one commentItems call). */

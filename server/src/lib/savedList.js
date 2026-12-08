@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { isOfficialSource, parseSourceFilter } from '../../../shared/spotSource.js';
 import { Save } from '../models/Save.js';
 import { Spot } from '../models/Spot.js';
 import { Thread, Comment } from '../models/Post.js';
@@ -67,7 +68,7 @@ function paginate(items, query) {
 
 // ------------------------------------------------------------------ spots
 
-/** Spot filters from the query: { q, categories, features, open, maxMi, loc }. Unknown keys → 400. */
+/** Spot filters from the query: { q, categories, features, open, maxMi, loc, source }. Unknown keys → 400. */
 export function spotFilters(query = {}) {
   const categories = listOf(query.category);
   const features = listOf(query.features);
@@ -83,14 +84,14 @@ export function spotFilters(query = {}) {
   const maxMi = num(query.maxMi);
   if (maxMi !== null && !(maxMi > 0 && maxMi <= 100)) throw bad('maxMi must be a distance in miles.', { fields: { maxMi: 'Pick a distance' } });
   const q = typeof query.q === 'string' ? query.q.trim().slice(0, 80) : '';
-  return { q, categories, features, open, maxMi: loc ? maxMi : null, loc };
+  return { q, categories, features, open, maxMi: loc ? maxMi : null, loc, source: parseSourceFilter(query.source) };
 }
 
-const filtering = (f) => !!(searchTokens(f.q).length || f.categories.length || f.features.length || f.open || f.maxMi);
+const filtering = (f) => !!(searchTokens(f.q).length || f.categories.length || f.features.length || f.open || f.maxMi || f.source !== 'all');
 
 export const spotAvailable = (s) => !!s && !s.hiddenAt && (!s.status || s.status === 'active');
 
-const SPOT_FIELDS = { name: 1, category: 1, categoryOther: 1, features: 1, building: 1, floorOrRoom: 1, address: 1, description: 1, location: 1, hours: 1, hoursText: 1, photos: 1, status: 1, hiddenAt: 1, createdAt: 1, saveCount: 1 };
+const SPOT_FIELDS = { source: 1, name: 1, category: 1, categoryOther: 1, features: 1, building: 1, floorOrRoom: 1, address: 1, description: 1, location: 1, hours: 1, hoursText: 1, photos: 1, status: 1, hiddenAt: 1, createdAt: 1, saveCount: 1 };
 
 /** avg rating (1 decimal) and count per spot id, one aggregate. */
 async function ratingsFor(spotIds) {
@@ -113,6 +114,7 @@ function spotCard(s, x) {
     categoryOther: s.categoryOther || '',
     features: s.features || [],
     building: s.building || '',
+    isOfficial: isOfficialSource(s.source),
     photo: photos[0] || null,
     photos,
     avgRating: x.rating ? x.rating.avg : null,
@@ -167,6 +169,8 @@ export async function spotItems(entries, { viewer, query = {}, sorts = SPOT_SORT
     if (!r.spot) return !filtered && owner; // placeholders only in unfiltered lists of the owner's own saves
     if (f.categories.length && !matchesFilters(r.spot, f.categories)) return false;
     if (f.features.length && !matchesFilters(r.spot, f.features)) return false;
+    if (f.source === 'official' && !isOfficialSource(r.spot.source)) return false;
+    if (f.source === 'community' && isOfficialSource(r.spot.source)) return false;
     if (f.open === 'now' && !r.open.openNow) return false;
     if (f.open === 'late' && !r.open.openLate) return false;
     if (f.maxMi && !(r.miles != null && r.miles <= f.maxMi)) return false;

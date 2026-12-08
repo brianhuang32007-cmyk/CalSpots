@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import { Group, GroupMember, GroupBan, Invite, JoinRequest, Message, StudySession } from '../models/Group.js';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
@@ -275,7 +276,7 @@ export function groupCard(group, opts = {}) {
     photo,
     description: group.isDirect ? '' : group.description || '',
     topic: group.isDirect ? '' : group.topic || '',
-    homeSpot: homeSpot ? { id: idStr(homeSpot), name: homeSpot.name, photo: spotPhotoUrl(homeSpot) } : null,
+    homeSpot: homeSpot ? { id: idStr(homeSpot), name: homeSpot.name, isOfficial: isOfficialSource(homeSpot.source), photo: spotPhotoUrl(homeSpot) } : null,
     privacy: group.isDirect ? 'private' : group.privacy,
     memberCount: group.memberCount || 0,
     isDirect: !!group.isDirect,
@@ -307,7 +308,7 @@ export async function groupCards(viewer, groups, { memberships } = {}) {
   const sessionGroups = groups.filter((g) => members.has(idStr(g)) || g.privacy === 'public').map((g) => g._id);
   const [dmMembers, spots, senders, unread, sessions] = await Promise.all([
     dmIds.length ? GroupMember.find({ group: { $in: dmIds }, user: { $ne: viewer._id } }).lean() : [],
-    spotIds.length ? Spot.find({ _id: { $in: spotIds } }, { name: 1, photos: 1 }).lean() : [],
+    spotIds.length ? Spot.find({ _id: { $in: spotIds } }, { name: 1, source: 1, photos: 1 }).lean() : [],
     senderIds.length ? User.find({ _id: { $in: senderIds } }, { username: 1, firstName: 1, lastName: 1, displayName: 1, settings: 1 }).lean() : [],
     unreadFor(viewer._id, [...members.values()], { blockedIds: blocked }),
     sessionGroups.length
@@ -365,7 +366,7 @@ async function sessionViewFallback(s, viewer) {
   const [lng, lat] = spot?.location?.coordinates || [null, null];
   return {
     id: idStr(s),
-    spot: spot ? { id: idStr(spot), name: spot.name, category: spot.category, photo: spotPhotoUrl(spot), avgRating: spot.avgRating, ratingCount: spot.ratingCount, features: spot.features, open: null, lat, lng } : null,
+    spot: spot ? { id: idStr(spot), name: spot.name, category: spot.category, isOfficial: isOfficialSource(spot.source), photo: spotPhotoUrl(spot), avgRating: spot.avgRating, ratingCount: spot.ratingCount, features: spot.features, open: null, lat, lng } : null,
     startsAt: s.startsAt, endsAt: s.endsAt, note: s.note || '',
     createdBy: s.createdBy ? cards.get(idStr(s.createdBy)) || null : null,
     counts: { going: count('going'), maybe: count('maybe'), no: count('no') },

@@ -10,6 +10,8 @@ import { tableRef, timeWindowStart } from '../discuss/contract.js';
 import { cardsForPosts } from '../recommend/posts/cards.js';
 import { commentItems, notBlockedFilter } from './discussPosts.js';
 import { savedTargetIds } from './spotSaves.js';
+import { Spot } from '../models/Spot.js';
+import { parseSourceFilter, sourceCondition } from '../../../shared/spotSource.js';
 
 /*
  * Discussion search (docs/discussion-plan.md 2.7 and 4): Tables, posts, comments and people.
@@ -278,8 +280,9 @@ function pageOffset(cursor, key) {
  * GET /api/discuss/search (saved: true = only posts / comments the viewer saved; Tables and people ignore it). Returns { q, type, table: TableRef|null, items, nextCursor }; items are TableCard[],
  * PostCard[], comment results (see commentResults) or PersonCard[] by type. "t/" forces tables, "@" forces people.
  */
-export async function searchDiscuss({ viewer, q: raw, type, table: tableHandle = null, sort = 'relevance', time = 'all', cursor = null, now = new Date(), saved = false }) {
+export async function searchDiscuss({ viewer, q: raw, type, table: tableHandle = null, sort = 'relevance', time = 'all', cursor = null, now = new Date(), saved = false, source = 'all' }) {
   const q = parseSearch(raw);
+  const sourceFilter = parseSourceFilter(source);
   const kind = q.mode || (SEARCH_TYPES.includes(type) ? type : 'posts');
   const sortBy = SEARCH_SORTS.includes(sort) ? sort : 'relevance';
   const base = { q: q.raw, type: kind, table: null, items: [], nextCursor: null };
@@ -292,7 +295,7 @@ export async function searchDiscuss({ viewer, q: raw, type, table: tableHandle =
   const table = kind === 'tables' ? null : await scopeTable(tableHandle, access);
   if (table) base.table = tableRef(table);
   if (q.tooShort) return base;
-  const key = `${kind}|${q.text}|${table ? idStr(table) : ''}|${sortBy}|${time}${saved ? '|saved' : ''}`;
+  const key = `${kind}|${q.text}|${table ? idStr(table) : ''}|${sortBy}|${time}${saved ? '|saved' : ''}${sourceFilter !== 'all' ? `|${sourceFilter}` : ''}`;
   const offset = pageOffset(cursor, key);
   const next = (total) => (offset + SEARCH_PAGE_SIZE < total ? pageCursor(key, offset + SEARCH_PAGE_SIZE) : null);
 
@@ -306,7 +309,14 @@ export async function searchDiscuss({ viewer, q: raw, type, table: tableHandle =
     const ranked = await rankComments(viewer, q, access, { table, sort: sortBy, time, now, only });
     return { ...base, items: await commentResults(viewer, ranked.slice(offset, offset + SEARCH_PAGE_SIZE)), nextCursor: next(ranked.length) };
   }
-  const only = saved ? await savedTargetIds(viewer, 'post') : null;
+  let only = saved ? await savedTargetIds(viewer, 'post') : null;
+  if (sourceFilter !== 'all') {
+    // Source filter (docs/map-plan.md 2.5): only "New spot" posts about official / community spots.
+    const spotIds = (await Spot.find(sourceCondition(sourceFilter), { _id: 1 }).lean()).map((x) => x._id);
+    const bySource = (await Post.find({ type: 'new_spot', spot: { $in: spotIds } }, { _id: 1 }).lean()).map((x) => x._id);
+    const keep = new Set(bySource.map(idStr));
+    only = only ? only.filter((id) => keep.has(idStr(id))) : bySource;
+  }
   const ranked = await rankPosts(viewer, q, access, { table, sort: sortBy, time, now, only });
   return { ...base, items: await cardsForPosts(viewer, ranked.slice(offset, offset + SEARCH_PAGE_SIZE)), nextCursor: next(ranked.length) };
 }

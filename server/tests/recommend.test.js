@@ -520,7 +520,7 @@ describe('forYou end to end', () => {
       expect(['friends', 'groups', 'similar', 'popular', 'nearby', 'new']).toContain(card.source);
       expect(card.reason.length).toBeGreaterThan(3);
       expect(card.reason.length).toBeLessThanOrEqual(56);
-      expect(Object.keys(card.spot).sort()).toEqual(['address', 'avgRating', 'building', 'category', 'categoryOther', 'distanceMi', 'features', 'id', 'isNew', 'name', 'open', 'photo', 'photos', 'ratingCount', 'saved', 'isSaved', 'saveCount', 'friendsSaved'].sort());
+      expect(Object.keys(card.spot).sort()).toEqual(['address', 'avgRating', 'building', 'category', 'categoryOther', 'distanceMi', 'features', 'id', 'isNew', 'isOfficial', 'name', 'open', 'photo', 'photos', 'ratingCount', 'saved', 'isSaved', 'saveCount', 'friendsSaved'].sort());
       expect(Object.keys(card.spot.open).sort()).toEqual(['closesSoon', 'label', 'labels', 'open24h', 'openLate', 'status']);
     }
     const moffitt = spotCards(body).find((c) => c.spot.name === 'Moffitt Library, 4th floor');

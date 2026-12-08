@@ -18,6 +18,39 @@ const spot = (name, category, lat, lng, features = [], extra = {}) => ({ name, c
 const HOURS_CHECKED = new Date('2026-12-06T12:00:00Z');
 const range = (open, close) => ({ mode: 'hours', ranges: [{ open, close }] });
 
+/*
+ * Which building a starter spot is in, and where in it (shown as "Spots inside" when the map's place card is for
+ * that building). Only what the spot's own name or description already says: "Doe Library North Reading Room",
+ * "Morrison Library ... inside Doe", "Gardner Main Stacks ... below Doe", "Kresge ... In Bechtel Engineering Center".
+ */
+const SEED_PLACES = {
+  'Moffitt Library, 4th floor': { building: 'Moffitt Library', floorOrRoom: '4th floor' },
+  'Doe Library North Reading Room': { building: 'Doe Library', floorOrRoom: 'North Reading Room' },
+  'Gardner Main Stacks, level C': { building: 'Doe Library', floorOrRoom: 'Gardner Main Stacks, level C' },
+  'Morrison Library': { building: 'Doe Library', floorOrRoom: 'Morrison Library' },
+  'Social Research Library': { building: 'Haviland Hall' },
+  'Kresge Engineering Library': { building: 'Bechtel Engineering Center' },
+  'Chemistry, Astronomy & Physics Library': { building: 'Hildebrand Hall' },
+  'Earth Sciences & Map Library': { building: 'McCone Hall' },
+  'Environmental Design Library': { building: 'Wurster Hall' },
+  'Ethnic Studies Library': { building: 'Stephens Hall' },
+  'Bioscience & Natural Resources Library': { building: 'Valley Life Sciences Building' },
+  'Thomas J. Long Business Library': { building: 'Haas School of Business' },
+  'Berkeley Law Library': { building: 'Berkeley Law' },
+  'Free Speech Movement Café': { building: 'Moffitt Library' },
+  'Qualcomm Cafe': { building: 'Sutardja Dai Hall' },
+  'Café Zeb': { building: 'Berkeley Law' },
+  'Equator Coffee': { building: 'Martin Luther King Jr. Student Union' },
+  'Wurster Hall, 2nd floor lounge': { building: 'Wurster Hall', floorOrRoom: '2nd floor lounge' },
+  'Sutardja Dai Hall (CITRIS)': { building: 'Sutardja Dai Hall' },
+  'Soda Hall': { building: 'Soda Hall' },
+  'Hearst Memorial Mining Building': { building: 'Hearst Memorial Mining Building' },
+  'Chou Hall': { building: 'Chou Hall' },
+  'Jacobs Hall': { building: 'Jacobs Hall' },
+  'Martin Luther King Jr. Student Union': { building: 'Martin Luther King Jr. Student Union' },
+  'Eshleman Hall': { building: 'Eshleman Hall' },
+};
+
 export const SEED_SPOTS = [
   // Libraries
   spot('Moffitt Library, 4th floor', 'library', 37.8728, -122.2607, ['silent', 'outlets', 'wifi'], { description: 'The undergraduate library, next to Memorial Glade.' }),
@@ -85,7 +118,7 @@ export const SEED_SPOTS = [
   // Office space (paid coworking)
   spot('Impact Hub Berkeley', 'office', 37.86936, -122.26662, ['outlets', 'wifi', 'silent'], { description: 'Paid coworking space downtown.' }),
   spot('NextSpace Berkeley', 'office', 37.87033, -122.26888, ['outlets', 'wifi', 'silent'], { description: 'Paid coworking space downtown.' }),
-].map((s, i) => ({ ...s, createdAt: daysAgo(((i * 37) % 89) + 1) })); // spread out so "recently added" shows a mix
+].map((s) => ({ ...s, ...(SEED_PLACES[s.name] || {}) })).map((s, i) => ({ ...s, createdAt: daysAgo(((i * 37) % 89) + 1) })); // spread out so "recently added" shows a mix
 
 /** Structured hours for a seed spot: its override, else converted from the OpenStreetMap text, else null. */
 export const seedHours = (s) => s.structured || (s.hours ? hoursFromText(s.hours) : null);
@@ -95,6 +128,8 @@ export function seedDetails(s) {
   return {
     features: s.features,
     description: s.description || '',
+    building: s.building || '',
+    floorOrRoom: s.floorOrRoom || '',
     hours: seedHours(s),
     hoursText: s.hours || '',
     hoursCheckedAt: s.hours ? HOURS_CHECKED : null,
@@ -103,7 +138,7 @@ export function seedDetails(s) {
 
 /**
  * Keeps the starter spots in the database in step with the list above: adds any that are missing and
- * updates the details of ones it added before (marked source "seed"). Spots students add are never touched.
+ * updates the details of ones it added before (marked source "official", or "seed" before the source migration). Spots students add are never touched.
  * Once a student has updated a starter spot's hours or features (communityEditedAt), those details stay theirs.
  * Returns how many spots were added.
  */
@@ -131,14 +166,14 @@ export async function syncSeedSpotsIfChanged() {
 function seedOps() {
   return SEED_SPOTS.flatMap((s) => {
     const { name, category, lat, lng, createdAt } = s;
-    const filter = { name, source: { $in: ['seed', null] } };
+    const filter = { name, source: { $in: ['official', 'seed', null] }, createdBy: null };
     const details = seedDetails(s);
     return [
       {
         updateOne: {
           filter,
           update: {
-            $set: { name, category, source: 'seed', location: { type: 'Point', coordinates: [lng, lat] } },
+            $set: { name, category, source: 'official', location: { type: 'Point', coordinates: [lng, lat] } },
             $unset: { note: '' },
             $setOnInsert: { ...details, createdAt, updatedAt: createdAt, status: 'active' },
           },

@@ -62,7 +62,7 @@ describe('hours', () => {
 
 describe('demo data', () => {
   it('builds a realistic, uneven world from the real seed spots only', async () => {
-    const spots = (await Spot.find({ source: 'seed' }).lean()).map((s) => ({ ...s, lat: s.location.coordinates[1], lng: s.location.coordinates[0] }));
+    const spots = (await Spot.find({ source: 'official' }).lean()).map((s) => ({ ...s, lat: s.location.coordinates[1], lng: s.location.coordinates[0] }));
     const w = buildDemo(spots, { now: new Date('2026-12-07T20:00:00Z') });
     expect(w.users).toHaveLength(20);
     expect(w.groups.length).toBeGreaterThanOrEqual(3);

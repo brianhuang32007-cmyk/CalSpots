@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { SOURCE_OFFICIAL } from '../../../shared/spotSource.js';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
@@ -265,7 +266,7 @@ export async function applyDemoPhotos() {
 export async function seedDemo({ now = new Date(), seed = 2026 } = {}) {
   await clearDemo();
   const photos = await applyDemoPhotos();
-  const spots = await Spot.find({ source: 'seed' }).lean();
+  const spots = await Spot.find({ source: SOURCE_OFFICIAL }).lean();
   if (!spots.length) throw new Error('No seed spots in the database. Start the server once so it adds them.');
   const world = buildDemo(spots.map((s) => ({ ...s, lat: s.location.coordinates[1], lng: s.location.coordinates[0] })), { now, seed });
   // Demo students can't sign in: their password is random and thrown away.

@@ -29,7 +29,7 @@ discoverRouter.get('/discover', requireAuth, async (req, res) => {
   try {
     // Loaded when first needed, so the rest of the API keeps working while the pipeline changes.
     const { forYou } = await import('../recommend/index.js');
-    const body = await forYou({ viewerId: req.user._id, cursor: req.query.cursor ? String(req.query.cursor) : null, filters, q, location, limit, now: new Date() });
+    const body = await forYou({ viewerId: req.user._id, cursor: req.query.cursor ? String(req.query.cursor) : null, filters, q, source: String(req.query.source || 'all'), location, limit, now: new Date() });
     res.json(body);
   } catch (err) {
     if (err.code === 'location_needed') return res.status(400).json({ error: 'Turn on location to see spots near you.', code: 'location_needed' });

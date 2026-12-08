@@ -9,6 +9,7 @@
  * spot is reachable even for a viewer with no history.
  */
 import { SOURCES, WINDOWS } from './params.js';
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import { DAY_MS, idOf, milesBetween, spotPoint } from './util.js';
 import { relatedCategory } from './queryHydrators.js';
 
@@ -176,7 +177,7 @@ export const newSource = {
 
 export function isNewSpot(spot, now) {
   if (!spot.createdAt) return false;
-  if (!SOURCES.new.includeSeed && spot.source === 'seed') return false;
+  if (!SOURCES.new.includeSeed && isOfficialSource(spot.source)) return false;
   const age = now.getTime() - new Date(spot.createdAt).getTime();
   return age >= 0 && age <= WINDOWS.newSpotDays * DAY_MS;
 }

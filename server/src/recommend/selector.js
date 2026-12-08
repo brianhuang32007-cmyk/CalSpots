@@ -4,6 +4,7 @@
  * the cursor carries the offset plus the clock and data snapshot page 1 used, so every page comes
  * from the same ranking and no spot repeats or goes missing.
  */
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import { SELECT } from './params.js';
 import { hash01, norm } from './util.js';
 import { byScore } from './scorers.js';
@@ -35,6 +36,7 @@ export function toSpotCard(c) {
       categoryOther: c.spot.categoryOther || '',
       features: c.spot.features || [],
       building: c.spot.building || '',
+      isOfficial: isOfficialSource(c.spot.source),
       photo: h.photo ?? null,
       photos: h.photos || [],
       avgRating: h.avgRating ?? null,
@@ -51,7 +53,7 @@ export function toSpotCard(c) {
 // ---- Cursor -----------------------------------------------------------------------------------
 
 /** What a cursor is only valid for: the same filters and search. */
-export const requestKey = (filters, q) => hash01(`${[...filters].sort().join(',')}|${norm(q).trim()}`).toString(36).slice(2, 10);
+export const requestKey = (filters, q, source = 'all') => hash01(`${[...filters].sort().join(',')}|${norm(q).trim()}${source && source !== 'all' ? `|${source}` : ''}`).toString(36).slice(2, 10);
 
 export function encodeCursor({ offset, now, snapshotAt, seed, key, location }) {
   const payload = { v: 1, o: offset, n: now.getTime(), t: snapshotAt.getTime(), s: seed, k: key };

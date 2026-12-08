@@ -36,7 +36,7 @@ describe('boot jobs', () => {
     expect(added).toBeGreaterThan(40);
     const n = await Spot.countDocuments();
     await markBootJob('migrations', 'anything');
-    await Spot.deleteOne({ source: 'seed' }); // a skipped sync doesn't notice: nothing changed in the list
+    await Spot.deleteOne({ source: 'official' }); // a skipped sync doesn't notice: nothing changed in the list
     expect(await syncSeedSpotsIfChanged()).toBe(0);
     expect(await Spot.countDocuments()).toBe(n - 1);
     expect(await meta().findOne({ _id: 'migrations' })).not.toBeNull();

@@ -257,10 +257,11 @@ describe('starter spots', async () => {
 });
 
 describe('spots API', () => {
-  it('does not send ratings', async () => {
+  it('lists spots with isOfficial and counts (ratings are null until someone reviews)', async () => {
     const res = await request(app).get('/api/spots');
     expect(res.status).toBe(200);
     expect(res.body.spots.length).toBeGreaterThan(0);
-    expect(res.body.spots.every((s) => !('avgRating' in s) && !('ratingCount' in s))).toBe(true);
+    expect(res.body.spots.every((s) => s.avgRating === null && s.ratingCount === 0 && typeof s.isOfficial === 'boolean')).toBe(true);
+    expect(res.body.counts.all).toBe(res.body.spots.length);
   });
 });

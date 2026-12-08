@@ -15,6 +15,7 @@
  *
  * Run with `npm run migrate` (server/), and once per server process from lib/migrations.js.
  */
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import mongoose from 'mongoose';
 import { CONFLICTS, LEGACY_CATEGORY, LEGACY_FEATURE, LEGACY_FILTER, migrateCategory, migrateFeatures, migrateFilter } from '../../../shared/taxonomy.js';
 import { hoursFromText } from '../lib/hours.js';
@@ -54,7 +55,7 @@ export async function migrateSpots(db = mongoose.connection.db) {
   const textHours = await col.find({ hours: { $type: 'string' } }, { projection: { hours: 1, hoursText: 1, name: 1, source: 1 } }).toArray();
   const hourOps = textHours.map((s) => {
     const text = s.hours.trim();
-    const seed = s.source === 'seed' ? seedByName.get(s.name) : null;
+    const seed = isOfficialSource(s.source) ? seedByName.get(s.name) : null;
     const structured = seed && seed.hours === text ? seedHours(seed) : text ? hoursFromText(text) : null;
     return { updateOne: { filter: { _id: s._id }, update: { $set: { hours: structured, hoursText: s.hoursText || text } } } };
   });

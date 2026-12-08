@@ -718,7 +718,7 @@ r.get('/sessions/upcoming', requireAuth, async (req, res) => {
       const spot = spotLite(sById.get(idStr(s.spot)), now);
       return {
         id: idStr(s),
-        spot: { id: spot.id, name: spot.name, category: spot.category, lat: spot.lat, lng: spot.lng },
+        spot: { id: spot.id, name: spot.name, category: spot.category, isOfficial: spot.isOfficial, lat: spot.lat, lng: spot.lng },
         startsAt: s.startsAt,
         endsAt: s.endsAt,
         note: scope === 'mine' ? s.note || '' : '',

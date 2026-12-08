@@ -2,6 +2,7 @@
  * Filters, run in order after hydration (like home-mixer/filters). Each returns { kept, removed }.
  */
 import { FILTERS } from './params.js';
+import { isOfficialSource } from '../../../shared/spotSource.js';
 import { FEATURE_LABEL, idOf, norm } from './util.js';
 import { COMPUTED, FILTER_KEYS, matchesFilters as spotMatchesFilters, spotSearchText } from '../../../shared/taxonomy.js';
 
@@ -105,4 +106,11 @@ export const fatigueFilter = {
   },
 };
 
-export const FILTER_LIST = [duplicatesFilter, hiddenFilter, blockedAuthorFilter, chipsFilter, searchFilter, fatigueFilter];
+/** Official / community (docs/map-plan.md 2.5): `source` on the request, applied before scoring. */
+export const sourceFilter = {
+  name: 'source',
+  enabled: (q) => !!q.source && q.source !== 'all',
+  filter: (query, candidates) => split(candidates, (c) => isOfficialSource(c.spot.source) === (query.source === 'official')),
+};
+
+export const FILTER_LIST = [duplicatesFilter, hiddenFilter, blockedAuthorFilter, sourceFilter, chipsFilter, searchFilter, fatigueFilter];
