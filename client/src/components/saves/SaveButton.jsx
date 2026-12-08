@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Bookmark, ChevronDown } from 'lucide-react';
+import { isOn } from '../../lib/features.js';
 import { ensureStatus, openSaveSheet, toggleSave, useSaved } from '../../lib/saves.js';
 
 const LONG_PRESS_MS = 500;
@@ -23,6 +24,8 @@ export default function SaveButton({
   const timer = useRef(null);
   const longPressed = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  if (!isOn('saved')) return null; // Saved is inactive (lib/features.js)
 
   const showMore = type === 'spot' && (more ?? (variant === 'label' && size === 'md'));
   const label = name

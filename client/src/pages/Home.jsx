@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { LoaderCircle, Navigation } from 'lucide-react';
+import { isOn } from '../lib/features.js';
 import { metersBetween, startLive, stopLive, useLiveLocation } from '../lib/liveLocation.js';
 import AppShell from '../components/AppShell.jsx';
 import SpotMap from '../components/SpotMap.jsx';
@@ -380,7 +381,7 @@ export default function Home() {
             zoom={start.zoom}
             mapStyle={appearance.mapStyle}
             onMoveEnd={onMoveEnd}
-            sessionPins={sessionPins}
+            sessionPins={isOn('groups') ? sessionPins : null}
             highlightId={hoverId}
           >
             <WalkRadius origin={origin} radiusM={nearApi.radiusM} showPoint={near.kind === 'place' || near.kind === 'pin'} fitKey={`${near.kind}|${near.lat}|${near.lng}`} bottomInset={mobile ? sheetH : 0} />
@@ -403,14 +404,14 @@ export default function Home() {
           </div>
           <div className="map-overlay map-overlay--card" data-slot="preview">{cardMode === 'slot' && !dir.state && card?.node}</div>
           {!mobile && <DirectionsPanel state={dir.state} units={prefs.units} onClear={dir.clear} onChooseStart={chooseStart} />}
-          <div className="live-share">
+          {isOn('groups') && <div className="live-share">
             <button type="button" className={`live-share__button ${liveOn ? 'is-on' : ''}`} aria-pressed={liveOn} onClick={toggleLive}>
               {live.status === 'starting' ? <LoaderCircle className="spin" aria-hidden="true" /> : liveOn ? <span className="live-share__dot" aria-hidden="true" /> : <Navigation aria-hidden="true" />}
               <span>{live.status === 'starting' ? 'Finding you…' : liveOn ? 'Sharing live location' : 'Share live location'}</span>
               {liveOn && <span className="live-share__stop">Stop</span>}
             </button>
             {liveOn && live.fix && <p className="live-share__note" role="status">Only you can see your dot{live.fix.accuracy > 50 ? ` · accurate to about ${live.fix.accuracy} m` : ''}</p>}
-          </div>
+          </div>}
         </section>
         {mobile && (
           <MapBottomSheet snap={snap} onSnap={setSnap} title={dir.state ? `Walk to ${dir.state.spot.name}` : card ? (selectedSpot?.name || place?.name || 'Dropped pin') : f.summary} onHeight={setSheetH}>

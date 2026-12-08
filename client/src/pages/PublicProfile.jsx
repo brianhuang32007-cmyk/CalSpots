@@ -19,6 +19,7 @@ import { friendsApi, firstName } from '../components/friends/friendsApi.js';
 import Modal, { ConfirmDialog } from '../components/Modal.jsx';
 import { EmptyState, ErrorState } from '../components/States.jsx';
 import { groupsApi } from '../components/groups/groupsApi.js';
+import { isOn } from '../lib/features.js';
 import '../styles/profile.css';
 import '../styles/discuss-tables.css';
 
@@ -119,7 +120,7 @@ export default function PublicProfile() {
   // Message: friends, or anyone whose privacy lets everyone message them (profile.canMessage when the API sends it).
   const navigate = useNavigate();
   const [messaging, setMessaging] = useState(false);
-  const canMessage = !!signedInOther && !profile.viewerBlocked && relStatus !== 'blocked' && (profile.canMessage ?? relStatus === 'friends');
+  const canMessage = isOn('groups') && !!signedInOther && !profile.viewerBlocked && relStatus !== 'blocked' && (profile.canMessage ?? relStatus === 'friends');
   const openDm = async () => {
     setMessaging(true);
     try {
@@ -153,13 +154,13 @@ export default function PublicProfile() {
   const moreItems = signedInOther ? [
     { label: 'Share profile', onSelect: shareProfile },
     { label: 'Report', onSelect: () => setReporting(true) },
-    profile.viewerBlocked && relStatus !== 'blocked' && { label: 'Unblock', onSelect: toggleBlock },
-    !profile.viewerBlocked && relStatus !== 'friends' && relStatus !== 'blocked' && { label: 'Block', danger: true, onSelect: () => setConfirmBlock(true) },
+    profile.viewerBlocked && (relStatus !== 'blocked' || !isOn('friends')) && { label: 'Unblock', onSelect: toggleBlock },
+    !profile.viewerBlocked && (!isOn('friends') || (relStatus !== 'friends' && relStatus !== 'blocked')) && { label: 'Block', danger: true, onSelect: () => setConfirmBlock(true) },
   ] : [];
   const actions = profile && (
     profile.isSelf ? (
       <>
-        <Link to="/settings/profile" className="btn btn--secondary"><PenLine aria-hidden="true" /> Edit profile</Link>
+        {isOn('settings') && <Link to="/settings/profile" className="btn btn--secondary"><PenLine aria-hidden="true" /> Edit profile</Link>}
         <Menu
           label="More options for your profile"
           items={[{ label: 'Share profile', onSelect: shareProfile }]}
@@ -172,7 +173,7 @@ export default function PublicProfile() {
       </>
     ) : signedInOther ? (
       <>
-        {(!profile.viewerBlocked || relStatus === 'blocked') && <FriendButton person={personOf(profile)} onChange={onRelationship} size="md" />}
+        {isOn('friends') && (!profile.viewerBlocked || relStatus === 'blocked') && <FriendButton person={personOf(profile)} onChange={onRelationship} size="md" />}
         {!profile.viewerBlocked && relStatus !== 'blocked' && (
           <FollowButton username={profile.username} name={profile.displayName || profile.name} isFollowing={!!profile.isFollowing} canFollow={!!profile.canFollow} onChange={onFollow} />
         )}
@@ -210,15 +211,15 @@ export default function PublicProfile() {
               <p className="pp__notice body-14">You blocked @{profile.username}. You don’t see each other’s reviews, and they can’t open your profile.</p>
             )}
             <FollowCounts profile={profile} onOpen={setFollows} />
-            <PeopleLinks profile={profile} onOpen={setPeople} />
+            {isOn('friends') && <PeopleLinks profile={profile} onOpen={setPeople} />}
           </ProfileCard>
-          {Array.isArray(profile.groups) && (
+          {isOn('groups') && Array.isArray(profile.groups) && (
             <ProfileGroups profile={profile} canJoin={!!signedInOther} onGroups={(groups) => setProfile((p) => ({ ...p, groups }))} />
           )}
           <ProfileActivity profile={profile} />
         </div>
       )}
-      {people && profile && (
+      {isOn('friends') && people && profile && (
         <PeopleModal
           title={people === 'mutual' ? 'Mutual friends' : profile.isSelf ? 'Your friends' : `${firstName(personOf(profile))}’s friends`}
           path={`${path}/${people}`}

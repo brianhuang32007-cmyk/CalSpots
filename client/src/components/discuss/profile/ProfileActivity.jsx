@@ -12,6 +12,7 @@ import { LineTabs, TableRowSkeleton } from '../tables/ui.jsx';
 import CommentResult from '../search/CommentResult.jsx';
 import PagedFooter from '../search/PagedFooter.jsx';
 import usePaged from '../search/usePaged.js';
+import { isOn } from '../../../lib/features.js';
 import ProfileCollections from '../../collections/ProfileCollections.jsx';
 import { SpotName } from '../../spots/SpotBadge.jsx';
 import SpotBadge from '../../spots/SpotBadge.jsx';
@@ -52,7 +53,7 @@ const EMPTY = {
 export default function ProfileActivity({ profile }) {
   const [params, setParams] = useSearchParams();
   const allowed = profile.activityTabs || { overview: true, posts: true, comments: true, spots: true };
-  const tabs = TABS.filter((t) => (t.id === 'collections' ? allowed.collections !== false : allowed[t.id]));
+  const tabs = TABS.filter((t) => (t.id === 'saved' || t.id === 'collections') && !isOn('saved') ? false : (t.id === 'collections' ? allowed.collections !== false : allowed[t.id]));
   const tab = tabs.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'overview';
   const sorts = SORTS[tab];
   const sort = sorts?.some((s) => s.value === params.get('sort')) ? params.get('sort') : 'new';

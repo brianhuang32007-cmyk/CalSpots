@@ -1,5 +1,6 @@
 import { createElement as h, useEffect, useSyncExternalStore } from 'react';
 import { api } from './api.js';
+import { isOn } from './features.js';
 import { pushToast } from '../components/Toast.jsx';
 
 /**
@@ -154,7 +155,7 @@ export function openSaveSheet(type, id, name) { host.openSheet?.({ type, id, nam
 function offerAfterSave(type, id, name) {
   const text = name ? `Saved ${name}` : 'Saved';
   if (type === 'spot') toastWith(text, 'Add to collection', () => openSaveSheet(type, id, name));
-  else toastWith(text, 'View saved', () => host.navigate?.('/saved'));
+  else if (isOn('saved')) toastWith(text, 'View saved', () => host.navigate?.('/saved'));
 }
 
 /** Save (or update) an item. Resolves to true when it is saved, false when it failed. */

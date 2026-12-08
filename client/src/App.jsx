@@ -38,6 +38,7 @@ import AppearanceSection from './pages/settings/AppearanceSection.jsx';
 import MapSection from './pages/settings/MapSection.jsx';
 import AccessibilitySection from './pages/settings/AccessibilitySection.jsx';
 import HelpSection from './pages/settings/HelpSection.jsx';
+import { isOn } from './lib/features.js';
 import KeyboardShortcuts from './components/KeyboardShortcuts.jsx';
 import SavesHost from './components/saves/SavesHost.jsx';
 
@@ -46,6 +47,9 @@ function OldThreadRedirect() {
   const { id } = useParams();
   return <Navigate to={`/t/general/posts/${id}`} replace />;
 }
+
+// An inactive section (lib/features.js): its routes stay defined, but visiting them goes to Discover.
+const gated = (key, el) => (isOn(key) ? el : <Navigate to="/discover" replace />);
 
 const signedIn = (el) => <ProtectedRoute>{el}</ProtectedRoute>;
 const signedOut = (el) => <PublicOnlyRoute>{el}</PublicOnlyRoute>;
@@ -70,7 +74,7 @@ export const router = createBrowserRouter(
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/map" element={signedIn(<Home />)} />
-      <Route path="/settings" element={signedIn(<SettingsLayout />)}>
+      <Route path="/settings" element={gated('settings', signedIn(<SettingsLayout />))}>
         <Route path="profile" element={<ProfileSection />} />
         <Route path="account" element={<AccountSection />} />
         <Route path="privacy" element={<PrivacySection />} />
@@ -82,7 +86,7 @@ export const router = createBrowserRouter(
         <Route path="preferences" element={<Navigate to="/settings/appearance" replace />} />
         <Route path="*" element={<Navigate to="/settings" replace />} />
       </Route>
-      <Route path="/profile" element={<Navigate to="/settings/profile" replace />} />
+      <Route path="/profile" element={gated('settings', <Navigate to="/settings/profile" replace />)} />
       <Route path="/u/:username" element={<PublicProfile />} />
       <Route path="/help" element={<HelpPage />} />
       <Route path="/guidelines" element={<GuidelinesPage />} />
@@ -90,7 +94,7 @@ export const router = createBrowserRouter(
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/whats-new" element={<WhatsNewPage />} />
       <Route path="/shortcuts" element={<ShortcutsPage />} />
-      <Route path="/search" element={signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>)} />
+      <Route path="/search" element={gated('search', signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>))} />
       <Route path="/discover" element={signedIn(<Discover />)} />
       <Route path="/discuss" element={signedIn(<Discuss />)} />
       <Route path="/t/:handle/posts/:id" element={signedIn(<DiscussPost />)} />
@@ -103,14 +107,14 @@ export const router = createBrowserRouter(
       <Route path="/discuss/tables/new" element={signedIn(<TableNew />)} />
       <Route path="/discuss/search" element={signedIn(<DiscussSearch />)} />
       <Route path="/discussion/:id" element={<OldThreadRedirect />} />
-      <Route path="/friends" element={signedIn(<Friends />)} />
-      <Route path="/groups" element={signedIn(<Groups />)} />
-      <Route path="/groups/new" element={signedIn(<GroupsNew />)} />
-      <Route path="/groups/join/:code" element={signedIn(<GroupsJoin />)} />
-      <Route path="/groups/:id" element={signedIn(<Groups />)} />
-      <Route path="/groups/:id/info" element={signedIn(<Groups />)} />
-      <Route path="/saved" element={signedIn(<Saved />)} />
-      <Route path="/saved/collections/:id" element={signedIn(<CollectionPage />)} />
+      <Route path="/friends" element={gated('friends', signedIn(<Friends />))} />
+      <Route path="/groups" element={gated('groups', signedIn(<Groups />))} />
+      <Route path="/groups/new" element={gated('groups', signedIn(<GroupsNew />))} />
+      <Route path="/groups/join/:code" element={gated('groups', signedIn(<GroupsJoin />))} />
+      <Route path="/groups/:id" element={gated('groups', signedIn(<Groups />))} />
+      <Route path="/groups/:id/info" element={gated('groups', signedIn(<Groups />))} />
+      <Route path="/saved" element={gated('saved', signedIn(<Saved />))} />
+      <Route path="/saved/collections/:id" element={gated('saved', signedIn(<CollectionPage />))} />
       <Route path="/feed" element={<Navigate to="/discuss" replace />} />
       <Route path="/post" element={signedIn(<PostChooser />)} />
       <Route path="/post/thread" element={signedIn(<PostThread />)} />

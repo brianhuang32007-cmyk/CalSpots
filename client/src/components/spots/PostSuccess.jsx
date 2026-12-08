@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CategoryIcon } from '../../lib/categoryIcons.jsx';
+import { isOn } from '../../lib/features.js';
 import SpotShareDialog from './SpotShareDialog.jsx';
 import { NEW_SPOT_DAYS } from '@shared/taxonomy.js';
 
@@ -29,7 +30,7 @@ export default function PostSuccess({ spot, skippedTables = [], onAnother }) {
       </div>
       <div className="sf-done__actions">
         <Link to={`/spots/${spot.id}`} className="btn btn--primary">View spot</Link>
-        <button type="button" className="btn btn--secondary" onClick={() => setSharing(true)}>Share to a group chat</button>
+        {isOn('groups') && <button type="button" className="btn btn--secondary" onClick={() => setSharing(true)}>Share to a group chat</button>}
         <Link to={`/post/thread?spot=${spot.id}`} className="btn btn--secondary">Start a thread about it</Link>
         <button type="button" className="btn btn--ghost" onClick={onAnother}>Post another</button>
       </div>

@@ -17,6 +17,7 @@ import { Author, SpotLinkCard, TimeAgo, topicLabel } from '../components/posts/b
 import { copyText, threadUrl, threadsApi } from '../components/posts/postsApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { cached, clearApiCache } from '../lib/api.js';
+import { isOn } from '../lib/features.js';
 import '../styles/posts.css';
 
 function ThreadSkeletonPage() {
@@ -170,7 +171,7 @@ export default function Thread() {
                   label="Share"
                   trigger={(p) => <button {...p} className="btn btn--secondary btn--sm"><Share2 aria-hidden="true" />Share</button>}
                   items={[
-                    { label: 'Share to a group chat', onSelect: () => setDialog('share') },
+                    isOn('groups') && { label: 'Share to a group chat', onSelect: () => setDialog('share') },
                     { label: 'Copy link', onSelect: copy },
                   ]}
                 />

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import Modal from './Modal.jsx';
 import { SHORTCUTS } from '../pages/InfoPages.jsx';
+import { isOn } from '../lib/features.js';
 import { settingsHome } from '../lib/nav.js';
 
 const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
@@ -27,7 +28,7 @@ export default function KeyboardShortcuts() {
       }
       if (e.key === 'g') { pendingG.current = Date.now(); return; }
       if (Date.now() - pendingG.current < 1200) {
-        const to = { d: '/discover', m: '/map', s: settingsHome(), p: `/u/${user.username}` }[e.key];
+        const to = { d: '/discover', m: '/map', ...(isOn('settings') && { s: settingsHome() }), p: `/u/${user.username}` }[e.key];
         pendingG.current = 0;
         if (to) { e.preventDefault(); navigate(to); }
       }
@@ -44,7 +45,7 @@ export default function KeyboardShortcuts() {
           <div key={k}><dt>{k.split(' then ').map((p, i) => <span key={p}>{i > 0 && ' then '}<kbd>{p}</kbd></span>)}</dt><dd>{label}</dd></div>
         ))}
       </dl>
-      <p className="label-12 secondary">Turn shortcuts off in Settings › Accessibility.</p>
+      {isOn('settings') && <p className="label-12 secondary">Turn shortcuts off in Settings › Accessibility.</p>}
     </Modal>
   );
 }

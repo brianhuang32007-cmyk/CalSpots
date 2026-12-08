@@ -3,9 +3,13 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import AppShell from '../components/AppShell.jsx';
 import Logo from '../components/Logo.jsx';
+import { isOn } from '../lib/features.js';
 import { APP_VERSION } from './settings/HelpSection.jsx';
 
 /** Plain reading pages: signed in they sit in the app shell, signed out under a simple header. */
+// Settings is inactive (lib/features.js): name the page without linking to it.
+const SettingsLink = ({ to, children }) => (isOn('settings') ? <Link to={to}>{children}</Link> : <>{children}</>);
+
 function InfoPage({ title, updated, children }) {
   const { user } = useAuth();
   useEffect(() => { document.title = `${title} · CalSpots`; }, [title]);
@@ -29,7 +33,7 @@ export function HelpPage() {
   const qa = [
     ['What is CalSpots?', 'A map of places to study around UC Berkeley: libraries, cafés, lounges, outdoor spots and more, with notes and ratings from students.'],
     ['Who can sign up?', 'Anyone with a @berkeley.edu email address.'],
-    ['How do I save a spot?', 'Open the map, tap a pin and choose Save. Saved spots appear on your profile under Saved Spots (only you see them unless you choose to show them in Privacy and Location).'],
+    isOn('saved') && ['How do I save a spot?', 'Open the map, tap a pin and choose Save. Saved spots appear on your profile under Saved Spots (only you see them unless you choose to show them in Privacy and Location).'],
     ['How do I change what others see on my profile?', 'Settings › Privacy and Location. The preview at the top of Settings › Profile shows exactly what others see.'],
     ['I forgot my password.', 'Use “Forgot password?” on the sign-in page. We email a link to your Berkeley address, or to your backup email if you added one in Settings › Account.'],
     ['How does two-step verification work?', 'After your password, we email a 6-digit code to your Berkeley address. Turn it on in Settings › Account.'],
@@ -39,9 +43,9 @@ export function HelpPage() {
   ];
   return (
     <InfoPage title="Help center">
-      <p>Can’t find your answer? Use Send feedback or Contact the team in <Link to="/settings/help">Settings › Help and About</Link>.</p>
+      <p>Can’t find your answer? Use Send feedback or Contact the team in <SettingsLink to="/settings/help">Settings › Help and About</SettingsLink>.</p>
       <dl className="faq">
-        {qa.map(([q, a]) => (
+        {qa.filter(Boolean).map(([q, a]) => (
           <div key={q}><dt>{q}</dt><dd>{a}</dd></div>
         ))}
       </dl>
@@ -67,7 +71,7 @@ export function GuidelinesPage() {
         <li>Share someone’s location or study habits without their permission.</li>
       </ul>
       <h2 className="display-20" id="reporting">Reporting</h2>
-      <p>To report a person, open their profile and choose Report. To report a spot or anything else, use Report a problem in <Link to="/settings/help">Settings › Help and About</Link> and name the spot. Reports go to the CalSpots team; the person isn’t told who reported them.</p>
+      <p>To report a person, open their profile and choose Report. To report a spot or anything else, use Report a problem in <SettingsLink to="/settings/help">Settings › Help and About</SettingsLink> and name the spot. Reports go to the CalSpots team; the person isn’t told who reported them.</p>
     </InfoPage>
   );
 }
@@ -106,7 +110,7 @@ export function PrivacyPage() {
         <li>Only you can see your birthday.</li>
       </ul>
       <h2 className="display-20">Your controls</h2>
-      <p>Choose what others see in <Link to="/settings/privacy">Settings › Privacy and Location</Link>. Download everything we have about you, clear your history, or delete your account at any time.</p>
+      <p>Choose what others see in <SettingsLink to="/settings/privacy">Settings › Privacy and Location</SettingsLink>. Download everything we have about you, clear your history, or delete your account at any time.</p>
       <h2 className="display-20">Services we use</h2>
       <p>MongoDB Atlas stores the data, Vercel runs the site, Gmail sends account emails, and map images come from OpenStreetMap.</p>
     </InfoPage>
@@ -138,16 +142,16 @@ export const SHORTCUTS = [
   ['[', 'Show or hide the list (on the map)'],
   ['g then d', 'Go to Discover'],
   ['g then m', 'Go to the map'],
-  ['g then s', 'Go to settings'],
+  isOn('settings') && ['g then s', 'Go to settings'],
   ['g then p', 'Go to your profile'],
   ['Esc', 'Close a dialog'],
-];
+].filter(Boolean);
 
 export function ShortcutsPage() {
   const { user } = useAuth();
   return (
     <InfoPage title="Keyboard shortcuts">
-      {user && !user.settings.accessibility.shortcuts && <p className="form-alert">Shortcuts are turned off. Turn them on in <Link to="/settings/accessibility">Settings › Accessibility</Link>.</p>}
+      {user && !user.settings.accessibility.shortcuts && <p className="form-alert">Shortcuts are turned off. Turn them on in <SettingsLink to="/settings/accessibility">Settings › Accessibility</SettingsLink>.</p>}
       <dl className="shortcut-list">
         {SHORTCUTS.map(([k, label]) => (
           <div key={k}><dt>{k.split(' then ').map((p, i) => <span key={p}>{i > 0 && ' then '}<kbd>{p}</kbd></span>)}</dt><dd>{label}</dd></div>

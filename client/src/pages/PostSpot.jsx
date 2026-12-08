@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import AppShell from '../components/AppShell.jsx';
+import { isOn } from '../lib/features.js';
 import SpotForm from '../components/spots/SpotForm.jsx';
 
 /**
@@ -9,7 +10,7 @@ import SpotForm from '../components/spots/SpotForm.jsx';
  */
 export default function PostSpot() {
   const [params] = useSearchParams();
-  const shareTo = /^[a-f0-9]{24}$/i.test(params.get('shareTo') || '') ? params.get('shareTo') : null;
+  const shareTo = isOn('groups') && /^[a-f0-9]{24}$/i.test(params.get('shareTo') || '') ? params.get('shareTo') : null;
   // /post/spot?lat=&lng=&place= (from the Map's "Add a spot here"): the pin starts at that point.
   const lat = Number(params.get('lat'));
   const lng = Number(params.get('lng'));

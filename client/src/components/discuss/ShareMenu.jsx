@@ -7,6 +7,7 @@ import { useToast } from '../Toast.jsx';
 import ShareDialog from '../posts/ShareDialog.jsx';
 import { LIMITS, copyText } from '../posts/postsApi.js';
 import { clearApiCache } from '../../lib/api.js';
+import { isOn } from '../../lib/features.js';
 import TableChooser from './TableChooser.jsx';
 import { absolute, compactCount, discussApi } from './discussApi.js';
 
@@ -61,7 +62,7 @@ export default function ShareMenu({ post, onPatch, variant = 'card' }) {
         items={[
           canNativeShare() && { label: 'Share via…', onSelect: native },
           { label: 'Copy link', onSelect: copy },
-          { label: 'Send to a chat or friend', onSelect: () => setDialog('chat') },
+          (isOn('groups') || isOn('friends')) && { label: 'Send to a chat or friend', onSelect: () => setDialog('chat') },
           canCrosspost && { label: 'Crosspost to a Table', onSelect: () => setDialog('crosspost') },
         ]}
       />

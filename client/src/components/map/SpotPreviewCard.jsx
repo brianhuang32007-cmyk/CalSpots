@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Navigation, Share2, X } from 'lucide-react';
 import SpotBadge from '../spots/SpotBadge.jsx';
+import { isOn } from '../../lib/features.js';
 import SpotShareDialog from '../spots/SpotShareDialog.jsx';
 import PhotoCarousel from '../spots/PhotoCarousel.jsx';
 import { RatingLine } from '../discover/SpotCard.jsx';
@@ -62,9 +63,11 @@ export default function SpotPreviewCard({ spot, units = 'mi', variant = 'popup',
               <Navigation aria-hidden="true" />Directions
             </button>
             <SaveButton type="spot" id={spot.id} name={spot.name} initialSaved={spot.isSaved} size="sm" variant="label" />
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSharing(true)}>
-              <Share2 aria-hidden="true" />Share
-            </button>
+            {isOn('groups') && (
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSharing(true)}>
+                <Share2 aria-hidden="true" />Share
+              </button>
+            )}
           </div>
         </div>
       </div>

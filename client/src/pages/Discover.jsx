@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { api, cached } from '../lib/api.js';
 import Masonry, { MasonrySkeleton } from '../components/discover/Masonry.jsx';
 import SpotCard from '../components/discover/SpotCard.jsx';
+import { isOn } from '../lib/features.js';
 import { ActivityCard, CollectionCard, GroupSessionCard } from '../components/discover/FeedCards.jsx';
 import TypePrompt from '../components/discover/TypePrompt.jsx';
 import { markOpened, useEventLog, useImpressions } from '../components/discover/useEventLog.js';
@@ -298,8 +299,8 @@ export default function Discover() {
       );
     }
     if (c.type === 'collection') return <CollectionCard collection={c.collection} onApply={applyCollection} />;
-    if (c.type === 'friend_activity') return <ActivityCard activity={c.activity} onOpen={onOpen} />;
-    if (c.type === 'group_session') return <GroupSessionCard session={c.session} onOpen={onOpen} />;
+    if (c.type === 'friend_activity') return !isOn('friends') ? null : <ActivityCard activity={c.activity} onOpen={onOpen} />;
+    if (c.type === 'group_session') return !isOn('groups') ? null : <GroupSessionCard session={c.session} onOpen={onOpen} />;
     return null;
   }
 
@@ -317,7 +318,7 @@ export default function Discover() {
       <div className="container discover">
         <header className="discover__head">
           <h1 className="display-28">Discover</h1>
-          <p className="body-14 secondary">Study spots picked from what you save, rate and open, plus what’s popular on campus.</p>
+          <p className="body-14 secondary">{isOn('saved') ? 'Study spots picked from what you save, rate and open, plus what’s popular on campus.' : 'Study spots picked from what you rate and open, plus what’s popular on campus.'}</p>
         </header>
 
         <div className="discover__controls">
