@@ -31,7 +31,7 @@ export function DetailsStep({ draft, set, errors, part = 'all' }) {
   const main = part !== 'extra';
   const extra = part !== 'main';
   const showFeatures = isOn('spotFormSteps') || isOn('spotLabels'); // one-page form: features only show as labels when spotLabels is on
-  const suggestion = suggestedName(draft);
+  const suggestion = isOn('nameSuggestion') ? suggestedName(draft) : ''; // off: no name suggested from the chosen place
   const catId = useId();
   const featId = useId();
   return (

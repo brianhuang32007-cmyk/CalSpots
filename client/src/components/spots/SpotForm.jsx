@@ -25,14 +25,14 @@ import '../../styles/posts.css';
 import '../../styles/spot-form.css';
 
 const INTRO = {
-  location: 'Where is it? Pin the exact spot, not just the building.',
+  location: isOn('dropPin') ? 'Where is it? Pin the exact spot, not just the building.' : 'Where is it? Use your current location or search for the address.',
   photos: 'Add 1 to 8 photos. The first one is the cover.',
   details: 'What it’s called and what it’s like.',
   hours: 'When can students use it? Skip this if you’re not sure.',
   review: 'How was it to study here? You can skip this.',
   preview: 'This is how the spot will look. Check it, then post.',
 };
-const EDIT_INTRO = { ...INTRO, location: 'Where it is. Building and floor can change; the pin can’t.', preview: 'Check your changes, then save.' };
+const EDIT_INTRO = { ...INTRO, location: isOn('dropPin') ? 'Where it is. Building and floor can change; the pin can’t.' : 'Where it is. Building and floor can change; the location can’t.', preview: 'Check your changes, then save.' };
 
 // One-page mode (spotFormSteps off): the order sections appear in, so the first error in the page is the first one focused.
 const PAGE_FIELD_ORDER = ['name', 'category', 'categoryOther', 'location', 'dupes', 'building', 'floorOrRoom', 'description', 'features', 'hours', 'accessNotes', 'photos'];
@@ -60,7 +60,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
   const appearance = user.settings?.appearance || {};
 
   // ---------------------------------------------------------------- draft + restore
-  const restored = useRef(edit ? null : loadDraft(user.id));
+  const restored = useRef(edit || !isOn('spotDrafts') ? null : loadDraft(user.id));
   const [draft, setDraft] = useState(() => {
     if (edit) return draftFromSpot(original);
     // A point handed over by the Map ("Add a spot here") wins over an older saved draft's pin.
@@ -108,7 +108,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
 
   // Autosave (new spots only), a moment after the last change.
   useEffect(() => {
-    if (edit || posted) return undefined;
+    if (edit || posted || !isOn('spotDrafts')) return undefined;
     if (!draftHasContent(draft)) return undefined;
     setSavedState('saving');
     const t = setTimeout(() => { setSavedState(saveDraft(user.id, draft, step) ? 'saved' : 'failed'); }, 500);
@@ -358,7 +358,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
         <form className="sf-page" key={resets} noValidate onSubmit={(e) => { e.preventDefault(); (edit ? save : post)(); }} aria-labelledby="sf-page-title">
           <header className="sf-step__head">
             <h1 id="sf-page-title" className="display-28" tabIndex={-1} ref={headingRef}>{edit ? 'Edit spot' : 'Post a spot'}</h1>
-            <p className="body-14 secondary">{edit ? 'Change anything below, then save. The pin stays where it is.' : 'Fill in what you know. Name, location and a photo are required.'}</p>
+            <p className="body-14 secondary">{edit ? 'Change anything below, then save. The location stays where it is.' : 'Fill in what you know. Name, location and a photo are required.'}</p>
           </header>
 
           <section className="sf-sec" aria-labelledby="sf-sec-basics">
@@ -501,7 +501,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
           onConfirm={discard}
           onCancel={() => blocker.reset()}
         >
-          <p>{edit ? 'Your changes to this spot haven’t been saved. Discard them?' : `Your draft is saved on this device for now. Discard deletes it${draft.photos.length ? ', including the photos you added' : ''}.`}</p>
+          <p>{edit ? 'Your changes to this spot haven’t been saved. Discard them?' : isOn('spotDrafts') ? `Your draft is saved on this device for now. Discard deletes it${draft.photos.length ? ', including the photos you added' : ''}.` : `What you’ve entered${draft.photos.length ? ', including the photos you added,' : ''} will be lost. Discard it?`}</p>
         </ConfirmDialog>
       )}
     </div>
