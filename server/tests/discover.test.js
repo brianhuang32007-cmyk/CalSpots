@@ -13,6 +13,10 @@ import { Group, GroupMember, Message, StudySession, Poll } from '../src/models/G
 import { syncSeedSpots, SEED_SPOTS } from '../src/seed.js';
 import { buildDemo, clearDemo, seedDemo } from '../src/demo/generate.js';
 import { DEMO_PHOTOS } from '../src/demo/photos.js';
+import { Thread, Comment, Vote } from '../src/models/Post.js';
+import { Collection } from '../src/models/Collection.js';
+import { COMMUNITY_SPOTS } from '../src/demo/communitySpots.js';
+import { inArea } from '../src/lib/spotForm.js';
 import { openStatus, parseHours } from '../src/lib/hours.js';
 
 let mongo;
@@ -103,6 +107,67 @@ describe('demo data', () => {
     for (const m of [User, Event, Review, Save, HiddenSpot, Friendship, Group, GroupMember, Message, StudySession, Poll]) expect(await m.countDocuments({ isDemo: true })).toBe(0);
     expect(await Spot.countDocuments({ 'photos.isDemo': true })).toBe(0);
     expect(await User.exists({ _id: real._id })).toBeTruthy();
+    expect(await Save.exists({ user: real._id })).toBeTruthy();
+  });
+});
+
+describe('demo community spots', () => {
+  const counts = async () => ({
+    spots: await Spot.countDocuments({ isDemo: true }),
+    posts: await Thread.countDocuments({ type: 'new_spot', isDemo: true }),
+    reviews: await Review.countDocuments({ isDemo: true, spot: { $in: (await Spot.find({ isDemo: true }, { _id: 1 })).map((x) => x._id) } }),
+    saves: await Save.countDocuments({ isDemo: true, targetType: 'spot', target: { $in: (await Spot.find({ isDemo: true }, { _id: 1 })).map((x) => x._id) } }),
+  });
+
+  it('seeds ~12 community spots with posts, reviews and saves, leaves official spots alone, and clears them all', async () => {
+    const { user: real } = await newStudent();
+    const officialBefore = await Spot.countDocuments({ source: 'official' });
+    const realSpot = await Spot.create({ name: 'Real student spot', category: 'cafe', source: 'community', createdBy: real._id, location: { type: 'Point', coordinates: [-122.26, 37.87] } });
+    await insertSaves([{ user: real._id, targetType: 'spot', target: realSpot._id }]);
+
+    const out = await seedDemo({ now: new Date() });
+    expect(out.communitySpots.spots).toBe(COMMUNITY_SPOTS.length);
+    expect(await Spot.countDocuments({ source: 'official' })).toBe(officialBefore);
+    const demoSpots = await Spot.find({ isDemo: true }).lean();
+    expect(demoSpots).toHaveLength(12);
+    const demoUserIds = new Set((await User.find({ isDemo: true }, { _id: 1 }).lean()).map((u) => String(u._id)));
+    for (const sp of demoSpots) {
+      expect(sp.source).toBe('community');
+      expect(demoUserIds.has(String(sp.createdBy))).toBe(true);
+      expect(inArea(sp.location.coordinates[1], sp.location.coordinates[0])).toBe(true);
+      expect(sp.hours).toBeNull();
+      expect(sp.saveCount).toBe(await Save.countDocuments({ targetType: 'spot', target: sp._id }));
+      const rated = await Review.find({ spot: sp._id }).lean();
+      expect(sp.ratingCount).toBe(rated.length);
+      expect(new Set(rated.map((x) => String(x.user))).size).toBe(rated.length);
+      expect(rated.every((x) => x.isDemo)).toBe(true);
+      expect(await Thread.countDocuments({ type: 'new_spot', spot: sp._id, isDemo: true })).toBe(1);
+      expect(Date.now() - new Date(sp.createdAt).getTime()).toBeLessThan(62 * 24 * 3600 * 1000);
+    }
+    expect(demoSpots.filter((x) => x.building).length).toBeGreaterThanOrEqual(9);
+    const c = await counts();
+    expect(c.posts).toBe(12);
+    expect(c.reviews).toBeGreaterThan(20);
+    expect(c.saves).toBeGreaterThan(20);
+    expect(await Comment.countDocuments({ isDemo: true, post: { $in: (await Thread.find({ type: 'new_spot', isDemo: true }, { _id: 1 })).map((t) => t._id) } })).toBeGreaterThan(5);
+    expect(await Event.countDocuments({ isDemo: true, spot: { $in: demoSpots.map((x) => x._id) } })).toBeGreaterThan(100);
+
+    const second = await seedDemo({ now: new Date() }); // seed twice: same world
+    expect(second.communitySpots.spots).toBe(12);
+    expect(await Spot.countDocuments({ isDemo: true })).toBe(12);
+    expect((await counts()).posts).toBe(12);
+
+    const removed = await clearDemo();
+    expect(removed.communitySpots.spots).toBe(12);
+    expect(await Spot.countDocuments({ isDemo: true })).toBe(0);
+    expect(await Spot.countDocuments({ source: 'official' })).toBe(officialBefore);
+    expect(await Thread.countDocuments({ type: 'new_spot', spot: { $in: demoSpots.map((x) => x._id) } })).toBe(0);
+    for (const m of [Thread, Comment, Vote, Review, Save, Collection, Event]) expect(await m.countDocuments({ isDemo: true })).toBe(0);
+    expect(await Save.countDocuments({ target: { $in: demoSpots.map((x) => x._id) } })).toBe(0);
+    // Real students and their spots / saves stay
+    expect(await User.exists({ _id: real._id })).toBeTruthy();
+    expect(await Spot.exists({ _id: realSpot._id })).toBeTruthy();
+    expect((await Spot.findById(realSpot._id)).saveCount).toBe(1);
     expect(await Save.exists({ user: real._id })).toBeTruthy();
   });
 });

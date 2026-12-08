@@ -5,12 +5,14 @@ import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
 import { Review } from '../models/Activity.js';
-import { insertSaves, deleteSavesWhere } from '../lib/saves.js';
+import { insertSaves } from '../lib/saves.js';
 import { Event, Friendship, HiddenSpot, pairKey } from '../models/Discover.js';
 import { DEMO_PEOPLE, REVIEW_LINES } from './people.js';
 import { buildDemoGroups, insertDemoGroups, clearDemoGroups } from './groups.js';
 import { seedPosts, clearPosts } from './posts.js';
 import { seedDiscuss, clearDiscuss } from './discuss.js';
+import { seedDemoSaves, clearDemoSaves } from './saves.js';
+import { seedCommunitySpots, addCommunitySpotsToDemoCollections, clearCommunitySpots } from './communitySpots.js';
 import { LEGACY_STUDY_GROUPS } from '../lib/migrations.js';
 import { DEMO_PHOTOS } from './photos.js';
 
@@ -216,6 +218,8 @@ export function buildDemo(spots, { now = new Date(), seed = 2026, makeId = () =>
 
 /** Removes every demo record (and demo photos on spots). Real students' data is never touched. */
 export async function clearDemo() {
+  const demoIds = (await User.find({ isDemo: true }, { _id: 1 }).lean()).map((u) => u._id);
+  const communitySpots = await clearCommunitySpots(demoIds); // demo community spots and all that hangs on them (official spots stay)
   const discuss = await clearDiscuss(); // Tables, follows, views; needs the demo users to still exist
   const posts = await clearPosts(); // needs the demo users to still exist (looks up their ids)
   const demoUsers = await User.find({ isDemo: true }, { _id: 1 }).lean();
@@ -223,7 +227,7 @@ export async function clearDemo() {
   const results = await Promise.all([
     Event.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
     Review.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
-    deleteSavesWhere({ targetType: 'spot', $or: [{ isDemo: true }, { user: { $in: ids } }] }).then((deletedCount) => ({ deletedCount })),
+    clearDemoSaves(ids), // saves (spot, post, comment) and collections
     HiddenSpot.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
     Friendship.deleteMany({ $or: [{ isDemo: true }, { requester: { $in: ids } }, { recipient: { $in: ids } }] }),
     clearDemoGroups(ids),
@@ -237,10 +241,12 @@ export async function clearDemo() {
   return {
     posts,
     discuss,
+    communitySpots,
     users: users.deletedCount,
     events: results[0].deletedCount,
     reviews: results[1].deletedCount,
-    saves: results[2].deletedCount,
+    saves: results[2].saves,
+    collections: results[2].collections,
     hidden: results[3].deletedCount,
     friendships: results[4].deletedCount,
     groups: results[5].groups,
@@ -280,11 +286,16 @@ export async function seedDemo({ now = new Date(), seed = 2026 } = {}) {
   ]);
   await insertDemoGroups(world);
   const posts = await seedPosts(world);
+  const communitySpots = await seedCommunitySpots({ now, seed }); // before discuss/saves so they see these spots and posts
   const discuss = await seedDiscuss(world, { now });
+  const saved = await seedDemoSaves({ now, seed });
+  saved.communityInCollections = await addCommunitySpotsToDemoCollections({ seed });
   for (let i = 0; i < world.events.length; i += 1000) await Event.insertMany(world.events.slice(i, i + 1000), { ordered: false });
   return {
     posts,
     discuss,
+    communitySpots,
+    saved,
     users: world.users.length, saves: world.saves.length, reviews: world.reviews.length, hidden: world.hidden.length,
     friendships: world.friendships.length, groups: world.groups.length, messages: world.messages.length, events: world.events.length, spotsWithPhotos: photos,
   };

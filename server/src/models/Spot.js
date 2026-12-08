@@ -76,12 +76,15 @@ const spotSchema = new mongoose.Schema(
     // Saved (docs/saved-plan.md 1.3): how many students saved this spot. Kept by lib/saves.js (save, unsave,
     // migration, recount); never written anywhere else.
     saveCount: { type: Number, default: 0, min: 0 },
+    // Demo community spots (src/demo/communitySpots.js); `npm run clear:demo` deletes them. Never set on official spots.
+    isDemo: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
 
 spotSchema.index({ location: '2dsphere' });
 spotSchema.index({ source: 1, status: 1 });
+spotSchema.index({ isDemo: 1 }, { partialFilterExpression: { isDemo: true } });
 
 spotSchema.pre('validate', function hoursFromString() {
   if (typeof this.hours !== 'string') return;
