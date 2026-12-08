@@ -40,7 +40,7 @@ const PHOTOS = [
   },
 ];
 
-// Hero photo of Moffitt Library (Wikimedia Commons, CC BY-SA 3.0). The license requires a credit: it's in the footer.
+// Hero photo of Moffitt Library (Wikimedia Commons, CC BY-SA 3.0). The license requires a credit: it's the photo's hover tooltip.
 const MOFFITT = {
   src: '/images/spots/moffitt-exterior.jpg',
   alt: 'Moffitt Library seen across the lawn of Memorial Glade, with a student cycling past',
@@ -113,7 +113,7 @@ export default function Landing() {
           <figure className="moffitt">
             <div className="moffitt__stage">
               <div className="moffitt__frame">
-                <img src={MOFFITT.src} alt={MOFFITT.alt} width="1280" height="960" />
+                <img src={MOFFITT.src} alt={MOFFITT.alt} width="1280" height="960" title={`Photo: ${MOFFITT.credit}, ${MOFFITT.license} (Wikimedia Commons)`} />
               </div>
               <div className="moffitt__review">
                 <div className="moffitt__who">
@@ -181,9 +181,7 @@ export default function Landing() {
       <footer className="landing__footer">
         <div className="container landing__footer-inner">
           <Logo />
-          <span className="label-12">Made by Berkeley students.</span>
-          <a className="label-12" href="https://github.com/brianhuang32007-cmyk/CalSpots">Source on GitHub</a>
-          <span className="label-12 landing__credits">Top photo: <a href={MOFFITT.source}>{MOFFITT.credit}</a>, <a href={MOFFITT.licenseUrl}>{MOFFITT.license}</a></span>
+          <span className="label-12">Made by Brian Huang, Kotaro Kim, Tabitha Choi, Priya Sharma</span>
         </div>
       </footer>
     </div>
