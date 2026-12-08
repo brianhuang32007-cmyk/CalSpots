@@ -8,3 +8,4 @@ dist/
 .playwright-mcp/
 .env
 !.env.example
+.claude/settings.local.json

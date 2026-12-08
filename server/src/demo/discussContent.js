@@ -14,7 +14,7 @@ const CLASS_LABELS = [
 const UPDATE_LABELS = [
   { key: 'hours', name: 'Hours change' },
   { key: 'closure', name: 'Closure' },
-  { key: 'crowd', name: 'Crowd report' },
+  { key: 'spot_update', name: 'Spot update' },
   { key: 'general', name: 'General' },
 ];
 
@@ -77,11 +77,11 @@ export const DEMO_TABLES = [
     description: 'Boba places where you can actually sit and study.',
     about: 'Rate places on seating, outlets and how long they let you stay, not just the drinks.',
     owner: 'Emily', mods: [], members: ['Isabella', 'Grace', 'Mateo', 'Chloe', 'Hana', 'Jordan', 'Priya'],
-    rules: [{ title: 'Say when you went', description: 'Crowds change a lot by time of day.' }],
+    rules: [{ title: 'Say when you went', description: 'Hours and menus change, so a date helps.' }],
   },
   {
     handle: 'finals', displayName: 'Finals Week', category: 'campus_life', type: 'public', icon: 'purple', banner: 'purple',
-    description: 'RRR week and finals: extended hours, quiet spots, and checking in on each other.',
+    description: 'RRR week and finals: extended hours, quiet spots, and looking out for each other.',
     about: 'The megathread is pinned. Please put hours updates there so they are easy to find.',
     owner: 'Aaliyah', mods: ['Priya', 'Fatima'], members: ['Maya', 'Ethan', 'Sofia', 'Jordan', 'Daniel', 'Lucas', 'Omar', 'Grace', 'Chloe', 'Kwame', 'Emily', 'Noah', 'Isabella'],
     rules: [{ title: 'Be kind', description: 'Everyone is stressed.' }, { title: 'No exam content', description: 'Questions or answers from an exam get removed and reported.' }],
@@ -107,7 +107,7 @@ export const DEMO_TABLES = [
   },
   {
     handle: 'SpotUpdates', displayName: 'Spot Updates', category: 'study_spot', type: 'restricted', icon: 'gold', banner: 'gold',
-    description: 'Hours changes, closures and crowd reports from approved posters. Anyone can read.',
+    description: 'Hours changes, closures and other spot updates from approved posters. Anyone can read.',
     about: 'Only approved posters can post, so the feed stays accurate. Ask a moderator if you want to help.',
     owner: 'Chloe', mods: ['Kwame'], posters: ['Hana', 'Omar'],
     members: ['Maya', 'Ethan', 'Sofia', 'Priya', 'Grace', 'Ryan', 'Emily', 'Noah', 'Fatima', 'Hana', 'Omar'],
@@ -552,9 +552,9 @@ export const DEMO_DISCUSS_POSTS = [
     comments: [],
   },
   {
-    table: 'SpotUpdates', by: 'Kwame', label: 'crowd', hours: 1, votes: [3, 0], spots: ['Martin Luther King Jr. Student Union'],
-    title: 'MLK Union 2nd floor tables mostly empty right now',
-    body: 'About 15 free tables as of 2:40pm.',
+    table: 'SpotUpdates', by: 'Kwame', label: 'spot_update', hours: 1, votes: [3, 0], spots: ['Martin Luther King Jr. Student Union'],
+    title: 'MLK Union 2nd floor reopened after the repair',
+    body: 'The south side tables are back in use and the outlets work again.',
     comments: [],
   },
 

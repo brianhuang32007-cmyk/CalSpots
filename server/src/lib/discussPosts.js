@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import { Thread, Comment, Vote, SavedThread, TOPIC_LABELS } from '../models/Post.js';
+import { Thread, Comment, Vote, TOPIC_LABELS } from '../models/Post.js';
+import { savedIdSet } from './saves.js';
 import { Table, TableMember, DEFAULT_LABELS, ANSWERABLE_LABELS } from '../models/Table.js';
 import { PostHide, PostFollow } from '../models/Social.js';
 import { Spot } from '../models/Spot.js';
@@ -337,7 +338,7 @@ async function hydrate(posts, viewer, ctx) {
     spotPosts.length ? Spot.find({ _id: { $in: uniqIds(spotPosts.map((p) => p.spot)).map(oid) } }, { name: 1, category: 1, photos: { $slice: 1 }, features: 1, location: 1, address: 1, hours: 1, hoursText: 1, hiddenAt: 1, status: 1 }).lean() : [],
     spotPosts.some((p) => p.author) ? Review.find({ $or: spotPosts.filter((p) => p.author).map((p) => ({ spot: p.spot, user: p.author })) }, { spot: 1, user: 1, rating: 1, text: 1, anonymous: 1 }).lean() : [],
     myVotes(viewer, 'thread', ids),
-    vid ? idSet(SavedThread, { user: oid(vid), thread: { $in: ids } }, 'thread') : new Set(),
+    vid ? savedIdSet(vid, 'post', ids) : new Set(),
     vid ? idSet(PostHide, { user: oid(vid), post: { $in: ids } }, 'post') : new Set(),
     vid ? idSet(PostFollow, { user: oid(vid), post: { $in: ids } }, 'post') : new Set(),
   ]);
@@ -420,7 +421,8 @@ function buildCard(p, ctx, h, opts = {}) {
     shareCount: p.shareCount || 0,
     crosspostCount: p.crosspostCount || 0,
     myVote: h.votes.get(id) || 0,
-    saved: h.saved.has(id),
+    saved: h.saved.has(id), // older clients; isSaved is the Saved contract name
+    isSaved: h.saved.has(id),
     hidden: h.hidden.has(id),
     following: h.following.has(id),
     pinned,

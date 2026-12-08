@@ -3,7 +3,9 @@ import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
 import { Table, TableMember, ModAction, GENERAL_HANDLE, DEFAULT_LABELS, initialsOfName } from '../models/Table.js';
 import { Follow, PostView, PostHide, PostFollow } from '../models/Social.js';
-import { Thread, Comment, Vote, SavedThread, TOPICS } from '../models/Post.js';
+import { Thread, Comment, Vote, TOPICS } from '../models/Post.js';
+import { Save } from '../models/Save.js';
+import { insertSaves } from '../lib/saves.js';
 import { Event, Friendship } from '../models/Discover.js';
 import { runDiscussMigrations, ensureGeneralTable, recountPost } from '../lib/migrations.js';
 import { normalizeClassTag } from '../lib/posts.js';
@@ -465,7 +467,7 @@ export async function seedDiscuss(world = {}, { seed = 7, now: nowOpt } = {}) {
   await insertRaw(Thread, built.posts);
   await insertRaw(Comment, built.comments);
   await insertRaw(Vote, built.votes);
-  if (built.saves.length) await insertRaw(SavedThread, built.saves);
+  if (built.saves.length) await insertSaves(built.saves.map((s) => ({ user: s.user, targetType: 'post', target: s.thread, isDemo: true, createdAt: s.createdAt, updatedAt: s.updatedAt })));
   await insertRaw(ModAction, [...modActions, ...built.modActions]);
   await insertRaw(PostFollow, built.postFollows);
 
@@ -529,7 +531,7 @@ export async function seedDiscuss(world = {}, { seed = 7, now: nowOpt } = {}) {
   const [storedVotes, storedComments, storedSaves] = await Promise.all([
     Vote.find({ targetType: 'thread', targetId: { $in: allIds }, isDemo: true }, { user: 1, targetType: 1, targetId: 1, value: 1, createdAt: 1 }).lean(),
     Comment.find({ post: { $in: allIds }, isDemo: true, status: 'active' }, { author: 1, post: 1, createdAt: 1 }).lean(),
-    SavedThread.find({ thread: { $in: allIds }, isDemo: true }, { user: 1, thread: 1, createdAt: 1 }).lean(),
+    Save.find({ targetType: 'post', target: { $in: allIds }, isDemo: true }, { user: 1, target: 1, createdAt: 1 }).lean().then((rows) => rows.map((r) => ({ user: r.user, thread: r.target, createdAt: r.createdAt }))),
   ]);
   const activity = buildDiscussActivity({ users, posts: allPosts, memberOf, votes: storedVotes, comments: storedComments, saves: storedSaves, members, follows, now, seed });
   await insertRaw(Event, activity.events);

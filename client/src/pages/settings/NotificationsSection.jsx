@@ -24,8 +24,7 @@ const GROUPS = [
   ['Spots', [
     ['new_spots_near', 'New spots added near me'],
     ['saved_spot_changed', 'A saved spot changed its hours or info'],
-    ['crowd_alerts', 'Crowd alerts for my saved spots', 'For example, “Moffitt is getting full”. Coming later.'],
-    ['finals_reminders', 'Finals-week reminders and busy-time alerts'],
+    ['finals_reminders', 'Finals-week reminders'],
   ]],
   ['From CalSpots', [
     ['weekly_digest', 'Weekly digest email', 'Top-rated new spots from the week.'],

@@ -5,7 +5,8 @@ import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
 import { Spot } from '../src/models/Spot.js';
-import { Session, LoginEvent, Notification, Review, SavedSpot } from '../src/models/Activity.js';
+import { Session, LoginEvent, Notification, Review } from '../src/models/Activity.js';
+import { Save } from '../src/models/Save.js';
 import { PostMedia, SpotEdit, Thread } from '../src/models/Post.js';
 import {
   CATEGORIES, FEATURES, CONFLICTS, CATEGORY_LABELS, FEATURE_LABELS, findConflict, toggleFeature, migrateCategory, migrateFeatures,
@@ -52,7 +53,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([User, Session, LoginEvent, Notification, Review, SavedSpot, Spot, PostMedia, SpotEdit, Thread].map((m) => m.deleteMany({})));
+  await Promise.all([User, Session, LoginEvent, Notification, Review, Save, Spot, PostMedia, SpotEdit, Thread].map((m) => m.deleteMany({})));
   await Promise.all([User.syncIndexes(), Spot.syncIndexes()]);
 });
 

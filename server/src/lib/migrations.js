@@ -8,6 +8,7 @@ import { hotScore, pathSegment, childPath, wilsonLowerBound, controversy } from 
 import { buildingKey } from '../recommend/util.js';
 import { migrateTaxonomy } from '../migrations/2026-12-taxonomy.js';
 import { migrateSaves } from '../migrations/2026-12-saves.js';
+import { migrateNoCrowd } from '../migrations/2026-12-no-crowd.js';
 import { hashOf, bootJobDone, markBootJob } from './bootState.js';
 
 /*
@@ -269,7 +270,7 @@ let once = null;
  * The marker hash also covers the migration functions' source, so editing one re-runs them everywhere.
  */
 const MIGRATIONS_VERSION = '2026-12-07.1';
-const migrationsHash = () => hashOf([MIGRATIONS_VERSION, ...[migrateTaxonomy, migrateStudyGroups, runDiscussMigrations, ensureGeneralTable, migrateThreadsToPosts, migrateSpotPosts, backfillCommentPaths, migrateSaves].map(String)]);
+const migrationsHash = () => hashOf([MIGRATIONS_VERSION, ...[migrateTaxonomy, migrateStudyGroups, runDiscussMigrations, ensureGeneralTable, migrateThreadsToPosts, migrateSpotPosts, backfillCommentPaths, migrateSaves, migrateNoCrowd].map(String)]);
 
 /**
  * Runs every migration once per process, and (lib/bootState.js) only once per migration code across processes:
@@ -316,6 +317,13 @@ function runAllMigrations() {
         console.log(`[migrations] saves: ${s.spots} spot saves and ${s.posts} post saves copied, ${s.saveCounts} spot save counts set`);
       }
       return { ...r, saves: s };
+    })
+    .then(async (r) => {
+      const c = await migrateNoCrowd(); // crowd removal: stored check-in / crowd alert settings, crowd labels
+      if (c && (c.users || c.notifications || c.tables || c.posts)) {
+        console.log(`[migrations] crowd removal: ${c.users} users, ${c.notifications} notifications, ${c.tables} tables, ${c.posts} posts`);
+      }
+      return { ...r, noCrowd: c };
     })
     .catch((err) => {
       console.error('[migrations] failed:', err.message);

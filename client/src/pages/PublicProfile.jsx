@@ -212,7 +212,6 @@ export default function PublicProfile() {
             <FollowCounts profile={profile} onOpen={setFollows} />
             <PeopleLinks profile={profile} onOpen={setPeople} />
           </ProfileCard>
-          <StudyingNow profile={profile} />
           {Array.isArray(profile.groups) && (
             <ProfileGroups profile={profile} canJoin={!!signedInOther} onGroups={(groups) => setProfile((p) => ({ ...p, groups }))} />
           )}
@@ -318,14 +317,6 @@ function PeopleModal({ title, path, empty, canAct, onClose }) {
       )}
     </Modal>
   );
-}
-
-/**
- * "Where they're studying right now". Placeholder: CalSpots has no check-ins yet, so this renders
- * nothing. When check-ins ship, show the spot and since-when here (respecting privacy.showCheckIns).
- */
-function StudyingNow() {
-  return null;
 }
 
 const GROUP_ACTION = {

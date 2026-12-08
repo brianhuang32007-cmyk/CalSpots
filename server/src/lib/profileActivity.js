@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
-import { Post, Comment, Vote, SavedThread } from '../models/Post.js';
+import { Post, Comment, Vote } from '../models/Post.js';
+import { Save } from '../models/Save.js';
 import { Spot } from '../models/Spot.js';
-import { Review, SavedSpot } from '../models/Activity.js';
+import { Review } from '../models/Activity.js';
 import { Table, TableMember } from '../models/Table.js';
 import { blockedEitherWay } from './friends.js';
 import { hiddenTableIds, tableCards } from './tables.js';
@@ -230,36 +231,30 @@ function ownTablesSource(ctx) {
   };
 }
 
-/** Posts the owner saved (self only). */
+/** Posts the owner saved (self only). Saves: lib/saves.js (Save, targetType 'post'). */
 function savedPostsSource(ctx) {
   return {
     key: (s) => [num(s.createdAt), idStr(s)],
-    fetch: (after, n) => SavedThread.find({ user: ctx.owner._id, ...below('createdAt', after, true) }).sort({ createdAt: -1, _id: -1 }).limit(n).lean(),
+    fetch: (after, n) => Save.find({ user: ctx.owner._id, targetType: 'post', ...below('createdAt', after, true) }).sort({ createdAt: -1, _id: -1 }).limit(n).lean(),
     accept: afterReady(ctx, async (rows) => {
-      const posts = await postsById(rows.map((s) => s.thread));
+      const posts = await postsById(rows.map((s) => s.target));
       return rows
-        .filter((s) => postVisible(ctx, posts.get(idStr(s.thread))))
-        .map((s) => ({ kind: 'post', id: idStr(s.thread), at: s.createdAt, key: [num(s.createdAt), idStr(s)], post: posts.get(idStr(s.thread)) }));
+        .filter((s) => postVisible(ctx, posts.get(idStr(s.target))))
+        .map((s) => ({ kind: 'post', id: idStr(s.target), at: s.createdAt, key: [num(s.createdAt), idStr(s)], post: posts.get(idStr(s.target)) }));
     }),
   };
 }
 
-/** Spots the owner saved (self only). SavedSpot has no timestamps: the save time comes from its _id. */
+/** Spots the owner saved (self only). Saves: lib/saves.js (Save, targetType 'spot'). */
 function savedSpotsSource(ctx) {
-  const at = (s) => s._id.getTimestamp();
   return {
-    key: (s) => [at(s).getTime(), idStr(s)],
-    fetch: async (after, n) => {
-      const q = { user: ctx.owner._id };
-      if (after) q._id = { $lt: ObjectId.createFromTime(Math.floor(after[0] / 1000) + 1) };
-      const rows = await SavedSpot.find(q).sort({ _id: -1 }).limit(n + 20).lean();
-      return rows.filter((s) => !after || cmpKey([at(s).getTime(), idStr(s)], after) < 0).slice(0, n);
-    },
+    key: (s) => [num(s.createdAt), idStr(s)],
+    fetch: (after, n) => Save.find({ user: ctx.owner._id, targetType: 'spot', ...below('createdAt', after, true) }).sort({ createdAt: -1, _id: -1 }).limit(n).lean(),
     accept: async (rows) => {
-      const spots = rows.length ? await Spot.find({ _id: { $in: rows.map((s) => s.spot) } }).lean() : [];
+      const spots = rows.length ? await Spot.find({ _id: { $in: rows.map((s) => s.target) } }).lean() : [];
       const byId = new Map(spots.map((s) => [idStr(s), s]));
-      return rows.filter((s) => byId.has(idStr(s.spot))).map((s) => ({
-        kind: 'spot', id: idStr(s.spot), at: at(s), key: [at(s).getTime(), idStr(s)], spot: byId.get(idStr(s.spot)), post: null, saved: true,
+      return rows.filter((s) => byId.has(idStr(s.target))).map((s) => ({
+        kind: 'spot', id: idStr(s.target), at: s.createdAt, key: [num(s.createdAt), idStr(s)], spot: byId.get(idStr(s.target)), post: null, saved: true,
       }));
     },
   };
@@ -343,7 +338,7 @@ async function serialize(ctx, entries) {
         const post = cardById.get(idStr(e.post));
         if (post) item.post = post;
       }
-      if (e.saved) item.saved = true;
+      if (e.saved) { item.saved = true; item.isSaved = true; }
       items.push(item);
     } else if (e.kind === 'review') {
       const r = e.review;

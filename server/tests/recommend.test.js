@@ -3,7 +3,8 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { User } from '../src/models/User.js';
 import { Spot } from '../src/models/Spot.js';
-import { Review, SavedSpot } from '../src/models/Activity.js';
+import { Review } from '../src/models/Activity.js';
+import { insertSaves } from '../src/lib/saves.js';
 import { Event, Friendship, HiddenSpot } from '../src/models/Discover.js';
 import { Group, GroupMember } from '../src/models/Group.js';
 import { syncSeedSpots } from '../src/seed.js';
@@ -478,12 +479,12 @@ beforeAll(async () => {
   // Libby saves quiet libraries; Cass saves cafés for group work; Sam has friends who rate things.
   const libby = await makeUser('Libby', { study: { spotTypes: ['library'], lookFor: ['silent'], times: ['morning'] }, blocked: [blocked._id] });
   await User.updateOne({ _id: blocker._id }, { $set: { blocked: [libby._id] } });
-  await SavedSpot.insertMany(['Doe Library North Reading Room', 'Bancroft Library Reading Room', 'Earth Sciences & Map Library'].map((n) => ({ user: libby._id, spot: spotId(n) })));
+  await insertSaves(['Doe Library North Reading Room', 'Bancroft Library Reading Room', 'Earth Sciences & Map Library'].map((n) => ({ user: libby._id, targetType: 'spot', target: spotId(n) })));
   await Review.create({ spot: spotId('Chemistry, Astronomy & Physics Library'), user: libby._id, rating: 5 });
   await HiddenSpot.create({ user: libby._id, spot: spotId('Blue Bottle Coffee') });
 
   const cass = await makeUser('Cass', { study: { spotTypes: ['cafe', 'boba'], lookFor: ['talking'], times: ['afternoon'] } });
-  await SavedSpot.insertMany(['Caffe Strada', 'Golden Bear Café', 'Sharetea'].map((n) => ({ user: cass._id, spot: spotId(n) })));
+  await insertSaves(['Caffe Strada', 'Golden Bear Café', 'Sharetea'].map((n) => ({ user: cass._id, targetType: 'spot', target: spotId(n) })));
 
   const sam = await makeUser('Sam');
   const alex = await makeUser('Alex');

@@ -3,7 +3,10 @@ import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { User, AVATAR_COLORS, BANNER_COLORS, RESIDENCES, SPOT_TYPES, LOOK_FOR, STUDY_TIMES } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
-import { Session, LoginEvent, Image, Review, SavedSpot, Notification, Feedback } from '../models/Activity.js';
+import { Session, LoginEvent, Image, Review, Notification, Feedback } from '../models/Activity.js';
+import { Save } from '../models/Save.js';
+import { Collection } from '../models/Collection.js';
+import { saveTarget, unsaveTarget, deleteSavesOf } from '../lib/saves.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { logEvent } from '../lib/events.js';
 import { isTest } from '../config.js';
@@ -303,7 +306,7 @@ export async function deleteAccount(user, { keepContent }) {
   }
   await Promise.all([
     Review.updateMany({ helpfulBy: id }, { $pull: { helpfulBy: id } }),
-    SavedSpot.deleteMany({ user: id }),
+    deleteSavesOf(id), // Saved: every save and collection (Spot.saveCount lowered)
     Session.deleteMany({ user: id }),
     LoginEvent.deleteMany({ user: id }),
     Notification.deleteMany({ user: id }),
@@ -390,12 +393,31 @@ meRouter.put('/map-position', async (req, res) => {
   res.json({ ok: true, saved: true });
 });
 
+/** The Saved part of the data export: saved spots (with notes), posts, comments and collections. */
+async function exportSaves(userId, saves) {
+  const ids = (type) => saves.filter((s) => s.targetType === type).map((s) => s.target);
+  const [spots, cols] = await Promise.all([
+    Spot.find({ _id: { $in: ids('spot') } }, { name: 1 }).lean(),
+    Collection.find({ user: userId }).sort({ createdAt: 1 }).lean(),
+  ]);
+  const spotName = new Map(spots.map((s) => [String(s._id), s.name]));
+  const colName = new Map(cols.map((c) => [String(c._id), c.name]));
+  return {
+    savedSpots: saves.filter((s) => s.targetType === 'spot').map((s) => ({
+      spot: spotName.get(String(s.target)) ?? null, spotId: String(s.target), note: s.note || '', collections: (s.collections || []).map((c) => colName.get(String(c))).filter(Boolean), savedAt: s.createdAt,
+    })),
+    savedPosts: saves.filter((s) => s.targetType === 'post').map((s) => ({ postId: String(s.target), savedAt: s.createdAt })),
+    savedComments: saves.filter((s) => s.targetType === 'comment').map((s) => ({ commentId: String(s.target), savedAt: s.createdAt })),
+    collections: cols.map((c) => ({ name: c.name, description: c.description || '', isPublic: !!c.isPublic, spots: (c.spots || []).map((id) => spotName.get(String(id)) ?? String(id)), createdAt: c.createdAt })),
+  };
+}
+
 meRouter.get('/export', async (req, res) => {
   const u = req.user;
   const [spots, reviews, saved, sessions, logins, notifications] = await Promise.all([
     Spot.find({ createdBy: u._id }),
     Review.find({ user: u._id }).populate('spot', 'name'),
-    SavedSpot.find({ user: u._id }).populate('spot', 'name'),
+    Save.find({ user: u._id }).sort({ createdAt: -1 }).lean(),
     Session.find({ user: u._id }),
     LoginEvent.find({ user: u._id }).sort({ at: -1 }),
     Notification.find({ user: u._id }).sort({ createdAt: -1 }),
@@ -407,7 +429,7 @@ meRouter.get('/export', async (req, res) => {
     recentlyViewed: u.recentSpots,
     spotsPosted: spots.map((s) => s.toPublic()),
     reviews: reviews.map((r) => ({ spot: r.spot?.name, rating: r.rating, text: r.text, anonymous: r.anonymous, helpfulVotes: r.helpfulBy.length, createdAt: r.createdAt })),
-    savedSpots: saved.map((s) => ({ spot: s.spot?.name, savedAt: s.createdAt })),
+    ...(await exportSaves(u._id, saved)),
     sessions: sessions.map((s) => ({ device: s.device, browser: s.browser, location: s.location, startedAt: s.createdAt, lastActiveAt: s.lastActiveAt, signedOutAt: s.revokedAt })),
     signIns: logins.map((l) => ({ at: l.at, success: l.success, method: l.method, device: l.device, browser: l.browser, location: l.location })),
     notifications: notifications.map((n) => ({ type: n.type, title: n.title, body: n.body, at: n.createdAt, readAt: n.readAt })),
@@ -417,25 +439,24 @@ meRouter.get('/export', async (req, res) => {
 });
 
 // ---------------------------------------------------------------- Saved spots and notifications
+// Aliases kept for older clients (docs/saved-plan.md 2): the new API is /api/saves (routes/saves.js).
 meRouter.get('/saved', async (req, res) => {
-  const saved = await SavedSpot.find({ user: req.user._id }).sort({ createdAt: -1 }).populate('spot');
-  res.json({ spots: saved.filter((s) => s.spot).map((s) => ({ ...s.spot.toPublic(), savedAt: s.createdAt })) });
+  const saved = await Save.find({ user: req.user._id, targetType: 'spot' }).sort({ createdAt: -1 }).limit(500).lean();
+  const spots = await Spot.find({ _id: { $in: saved.map((s) => s.target) } });
+  const byId = new Map(spots.map((s) => [String(s._id), s]));
+  res.json({
+    spots: saved.filter((s) => byId.has(String(s.target))).map((s) => ({ ...byId.get(String(s.target)).toPublic(), savedAt: s.createdAt, note: s.note || '', isSaved: true })),
+  });
 });
 
 meRouter.put('/saved/:spotId', async (req, res) => {
-  const id = req.params.spotId;
-  if (!ObjectId.isValid(id) || !(await Spot.exists({ _id: id }))) return res.status(404).json({ error: 'That spot doesn’t exist.' });
-  const r = await SavedSpot.updateOne({ user: req.user._id, spot: id }, { $setOnInsert: { user: req.user._id, spot: id } }, { upsert: true });
-  if (r.upsertedCount) await logEvent(req.user._id, id, 'save');
-  res.json({ ok: true, saved: true });
+  await saveTarget(req.user, 'spot', req.params.spotId);
+  res.json({ ok: true, saved: true, isSaved: true });
 });
 
 meRouter.delete('/saved/:spotId', async (req, res) => {
-  if (ObjectId.isValid(req.params.spotId)) {
-    const { deletedCount } = await SavedSpot.deleteOne({ user: req.user._id, spot: req.params.spotId });
-    if (deletedCount) await logEvent(req.user._id, req.params.spotId, 'unsave');
-  }
-  res.json({ ok: true, saved: false });
+  await unsaveTarget(req.user, 'spot', req.params.spotId);
+  res.json({ ok: true, saved: false, isSaved: false });
 });
 
 const unreadCount = (userId) => Notification.countDocuments({ user: userId, readAt: null });

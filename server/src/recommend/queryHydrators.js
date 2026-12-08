@@ -9,7 +9,9 @@
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Spot, ACTIVE } from '../models/Spot.js';
-import { Review, SavedSpot } from '../models/Activity.js';
+import { Review } from '../models/Activity.js';
+import { Save } from '../models/Save.js';
+import { spotSaveRows } from '../lib/saves.js';
 import { Event, HiddenSpot, Friendship } from '../models/Discover.js';
 import { Group, GroupMember } from '../models/Group.js';
 import { resolveSettings } from '../lib/settings.js';
@@ -51,7 +53,7 @@ export const historyHydrator = {
     const now = query.now.getTime();
     const since14 = new Date(now - WINDOWS.impressionDays * DAY_MS);
     const [saves, reviews, events, hides] = await Promise.all([
-      SavedSpot.find({ user: vid, createdAt: before(query.snapshotAt) }, { spot: 1, createdAt: 1 }).lean(),
+      spotSaveRows({ user: vid, createdAt: before(query.snapshotAt) }),
       Review.find({ user: vid, createdAt: before(query.snapshotAt) }, { spot: 1, rating: 1, text: 1, createdAt: 1 }).lean(),
       Event.aggregate([
         { $match: { user: vid, at: { $gte: new Date(now - WINDOWS.historyDays * DAY_MS), $lte: query.snapshotAt } } },
@@ -90,7 +92,7 @@ export const friendsHydrator = {
     const [users, reviews, saves] = await Promise.all([
       User.find({ _id: { $in: ids }, deactivatedAt: null }).select('username firstName lastName displayName avatar settings').lean(),
       Review.find({ user: { $in: ids }, anonymous: { $ne: true }, createdAt: window }, { spot: 1, user: 1, rating: 1, text: 1, createdAt: 1 }).sort({ createdAt: -1 }).limit(1000).lean(),
-      SavedSpot.find({ user: { $in: ids }, createdAt: window }, { spot: 1, user: 1, createdAt: 1 }).sort({ createdAt: -1 }).limit(1000).lean(),
+      spotSaveRows({ user: { $in: ids }, createdAt: window }, { limit: 1000 }),
     ]);
     return { friendsRaw: { users, reviews, saves } };
   },
@@ -152,7 +154,7 @@ export function setRecommendCache(enabled) { cacheEnabled = !!enabled; clearReco
 
 async function statsFingerprint() {
   const parts = await Promise.all(
-    [Review, SavedSpot].flatMap((m) => [m.findOne({}, { _id: 1 }).sort({ _id: -1 }).lean(), m.estimatedDocumentCount()])
+    [Review, Save].flatMap((m) => [m.findOne({}, { _id: 1 }).sort({ _id: -1 }).lean(), m.estimatedDocumentCount()])
   );
   return parts.map((p) => (p && typeof p === 'object' ? idOf(p) : String(p))).join(':');
 }
@@ -164,7 +166,7 @@ export async function computeGlobalStats({ now, snapshotAt }) {
   const recent = (field) => ({ $sum: { $cond: [{ $gte: [field, since7] }, 1, 0] } });
   const [reviews, saves, events] = await Promise.all([
     Review.aggregate([{ $match: { createdAt: before(snapshotAt) } }, { $group: { _id: '$spot', n: { $sum: 1 }, sum: { $sum: '$rating' }, recent: recent('$createdAt') } }]),
-    SavedSpot.aggregate([{ $match: { createdAt: before(snapshotAt) } }, { $group: { _id: '$spot', n: { $sum: 1 }, recent: recent('$createdAt') } }]),
+    Save.aggregate([{ $match: { targetType: 'spot', createdAt: before(snapshotAt) } }, { $group: { _id: '$target', n: { $sum: 1 }, recent: recent('$createdAt') } }]),
     Event.aggregate([
       { $match: { at: { $gte: since14, ...before(snapshotAt) }, type: { $in: ['impression', 'open', 'dwell', 'save'] } } },
       { $group: { _id: { spot: '$spot', type: '$type', user: '$user' }, n: { $sum: 1 }, recent: recent('$at') } },

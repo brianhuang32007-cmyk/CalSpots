@@ -31,7 +31,7 @@ async function student() {
     birthday: '2005-04-02', gradYear: new Date().getUTCFullYear() + 2, major: 'Statistics', acceptTerms: true,
   });
   expect(res.status).toBe(201);
-  return { agent, user: await User.findOne({ usernameLower: username }), username, firstName };
+  return { agent, user: await User.findOne({ usernameLower: username }), username, firstName, password: `quiet-carrel-${n}0x` };
 }
 
 async function befriend(a, b) {
@@ -586,5 +586,78 @@ describe('demo saves', () => {
     expect(cleared.collections).toBe(cols.length);
     expect(await Save.countDocuments()).toBe(1);
     expect((await Spot.findById(doe._id)).saveCount).toBe(1);
+  });
+});
+
+// ------------------------------------------------------------------ old routes, other callers, account deletion
+
+describe('aliases and callers', () => {
+  it('old routes (/api/me/saved, /api/posts/:id/save, /api/threads/:id/save) read and write the new saves', async () => {
+    const [maya, jonah] = [await student(), await student()];
+    expect((await maya.agent.put(`/api/me/saved/${doe._id}`)).body).toEqual({ ok: true, saved: true, isSaved: true });
+    expect(await Save.exists({ user: maya.user._id, targetType: 'spot', target: doe._id })).toBeTruthy();
+    expect((await Spot.findById(doe._id)).saveCount).toBe(1);
+    const old = await maya.agent.get('/api/me/saved');
+    expect(old.body.spots.map((s) => s.id)).toEqual([String(doe._id)]);
+    expect((await list(maya, 'type=spot')).body.items.map((i) => i.id)).toEqual([String(doe._id)]);
+    const detail = await maya.agent.get(`/api/spots/${doe._id}`);
+    expect(detail.body.spot).toMatchObject({ saved: true, isSaved: true, saveCount: 1, mySave: { note: '', collectionIds: [] } });
+    expect((await jonah.agent.get(`/api/spots/${doe._id}`)).body.spot).toMatchObject({ saved: false, isSaved: false, mySave: null });
+    expect((await maya.agent.delete(`/api/me/saved/${doe._id}`)).body).toEqual({ ok: true, saved: false, isSaved: false });
+    expect((await Spot.findById(doe._id)).saveCount).toBe(0);
+    expect((await maya.agent.put(`/api/me/saved/${new mongoose.Types.ObjectId()}`)).status).toBe(404);
+
+    const post = (await newPost(maya)).body.post;
+    expect((await jonah.agent.post(`/api/posts/${post.id}/save`)).body).toEqual({ saved: true, isSaved: true });
+    expect((await jonah.agent.get(`/api/posts/${post.id}`)).body.post).toMatchObject({ saved: true, isSaved: true });
+    expect((await jonah.agent.get('/api/saves/counts')).body.posts).toBe(1);
+    expect((await jonah.agent.delete(`/api/threads/${post.id}/save`)).body).toEqual({ saved: false, isSaved: false });
+    expect((await jonah.agent.post(`/api/threads/${post.id}/save`)).body).toEqual({ saved: true, isSaved: true });
+    expect((await jonah.agent.get('/api/threads?saved=1')).body.threads.map((t) => t.id)).toEqual([post.id]);
+    // The profile's Saved tab (self only) reads the same saves.
+    await save(jonah, 'spot', kresge._id);
+    const tab = await jonah.agent.get(`/api/users/${jonah.username}/activity?type=saved`);
+    expect(tab.status).toBe(200);
+    expect(tab.body.items.map((i) => i.id).sort()).toEqual([post.id, String(kresge._id)].sort());
+  });
+
+  it('a spot or post deleted by its poster leaves the saves in place as placeholders', async () => {
+    const [maya, jonah] = [await student(), await student()];
+    const spot = { id: String((await makeSpot('Third floor nook in Evans', { category: 'study_room', createdBy: maya.user._id, source: 'student' }))._id) };
+    await save(jonah, 'spot', spot.id);
+    expect((await maya.agent.delete(`/api/spots/${spot.id}`)).status).toBe(200);
+    expect(await Spot.exists({ _id: spot.id })).toBeNull();
+    expect((await list(jonah, 'type=spot')).body.items).toEqual([expect.objectContaining({ id: spot.id, available: false, placeholder: 'spot_unavailable' })]);
+    const post = (await newPost(maya, { title: 'Gone soon' })).body.post;
+    await save(jonah, 'post', post.id);
+    expect((await maya.agent.delete(`/api/posts/${post.id}`)).status).toBe(200);
+    const item = (await list(jonah, 'type=post')).body.items[0];
+    expect(item).toMatchObject({ id: post.id, available: false, placeholder: 'deleted' });
+    expect(JSON.stringify(item)).not.toContain('Gone soon');
+  });
+
+  it('deleting an account deletes its saves and collections (and lowers saveCount)', async () => {
+    const [maya, jonah] = [await student(), await student()];
+    await newCollection(maya, { name: 'Mine', isPublic: true, spotIds: [String(doe._id), String(strada._id)] });
+    await save(jonah, 'spot', doe._id);
+    const post = (await newPost(jonah)).body.post;
+    await save(maya, 'post', post.id);
+    expect((await Spot.findById(doe._id)).saveCount).toBe(2);
+    const res = await maya.agent.post('/api/me/delete').send({ username: maya.username, password: maya.password, keepContent: false });
+    expect(res.status).toBe(200);
+    expect(await Save.countDocuments({ user: maya.user._id })).toBe(0);
+    expect(await Collection.countDocuments({ user: maya.user._id })).toBe(0);
+    expect((await Spot.findById(doe._id)).saveCount).toBe(1);
+    expect((await Spot.findById(strada._id)).saveCount).toBe(0);
+    expect(await Save.countDocuments({ user: jonah.user._id })).toBe(1);
+  });
+
+  it('the data export lists saves, notes and collections', async () => {
+    const maya = await student();
+    await newCollection(maya, { name: 'Exam spots', spotIds: [String(doe._id)] });
+    await maya.agent.patch(`/api/saves/spot/${doe._id}`).send({ note: 'Seat 14' });
+    const data = (await maya.agent.get('/api/me/export')).body;
+    expect(data.savedSpots).toEqual([expect.objectContaining({ spot: 'Doe Library North Reading Room', note: 'Seat 14', collections: ['Exam spots'] })]);
+    expect(data.collections).toEqual([expect.objectContaining({ name: 'Exam spots', spots: ['Doe Library North Reading Room'] })]);
   });
 });

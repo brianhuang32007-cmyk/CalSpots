@@ -5,7 +5,9 @@ import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
 import { Spot } from '../src/models/Spot.js';
-import { Review, SavedSpot } from '../src/models/Activity.js';
+import { Review } from '../src/models/Activity.js';
+import { Save } from '../src/models/Save.js';
+import { insertSaves } from '../src/lib/saves.js';
 import { Event, Friendship, HiddenSpot } from '../src/models/Discover.js';
 import { Group, GroupMember, Message, StudySession, Poll } from '../src/models/Group.js';
 import { syncSeedSpots, SEED_SPOTS } from '../src/seed.js';
@@ -37,7 +39,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([Event, HiddenSpot, SavedSpot, Review].map((m) => m.deleteMany({ isDemo: { $ne: true } })));
+  await Promise.all([Event, HiddenSpot, Save, Review].map((m) => m.deleteMany({ isDemo: { $ne: true } })));
 });
 
 describe('hours', () => {
@@ -83,7 +85,7 @@ describe('demo data', () => {
   it('seeds and clears without touching real students', async () => {
     const { user: real } = await newStudent();
     const moffitt = await spotNamed('Moffitt Library, 4th floor');
-    await SavedSpot.create({ user: real._id, spot: moffitt._id });
+    await insertSaves([{ user: real._id, targetType: 'spot', target: moffitt._id }]);
     const out = await seedDemo({ now: new Date() });
     expect(out.users).toBe(20);
     expect(await User.countDocuments({ isDemo: true })).toBe(20);
@@ -98,10 +100,10 @@ describe('demo data', () => {
 
     const removed = await clearDemo();
     expect(removed.users).toBe(20);
-    for (const m of [User, Event, Review, SavedSpot, HiddenSpot, Friendship, Group, GroupMember, Message, StudySession, Poll]) expect(await m.countDocuments({ isDemo: true })).toBe(0);
+    for (const m of [User, Event, Review, Save, HiddenSpot, Friendship, Group, GroupMember, Message, StudySession, Poll]) expect(await m.countDocuments({ isDemo: true })).toBe(0);
     expect(await Spot.countDocuments({ 'photos.isDemo': true })).toBe(0);
     expect(await User.exists({ _id: real._id })).toBeTruthy();
-    expect(await SavedSpot.exists({ user: real._id })).toBeTruthy();
+    expect(await Save.exists({ user: real._id })).toBeTruthy();
   });
 });
 

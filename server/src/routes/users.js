@@ -2,7 +2,8 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
-import { Review, SavedSpot } from '../models/Activity.js';
+import { Review } from '../models/Activity.js';
+import { Save } from '../models/Save.js';
 import { Group, GroupMember, JoinRequest } from '../models/Group.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { isTest } from '../config.js';
@@ -243,8 +244,11 @@ usersRouter.get('/:username/:tab', async (req, res) => {
   }
   if (tab === 'saved') {
     if (!isSelf && !privacy.showSaved) return res.status(403).json({ error: 'Saved spots are hidden on this profile.' });
-    const saved = await SavedSpot.find({ user: owner._id }).sort({ createdAt: -1 }).limit(100).populate('spot');
-    return res.json({ items: saved.filter((s) => s.spot).map((s) => s.spot.toPublic()) });
+    // Spots only; never the owner's notes or collections (those stay private: docs/saved-plan.md 2).
+    const saved = await Save.find({ user: owner._id, targetType: 'spot' }, { target: 1 }).sort({ createdAt: -1 }).limit(100).lean();
+    const spots = await Spot.find({ _id: { $in: saved.map((s) => s.target) }, ...(isSelf ? {} : { status: { $nin: ['hidden', 'removed'] }, hiddenAt: null }) });
+    const byId = new Map(spots.map((s) => [String(s._id), s]));
+    return res.json({ items: saved.filter((s) => byId.has(String(s.target))).map((s) => byId.get(String(s.target)).toPublic()) });
   }
   res.status(404).json({ error: 'Not found.' });
 });

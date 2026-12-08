@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
 import { Spot } from '../src/models/Spot.js';
-import { SavedSpot } from '../src/models/Activity.js';
+import { insertSaves } from '../src/lib/saves.js';
 import { Group, GroupMember, GroupBan, Invite, JoinRequest, Message, MUTED_FOREVER } from '../src/models/Group.js';
 import { migrateStudyGroups, LEGACY_STUDY_GROUPS } from '../src/lib/migrations.js';
 import { can, visibleGroupFilter, GROUP_NOT_FOUND } from '../src/lib/groups.js';
@@ -120,7 +120,7 @@ describe('privacy', () => {
     const owner = await student({ major: 'Statistics' });
     const viewer = await student({ major: 'Statistics' });
     await befriend(owner, viewer);
-    await SavedSpot.create({ user: viewer.user._id, spot: spot._id });
+    await insertSaves([{ user: viewer.user._id, targetType: 'spot', target: spot._id }]);
     const pub = await createGroup(owner, { name: 'Open stats table', topic: 'STAT 20', homeSpot: String(spot._id) });
     const inv = await createGroup(owner, { name: 'Invite stats table', topic: 'STAT 20', privacy: 'invite_only', homeSpot: String(spot._id) });
     const priv = await createGroup(owner, { name: 'Secret stats table', topic: 'STAT 20', privacy: 'private', homeSpot: String(spot._id) });

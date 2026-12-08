@@ -181,7 +181,6 @@ export default function PrivacySection() {
         <ToggleRow id="pa-reviews" label="Show my reviews on my profile" checked={p.showReviews} onChange={(v) => save({ showReviews: v })} />
         <ToggleRow id="pa-saved" label="Show my saved spots on my profile" checked={p.showSaved} onChange={(v) => save({ showSaved: v })} />
         <ToggleRow id="pa-anon" label="Post reviews anonymously by default" description="Your reviews show as “Anonymous student”. You can change it on each review." checked={p.anonymousReviews} onChange={(v) => save({ anonymousReviews: v })} />
-        <ToggleRow id="pa-checkin" label="Show when I’m studying at a spot" description="Check-ins aren’t available yet. This choice will apply when they are." checked={p.showCheckIns} onChange={(v) => save({ showCheckIns: v })} />
         <ToggleRow id="pa-online" label="Let others see I’m online in the feed" description="The feed isn’t available yet. This choice will apply when it is." checked={p.showOnline} onChange={(v) => save({ showOnline: v })} />
       </SettingGroup>
 

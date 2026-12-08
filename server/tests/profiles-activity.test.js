@@ -4,10 +4,11 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
-import { Notification, Review, SavedSpot } from '../src/models/Activity.js';
+import { Notification, Review } from '../src/models/Activity.js';
+import { insertSaves } from '../src/lib/saves.js';
 import { Spot } from '../src/models/Spot.js';
 import { Table, TableMember } from '../src/models/Table.js';
-import { Post, Comment, Vote, SavedThread } from '../src/models/Post.js';
+import { Post, Comment, Vote } from '../src/models/Post.js';
 import { Friendship, Event } from '../src/models/Discover.js';
 import { Follow } from '../src/models/Social.js';
 import { blockUser } from '../src/lib/friends.js';
@@ -352,8 +353,8 @@ describe('activity', () => {
 
   it('saved is self only; upvoted is self only unless privacy.showUpvoted', async () => {
     const w = await world();
-    await SavedThread.create({ user: w.ana.user._id, thread: w.benPost._id });
-    await SavedSpot.create({ user: w.ana.user._id, spot: w.spot._id });
+    await insertSaves([{ user: w.ana.user._id, targetType: 'post', target: w.benPost._id }]);
+    await insertSaves([{ user: w.ana.user._id, targetType: 'spot', target: w.spot._id }]);
     expect((await activity(w.ben.agent, 'ana_r', 'saved')).status).toBe(403);
     const saved = await activity(w.ana.agent, 'ana_r', 'saved');
     expect(saved.body.items.map((i) => i.kind).sort()).toEqual(['post', 'spot']);

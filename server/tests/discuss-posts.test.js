@@ -9,7 +9,8 @@ import { Session, LoginEvent, Notification, Review } from '../src/models/Activit
 import { Friendship, Event } from '../src/models/Discover.js';
 import { Table, TableMember } from '../src/models/Table.js';
 import { PostHide, PostFollow } from '../src/models/Social.js';
-import { Thread, Comment, Vote, Report, SavedThread, PostMedia } from '../src/models/Post.js';
+import { Thread, Comment, Vote, Report, PostMedia } from '../src/models/Post.js';
+import { Save } from '../src/models/Save.js';
 import { blockUser } from '../src/lib/friends.js';
 import { ensureGeneralTable } from '../src/lib/migrations.js';
 import { buildingKey } from '../src/recommend/util.js';
@@ -68,7 +69,7 @@ async function chain(post, people, n) {
 
 const clearAll = () => Promise.all([
   User, Session, LoginEvent, Notification, Friendship, Event, Spot, Review, Table, TableMember, PostHide, PostFollow,
-  Thread, Comment, Vote, Report, SavedThread, PostMedia,
+  Thread, Comment, Vote, Report, Save, PostMedia,
 ].map((m) => m.deleteMany({})));
 
 beforeAll(async () => {
@@ -83,7 +84,7 @@ afterAll(async () => {
 afterEach(() => vi.restoreAllMocks());
 beforeEach(async () => {
   await clearAll();
-  await Promise.all([User.syncIndexes(), Vote.syncIndexes(), Thread.syncIndexes(), Table.syncIndexes(), TableMember.syncIndexes(), PostFollow.syncIndexes(), PostHide.syncIndexes(), SavedThread.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Vote.syncIndexes(), Thread.syncIndexes(), Table.syncIndexes(), TableMember.syncIndexes(), PostFollow.syncIndexes(), PostHide.syncIndexes(), Save.syncIndexes()]);
   await ensureGeneralTable();
 });
 
@@ -183,7 +184,7 @@ describe('posts', () => {
     const p = (await newPost(maya)).body.post;
     expect((await jonah.agent.post(`/api/posts/${p.id}/hide`)).body).toEqual({ hidden: true });
     expect((await jonah.agent.post(`/api/posts/${p.id}/follow`)).body).toEqual({ following: true });
-    expect((await jonah.agent.post(`/api/posts/${p.id}/save`)).body).toEqual({ saved: true });
+    expect((await jonah.agent.post(`/api/posts/${p.id}/save`)).body).toEqual({ saved: true, isSaved: true });
     const seen = (await jonah.agent.get(`/api/posts/${p.id}`)).body.post;
     expect(seen).toMatchObject({ hidden: true, following: true, saved: true });
     expect((await jonah.agent.delete(`/api/posts/${p.id}/hide`)).body).toEqual({ hidden: false });

@@ -58,16 +58,8 @@ const reviewSchema = new Schema(
 reviewSchema.index({ spot: 1, user: 1 }, { unique: true, partialFilterExpression: { user: { $type: 'objectId' } } });
 export const Review = model('Review', reviewSchema);
 
-const savedSpotSchema = new Schema(
-  {
-    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    spot: { type: Schema.Types.ObjectId, ref: 'Spot', required: true },
-    isDemo: { type: Boolean, default: false },
-  },
-  { timestamps: true }
-);
-savedSpotSchema.index({ user: 1, spot: 1 }, { unique: true });
-export const SavedSpot = model('SavedSpot', savedSpotSchema);
+// Saved spots moved to models/Save.js (targetType 'spot'); the old `savedspots` collection is read only by
+// migrations/2026-12-saves.js.
 
 /** In-app notifications. Email copies are sent at the same time when the student allows it. */
 const notificationSchema = new Schema(

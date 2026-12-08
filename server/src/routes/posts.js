@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
-import { Thread, Comment, SavedThread, TOPICS, LIMITS } from '../models/Post.js';
+import { Thread, Comment, TOPICS, LIMITS } from '../models/Post.js';
+import { saveTarget, unsaveTarget } from '../lib/saves.js';
 import { ANSWERABLE_LABELS, LABEL_KEY_RE } from '../models/Table.js';
 import { PostHide, PostFollow } from '../models/Social.js';
 import { Event } from '../models/Discover.js';
@@ -216,7 +217,16 @@ function toggle(path, key, Model, { field = 'post', event } = {}) {
 }
 toggle('hide', 'hidden', PostHide, { event: 'post_hide' });
 toggle('follow', 'following', PostFollow);
-toggle('save', 'saved', SavedThread, { field: 'thread', event: 'post_save' });
+// Save: aliases of POST /api/saves and DELETE /api/saves/post/:id (lib/saves.js writes and logs post_save).
+postsRouter.post('/:id/save', requireAuth, actionBurst, async (req, res) => {
+  const { post } = await loadVisiblePost(req.user, req.params.id);
+  await saveTarget(req.user, 'post', post._id, { skipCheck: true, surface: String(req.query.surface || '') });
+  res.json({ saved: true, isSaved: true });
+});
+postsRouter.delete('/:id/save', requireAuth, actionBurst, async (req, res) => {
+  await unsaveTarget(req.user, 'post', req.params.id);
+  res.json({ saved: false, isSaved: false });
+});
 
 /** The same person sharing the same post on the same channel counts once per 10 minutes. */
 const SHARE_DEDUPE_MS = 10 * 60 * 1000;

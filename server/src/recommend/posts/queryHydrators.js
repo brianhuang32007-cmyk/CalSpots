@@ -14,7 +14,8 @@ import { Table, TableMember } from '../../models/Table.js';
 import { Post, Vote } from '../../models/Post.js';
 import { Follow, PostHide, PostView } from '../../models/Social.js';
 import { Event } from '../../models/Discover.js';
-import { Review, SavedSpot } from '../../models/Activity.js';
+import { Review } from '../../models/Activity.js';
+import { spotSaveRows } from '../../lib/saves.js';
 import { friendIdsOf, blockedEitherWay } from '../../lib/friends.js';
 import { hiddenTableIds, isBanActive } from '../../lib/tables.js';
 import { POST_VIEW_TTL_DAYS } from '../../models/Social.js';
@@ -128,7 +129,7 @@ export const interestsHydrator = {
     const vid = oid(query.viewerId);
     if (!vid) return { interests: { spots: new Set() } };
     const [saves, reviews] = await Promise.all([
-      SavedSpot.find({ user: vid }, { spot: 1 }).sort({ createdAt: -1 }).limit(SOURCES.spots.maxSpots).lean(),
+      spotSaveRows({ user: vid }, { limit: SOURCES.spots.maxSpots }),
       Review.find({ user: vid, rating: { $gte: 4 } }, { spot: 1 }).sort({ createdAt: -1 }).limit(SOURCES.spots.maxSpots).lean(),
     ]);
     return { interests: { spots: new Set([...saves, ...reviews].map((r) => idOf(r.spot))) } };

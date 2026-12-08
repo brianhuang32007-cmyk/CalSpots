@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Thread, Comment, Vote, SavedThread, Report, PostMedia, LIMITS } from '../models/Post.js';
+import { Thread, Comment, Vote, Report, PostMedia, LIMITS } from '../models/Post.js';
 import { Table, ANSWERABLE_LABELS } from '../models/Table.js';
 import { PostHide, PostFollow, PostView } from '../models/Social.js';
 import { Spot } from '../models/Spot.js';
@@ -226,7 +226,10 @@ export async function editPost(user, postId, d) {
   return lean;
 }
 
-/** Removes a post with everything attached (comments, votes, saves, hides, follows, views, its photos). Reports resolve. */
+/**
+ * Removes a post with everything attached (comments, votes, hides, follows, views, its photos). Reports resolve.
+ * Saves of the post and its comments stay: the Saved page shows them as 'deleted' placeholders (lib/savedList.js).
+ */
 export async function deleteThreadCascade(thread, by) {
   const comments = await Comment.find({ $or: [{ post: thread._id }, { parentType: 'thread', parentId: thread._id }] }, { _id: 1, photo: 1 }).lean();
   const commentIds = comments.map((c) => c._id);
@@ -234,7 +237,6 @@ export async function deleteThreadCascade(thread, by) {
   await Promise.all([
     Comment.deleteMany({ _id: { $in: commentIds } }),
     Vote.deleteMany({ $or: [{ targetType: 'thread', targetId: thread._id }, { targetType: 'comment', targetId: { $in: commentIds } }] }),
-    SavedThread.deleteMany({ thread: thread._id }),
     PostHide.deleteMany({ post: thread._id }),
     PostFollow.deleteMany({ post: thread._id }),
     PostView.deleteMany({ post: thread._id }),
@@ -272,7 +274,6 @@ export async function deletePost(user, postId, { hard = false } = {}) {
   await post.save();
   await Promise.all([
     mediaIds.length ? PostMedia.deleteMany({ _id: { $in: mediaIds } }) : null,
-    SavedThread.deleteMany({ thread: post._id }),
     PostFollow.deleteMany({ post: post._id }),
   ]);
   return 'soft';

@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
-import { Thread, Comment, Vote, Report, SavedThread, PostMedia, SpotEdit } from '../models/Post.js';
+import { Thread, Comment, Vote, Report, PostMedia, SpotEdit } from '../models/Post.js';
+import { insertSaves, deleteSavesWhere } from '../lib/saves.js';
 import { hotScore, normalizeClassTag } from '../lib/posts.js';
 import { childPath, wilsonLowerBound, controversy } from '../discuss/contract.js';
 
@@ -413,7 +414,7 @@ export async function seedPosts(world = {}, { seed = 11 } = {}) {
   await Thread.insertMany(threads, { ordered: false });
   await Comment.insertMany(comments, { ordered: false });
   for (let i = 0; i < votes.length; i += 1000) await Vote.insertMany(votes.slice(i, i + 1000), { ordered: false });
-  if (saves.length) await SavedThread.insertMany(saves, { ordered: false });
+  if (saves.length) await insertSaves(saves.map((s) => ({ user: s.user, targetType: 'post', target: s.thread, isDemo: true, createdAt: s.createdAt, updatedAt: s.updatedAt })));
   return { threads: threads.length, comments: comments.length, votes: votes.length, saves: saves.length };
 }
 
@@ -433,7 +434,10 @@ export async function clearPosts() {
     Comment.deleteMany({ _id: { $in: demoComments } }),
     Vote.deleteMany({ $or: [{ isDemo: true }, { user: { $in: demoUsers } }, { targetType: 'thread', targetId: { $in: demoThreads } }, { targetType: 'comment', targetId: { $in: demoComments } }] }),
     Report.deleteMany({ $or: [{ isDemo: true }, { reporter: { $in: demoUsers } }, { targetType: 'thread', targetId: { $in: demoThreads } }, { targetType: 'comment', targetId: { $in: demoComments } }] }),
-    SavedThread.deleteMany({ $or: [{ isDemo: true }, { user: { $in: demoUsers } }, { thread: { $in: demoThreads } }] }),
+    deleteSavesWhere({ $or: [
+      { targetType: { $in: ['post', 'comment'] }, $or: [{ isDemo: true }, { user: { $in: demoUsers } }] },
+      { targetType: 'post', target: { $in: demoThreads } }, { targetType: 'comment', target: { $in: demoComments } },
+    ] }).then((deletedCount) => ({ deletedCount })),
     PostMedia.deleteMany({ $or: [{ isDemo: true }, { owner: { $in: demoUsers } }] }),
     SpotEdit.deleteMany({ $or: [{ isDemo: true }, { user: { $in: demoUsers } }] }),
   ]);

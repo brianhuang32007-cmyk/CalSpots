@@ -5,9 +5,12 @@ import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { User } from '../src/models/User.js';
 import { Spot } from '../src/models/Spot.js';
-import { Session, LoginEvent, Image, Review, SavedSpot, Notification } from '../src/models/Activity.js';
+import { Session, LoginEvent, Image, Review, Notification } from '../src/models/Activity.js';
+import { Save } from '../src/models/Save.js';
 import { devInbox } from '../src/lib/mailer.js';
 import { deliveryFor, inQuietHours, notify } from '../src/lib/notify.js';
+import { migrateNoCrowd } from '../src/migrations/2026-12-no-crowd.js';
+import { DEMO_TABLES, DEMO_DISCUSS_POSTS } from '../src/demo/discussContent.js';
 import { formatAddress, reverseGeocode } from '../src/lib/geocode.js';
 
 let mongo;
@@ -45,7 +48,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([User, Spot, Session, LoginEvent, Image, Review, SavedSpot, Notification].map((m) => m.deleteMany({})));
+  await Promise.all([User, Spot, Session, LoginEvent, Image, Review, Save, Notification].map((m) => m.deleteMany({})));
   await User.syncIndexes();
   devInbox().length = 0;
 });
@@ -121,11 +124,54 @@ describe('settings', () => {
   });
 });
 
+describe('crowd and check-in removal', () => {
+  it('rejects the removed settings and never returns them', async () => {
+    const a = await agentFor(1);
+    expect((await a.patch('/api/me/settings/privacy').send({ showCheckIns: true })).status).toBe(400);
+    expect((await a.patch('/api/me/settings/notifications').send({ types: { crowd_alerts: { email: true } } })).status).toBe(400);
+    const s = (await a.get('/api/me')).body.user.settings;
+    expect(s.privacy).not.toHaveProperty('showCheckIns');
+    expect(s.notifications.types).not.toHaveProperty('crowd_alerts');
+  });
+
+  it('migration unsets stored keys, deletes crowd notifications and relabels crowd posts and Tables, idempotently', async () => {
+    const a = await agentFor(1);
+    const db = mongoose.connection.db;
+    const u = await User.findOne({});
+    await db.collection('users').updateOne({ _id: u._id }, { $set: { 'settings.privacy.showCheckIns': true, 'settings.notifications.types.crowd_alerts': { email: true, inApp: true }, 'settings.privacy.showSaved': true } });
+    await db.collection('notifications').insertMany([{ user: u._id, type: 'crowd_alerts', title: 'x' }, { user: u._id, type: 'review_reply', title: 'y' }]);
+    await db.collection('tables').insertMany([
+      { handle: 'a', handleLower: 'a', labels: [{ key: 'hours', name: 'Hours change' }, { key: 'crowd', name: 'Crowd report' }] },
+      { handle: 'b', handleLower: 'b', labels: [{ key: 'crowd', name: 'Crowd report' }, { key: 'spot_update', name: 'Spot update' }] },
+    ]);
+    await db.collection('threads').insertMany([{ label: 'crowd', title: 'p1' }, { label: 'hours', title: 'p2' }]);
+
+    const first = await migrateNoCrowd();
+    expect(first).toEqual({ users: 1, notifications: 1, tables: 2, posts: 1 });
+    const stored = await db.collection('users').findOne({ _id: u._id });
+    expect(stored.settings.privacy).toEqual({ showSaved: true });
+    expect(stored.settings.notifications?.types?.crowd_alerts).toBeUndefined();
+    expect(await db.collection('notifications').countDocuments({})).toBe(1);
+    expect((await db.collection('tables').findOne({ handle: 'a' })).labels.map((l) => l.key)).toEqual(['hours', 'spot_update']);
+    expect((await db.collection('tables').findOne({ handle: 'b' })).labels.map((l) => l.key)).toEqual(['spot_update']);
+    expect((await db.collection('threads').find({}).toArray()).map((t) => t.label).sort()).toEqual(['hours', 'spot_update']);
+    expect(await migrateNoCrowd()).toEqual({ users: 0, notifications: 0, tables: 0, posts: 0 });
+    // The strict schemas accept the cleaned data again.
+    expect((await a.patch('/api/me/settings/privacy').send({ showSaved: false })).status).toBe(200);
+    await db.collection('tables').deleteMany({}); await db.collection('threads').deleteMany({});
+  });
+
+  it('demo content has no crowd label', () => {
+    expect(JSON.stringify(DEMO_TABLES)).not.toMatch(/crowd/i);
+    expect(DEMO_DISCUSS_POSTS.some((p) => p.label === 'crowd')).toBe(false);
+  });
+});
+
 describe('notification delivery rules', () => {
   const at = (hhmmPacific) => new Date(`2026-12-07T${hhmmPacific}:00-08:00`);
   it('follows per-type choices', () => {
     expect(deliveryFor({}, 'review_reply', at('12:00'))).toMatchObject({ email: true, inApp: true });
-    expect(deliveryFor({}, 'crowd_alerts', at('12:00'))).toMatchObject({ email: false, inApp: false });
+    expect(deliveryFor({}, 'finals_reminders', at('12:00'))).toMatchObject({ email: false, inApp: true });
   });
   it('stops everything while paused', () => {
     const until = new Date(Date.now() + 3600e3).toISOString();

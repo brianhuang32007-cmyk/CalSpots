@@ -19,7 +19,7 @@ import mongoose from 'mongoose';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { Spot, ACTIVE } from '../models/Spot.js';
 import { SpotEdit } from '../models/Post.js';
-import { Review, SavedSpot } from '../models/Activity.js';
+import { Review } from '../models/Activity.js';
 import { HiddenSpot } from '../models/Discover.js';
 import { fieldErrors } from '../lib/validation.js';
 import { notify } from '../lib/notify.js';
@@ -190,7 +190,6 @@ export function spotWriteRoutes(router) {
     await Promise.all([
       Spot.deleteOne({ _id: spot._id }),
       Review.deleteMany({ spot: spot._id }),
-      SavedSpot.deleteMany({ spot: spot._id }),
       HiddenSpot.deleteMany({ spot: spot._id }),
       SpotEdit.deleteMany({ spot: spot._id }),
     ]);

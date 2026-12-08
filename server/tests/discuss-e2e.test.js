@@ -25,7 +25,8 @@ import { Spot } from '../src/models/Spot.js';
 import { Review } from '../src/models/Activity.js';
 import { Table, TableMember } from '../src/models/Table.js';
 import { Follow, PostView, PostHide, PostFollow } from '../src/models/Social.js';
-import { Thread, Comment, Vote, SavedThread, PostMedia } from '../src/models/Post.js';
+import { Thread, Comment, Vote, PostMedia } from '../src/models/Post.js';
+import { Save } from '../src/models/Save.js';
 import { Event } from '../src/models/Discover.js';
 import { syncSeedSpots } from '../src/seed.js';
 import { seedDemo } from '../src/demo/generate.js';
@@ -115,7 +116,7 @@ beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   await mongoose.connect(replSet.getUri('calspots-discuss-e2e-test'));
   // Transactions can't create collections, so make them (and their indexes) first.
-  const models = [User, Spot, Review, Table, TableMember, Follow, PostView, PostHide, PostFollow, Thread, Comment, Vote, SavedThread, PostMedia, Event];
+  const models = [User, Spot, Review, Table, TableMember, Follow, PostView, PostHide, PostFollow, Thread, Comment, Vote, Save, PostMedia, Event];
   await Promise.all(models.map((m) => m.createCollection().catch(() => null)));
   await Promise.all(models.map((m) => m.syncIndexes()));
   app = createApp();

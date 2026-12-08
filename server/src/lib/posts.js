@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
-import { Vote, SavedThread, LIMITS } from '../models/Post.js';
+import { Vote, LIMITS } from '../models/Post.js';
+import { savedIdSet } from './saves.js';
 import { blockedEitherWay, personCard, personCards, displayNameOf } from './friends.js';
 import { resolveSettings } from './settings.js';
 import { notify } from './notify.js';
@@ -179,7 +180,7 @@ export async function threadViews(viewer, threads) {
     cardsById(viewer, threads.filter((t) => !t.isAnonymous).map((t) => t.author)),
     spotsById(threads.flatMap((t) => t.spots || [])),
     myVotes(viewer, 'thread', ids),
-    vid ? SavedThread.find({ user: vid, thread: { $in: ids } }, { thread: 1 }).lean().then((rows) => new Set(rows.map((r) => idStr(r.thread)))) : new Set(),
+    vid ? savedIdSet(vid, 'post', ids) : new Set(),
   ]);
   return threads.map((t) => ({
     id: idStr(t),

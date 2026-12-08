@@ -2,7 +2,9 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { User } from '../models/User.js';
-import { Thread, SavedThread, Report, PostMedia, TOPICS, LIMITS } from '../models/Post.js';
+import { Thread, Report, PostMedia, TOPICS, LIMITS } from '../models/Post.js';
+import { Save } from '../models/Save.js';
+import { saveTarget, unsaveTarget } from '../lib/saves.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { isTest } from '../config.js';
 import {
@@ -121,8 +123,8 @@ threadsRouter.get('/', async (req, res) => {
   }
   if (q.saved === '1') {
     if (!viewer) throw unauthorized();
-    const rows = await SavedThread.find({ user: viewer._id }, { thread: 1 }).sort({ createdAt: -1 }).limit(500).lean();
-    and.push({ _id: { $in: rows.map((r) => r.thread) } });
+    const rows = await Save.find({ user: viewer._id, targetType: 'post' }, { target: 1 }).sort({ createdAt: -1 }).limit(500).lean();
+    and.push({ _id: { $in: rows.map((r) => r.target) } });
   }
   const [blocked, hidden] = await Promise.all([blockedSetFor(viewer), hiddenTableIds(viewer)]);
   if (hidden.length) filter.tables = { $nin: hidden };
@@ -178,30 +180,31 @@ threadsRouter.delete('/:id', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
-// ------------------------------------------------------------------ save
+// ------------------------------------------------------------------ save (aliases of /api/saves, lib/saves.js)
 
 threadsRouter.post('/:id/save', requireAuth, async (req, res) => {
   const thread = await loadThread(req);
-  await SavedThread.updateOne({ user: req.user._id, thread: thread._id }, { $setOnInsert: { user: req.user._id, thread: thread._id } }, { upsert: true });
-  res.json({ saved: true });
+  await saveTarget(req.user, 'post', thread._id, { skipCheck: true });
+  res.json({ saved: true, isSaved: true });
 });
 
 threadsRouter.delete('/:id/save', requireAuth, async (req, res) => {
   if (!isId(req.params.id)) throw notFound(NOT_FOUND);
-  await SavedThread.deleteOne({ user: req.user._id, thread: req.params.id });
-  res.json({ saved: false });
+  await unsaveTarget(req.user, 'post', req.params.id);
+  res.json({ saved: false, isSaved: false });
 });
 
 export { deleteThreadCascade };
 
 /**
- * For account deletion (routes/me.js deleteAccount). Always: saved threads, open reports and unused uploads go.
+ * For account deletion (routes/me.js deleteAccount). Always: open reports and unused uploads go (saves and
+ * collections: lib/saves.js deleteSavesOf, called by deleteAccount; others' saves of these posts stay as placeholders).
  * keepContent false: the user's posts (with their comments) and comments are deleted as well (new_spot posts stay
  * with their spot and show "Deleted user").
  * keepContent true: posts and comments stay and show "Deleted user" (anonymous ones stay anonymous).
  */
 export async function deletePostsOf(userId, { keepContent = false } = {}) {
-  await Promise.all([SavedThread.deleteMany({ user: userId }), Report.deleteMany({ reporter: userId, status: 'open' })]);
+  await Report.deleteMany({ reporter: userId, status: 'open' });
   if (keepContent) return;
   const threads = await Thread.find({ author: userId, type: { $ne: 'new_spot' } }, { photos: 1, tables: 1, status: 1, crosspostOf: 1 }).lean();
   for (const thread of threads) {

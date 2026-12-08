@@ -20,7 +20,7 @@ Status: APPROVED 2026-12-07 (go-ahead given). Decisions: Save + "Saved by me" go
 
 Gaps in the app the spec refers to (open questions, section 7): the standalone `/search` page doesn't exist yet (spot search lives on the Map; Discussion has its own search), and there is no "Recommended by" / recommend action anywhere.
 
-## 1. Data model
+## 1. Data model — LOCKED 2026-12-07 (as built by Agent 1; notes in 1.5)
 
 ### 1.1 Save (new collection `saves`, `server/src/models/Save.js`)
 ```
@@ -46,7 +46,16 @@ Collection membership is stored on both sides (`Save.collections` and `Collectio
 ### 1.4 Migration (idempotent, `server/src/migrations/2026-12-saves.js`, run like the others)
 Copy every SavedSpot → Save{spot}, every SavedThread → Save{post} (keep createdAt, isDemo), backfill `Spot.saveCount`; leave the old collections in place (read by nothing afterwards); a later cleanup can drop them.
 
-## 2. API (all signed in; owner-only; 404 for other people's private things)
+### 1.5 As built (Agent 1)
+- Files: `models/Save.js` (`SAVE_TYPES`, `NOTE_MAX` = 200), `models/Collection.js` (`COLLECTION_LIMITS`: name 40, description 300, 100 collections per user, 500 spots per collection), `Spot.saveCount` (min 0). Indexes exactly as 1.1 / 1.2.
+- `lib/saves.js` is the only writer: `saveTarget`, `unsaveTarget`, `patchSave`, `isSavedMap`, `savedIdSet`, `savesForList`, `friendsSavedMap`, `counts`, `spotSaveRows` (read helper for the recommenders), `createCollection`, `updateCollection`, `deleteCollection`, `setCollectionSpots`, `copyCollection`, `loadCollection`, `ownCollection`, `collectionCards`, `insertSaves` / `insertCollections` / `deleteSavesWhere` (demo seeding and cleanup), `deleteSavesOf` (account deletion), `recount` (repairs saveCount and two-sided membership). `lib/savedList.js` reads: `listSaves`, `collectionItems`, `spotItems`.
+- Saving needs access now: spots active and not hidden; posts visible and active; comments active, on a visible post, not by someone blocked. Unsave and PATCH work on placeholders too.
+- Saving an item fires the same events as before: `save` / `unsave` for spots, and `post_save` (value 1 / 0) for posts.
+- Deleting a spot or post no longer deletes other people's saves of it (`routes/spotWrites.js`, `lib/discussWrites.js`), so the Saved page can show a placeholder.
+- Account deletion (`routes/me.js` deleteAccount) calls `deleteSavesOf`: every save and collection of the user goes, and saveCount drops. The data export now lists saved spots (with note and collection names), saved posts, saved comments and collections.
+- Migration: on each server start (`lib/migrations.js`, which runs it once per process and once per migration-code hash) and from `npm run migrate`. Old rows are stamped `migratedAt` once copied, so a later run never brings back something the user unsaved. The old `savedspots` / `savedthreads` collections are otherwise untouched. The `SavedSpot` / `SavedThread` models are removed.
+
+## 2. API (all signed in; owner-only; 404 for other people's private things) — LOCKED 2026-12-07 (as built; notes in 2.1)
 - `POST /api/saves { targetType, targetId, collectionIds?, note? }` → 201 `{ save: SaveView }` (already saved → 200, same body; collections/note merged)
 - `DELETE /api/saves/:targetType/:targetId` → `{ removed: true, collectionsRemovedFrom: n }` (response lets the client offer Undo with the same collections + note)
 - `PATCH /api/saves/:targetType/:targetId { note?, collectionIds? }` → `{ save }`
@@ -62,6 +71,35 @@ Copy every SavedSpot → Save{spot}, every SavedThread → Save{post} (keep crea
 - Aliases kept: `/api/me/saved*`, `/api/posts/:id/save`, `/api/threads/:id/save`.
 SavedItem = `{ kind: 'spot'|'post'|'comment', savedAt, note, collectionIds, available: bool, placeholder: null|'spot_unavailable'|'deleted'|'removed'|'no_access', spot?: DiscoverSpotCard, post?: PostCard, comment?: CommentItem }` — when unavailable, no content is returned (only id, kind, savedAt, placeholder).
 Every list endpoint that returns spots/posts/comments adds `isSaved` (and for spots `saveCount` and, when allowed, `friendsSaved: { names: [≤ 2 first names], count }`).
+
+### 2.1 As built (Agent 1)
+- SaveView = `{ targetType, targetId, note, collectionIds, savedAt, updatedAt }`. `DELETE /api/saves/:type/:id` answers `{ removed, collectionsRemovedFrom, collectionIds, note, savedAt }`. Undo = `POST /api/saves` with those `collectionIds` + `note`; the spot goes back at the end of each collection.
+- `collectionIds` that aren't the caller's own collections are ignored (no error). The answer lists the real ones, so an Undo still works after a collection was deleted.
+- Notes or collections on a post or comment → 400 `spots_only`. A note over 200 characters → 400 with `fields.note`.
+- `GET /api/saves`: `type` defaults to `spot`. `category` and `features` are comma lists of the shared keys. `maxMi` needs `lat` + `lng`. `table` takes a handle or an id. `limit` defaults to 30 (max 60). `cursor` is an offset into one list that covers all of the user's saves of that kind (up to 2000), so every sort and filter is exact. Bad values → 400.
+- Sorting with nulls: `closest` without a location falls back to `recent`; for every sort but `recent`, placeholders come last. Filtered lists (q, category, features, open, maxMi, table) leave placeholders out.
+- SavedItem as in 2: kind, id, savedAt, note, collectionIds, available, placeholder, plus spot / post / comment.
+  - Unavailable items carry no content of the target. They do keep the owner's own note and collectionIds.
+  - `post` is the Discussion PostCard and `comment` the CommentItem (`lib/discussPosts.js` postCards / commentItems), each with `isSaved: true`.
+- `spot` SpotCard is the Discover card's `spot` object (photo, photos, avgRating, ratingCount, distanceMi, open, address, categoryOther, building, isNew), plus `lat`, `lng`, `isSaved` (and `saved`), `saveCount` and `friendsSaved: { names, count } | null`.
+- Placeholder rules:
+  - `spot_unavailable`: the spot was deleted, hidden or removed.
+  - `deleted`: the post or comment is missing or deleted, or a saved comment's post was deleted.
+  - `removed`: removed by moderators, or hidden after reports to someone who isn't the author or a moderator.
+  - `no_access`: a private Table the user left, content by someone blocked either way, or anything the serializers drop.
+- `friendsSaved.count` counts every friend who saved the spot and allows it (names included), so "Maya and 2 friends" means count 3.
+- Collections:
+  - CollectionCard = `{ id, name, description, isPublic, spotCount, cover: { spotId, name, category, photo } | null, coverSpotId, owner: { username, name, avatar }, isMine, copiedFrom, createdAt, updatedAt }`. The cover is `coverSpot` if it's still available, else the first available spot.
+  - `GET /api/collections/:id` → `{ collection, items: SavedItem[], nextCursor }`, with the same filters as the list and `sort=custom` (collection order) as the default.
+  - Anyone but the owner gets available spots only, with empty note / collectionIds / savedAt and `isSaved` for their own saves.
+  - `PUT /:id/spots` applies add, then remove, then order. Unknown spots in `add` → 404 with `spotIds`. A collection that changed during a reorder → 409 `conflict`. Copy skips spots that are no longer available.
+- `GET /api/users/:username/collections` lists public collections only. Blocked either way → 404; a profile set to "only me" → 403 `{ private: true }`.
+- Rate limits, skipped in tests: 120 per 10 min per user for POST / PATCH / DELETE `/api/saves`; 60 per 10 min for collection writes.
+- Aliases:
+  - `PUT/DELETE /api/me/saved/:spotId` answer `{ ok, saved, isSaved }`. `GET /api/me/saved` keeps `{ spots }` and adds `note` and `isSaved`.
+  - `POST/DELETE /api/posts/:id/save` and `/api/threads/:id/save` answer `{ saved, isSaved }`. `GET /api/threads?saved=1` reads the new saves.
+  - PostCards keep `saved` and add `isSaved`. Spot details (`GET /api/spots/:id`) add `isSaved`, `saveCount` and `mySave: { note, collectionIds, savedAt } | null` (the viewer's own).
+  - The profile Saved tab (`/api/users/:u/saved`) shows spots only, never notes; others see only active spots.
 
 ## 3. Section A — the Save feature
 

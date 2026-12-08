@@ -8,6 +8,7 @@ import { config } from '../src/config.js';
 import { migrateTaxonomy } from '../src/migrations/2026-12-taxonomy.js';
 import { runMigrationsOnce } from '../src/lib/migrations.js';
 import { migrateSaves } from '../src/migrations/2026-12-saves.js';
+import { migrateNoCrowd } from '../src/migrations/2026-12-no-crowd.js';
 
 if (!config.mongoUri) {
   console.error('MONGODB_URI is not set (server/.env). Without it there is no database to change.');
@@ -19,6 +20,7 @@ try {
   const t = await migrateTaxonomy();
   console.log('[migrate] taxonomy:', JSON.stringify(t));
   console.log('[migrate] saves:', JSON.stringify(await migrateSaves()));
+  console.log('[migrate] crowd removal:', JSON.stringify(await migrateNoCrowd()));
   await runMigrationsOnce(); // the rest (study groups, discussion); taxonomy and saves again are no-ops
   console.log('[migrate] done');
 } catch (err) {

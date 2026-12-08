@@ -4,7 +4,7 @@ import { FEATURE_KEYS, migrateFilter } from '../../../shared/taxonomy.js';
 /** Every notification a student can control. Keys are stable; labels live in the client. */
 export const NOTIFICATION_TYPES = [
   'review_reply', 'spot_reviewed', 'review_helpful', 'mentioned',
-  'new_spots_near', 'saved_spot_changed', 'crowd_alerts', 'finals_reminders',
+  'new_spots_near', 'saved_spot_changed', 'finals_reminders',
   'weekly_digest', 'product_updates', 'getting_started',
   'friend_request', 'friend_accepted', 'new_message',
   'group_session', 'group_invite', // study group session reminders; invites to a group
@@ -26,7 +26,6 @@ export const DEFAULT_SETTINGS = {
     showReviews: true,
     showSaved: false,
     anonymousReviews: false,
-    showCheckIns: false,
     showOnline: false,
     preciseLocation: false,
     sortByDistance: true,
@@ -51,7 +50,6 @@ export const DEFAULT_SETTINGS = {
       mentioned: channel(true, true),
       new_spots_near: channel(false, true),
       saved_spot_changed: channel(false, true),
-      crowd_alerts: channel(false, false),
       finals_reminders: channel(false, true),
       weekly_digest: channel(true, false),
       product_updates: channel(false, false),
@@ -133,7 +131,6 @@ export const SETTINGS_SCHEMAS = {
       showReviews: bool,
       showSaved: bool,
       anonymousReviews: bool,
-      showCheckIns: bool,
       showOnline: bool,
       preciseLocation: bool,
       sortByDistance: bool,
@@ -217,6 +214,9 @@ export function deepMerge(base, patch) {
 /** A user's stored settings filled in with defaults for anything new or missing. A stored 'dark' theme reads back as 'berkeley'. */
 export function resolveSettings(stored = {}) {
   const out = deepMerge(DEFAULT_SETTINGS, stored || {});
+  // Settings for removed features (check-ins, crowd alerts) never come back, even before the migration cleans them.
+  if (out.privacy && 'showCheckIns' in out.privacy) { out.privacy = { ...out.privacy }; delete out.privacy.showCheckIns; }
+  if (out.notifications?.types && 'crowd_alerts' in out.notifications.types) { out.notifications = { ...out.notifications, types: { ...out.notifications.types } }; delete out.notifications.types.crowd_alerts; }
   if (out.appearance?.theme === 'dark') out.appearance = { ...out.appearance, theme: 'berkeley' };
   if (out.appearance?.theme === 'system') out.appearance = { ...out.appearance, theme: 'light' };
   // Old map filter names (quiet, group, late) read as their new keys until the migration rewrites them.

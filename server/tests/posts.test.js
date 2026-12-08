@@ -8,7 +8,8 @@ import { Spot } from '../src/models/Spot.js';
 import { Session, LoginEvent, Notification } from '../src/models/Activity.js';
 import { Friendship } from '../src/models/Discover.js';
 import { ChatFile } from '../src/models/Group.js';
-import { Thread, Comment, Vote, Report, SavedThread, PostMedia, TOPICS } from '../src/models/Post.js';
+import { Thread, Comment, Vote, Report, PostMedia, TOPICS } from '../src/models/Post.js';
+import { Save } from '../src/models/Save.js';
 import { blockUser } from '../src/lib/friends.js';
 import { cleanText, cleanLine, normalizeClassTag, mentionNames } from '../src/lib/posts.js';
 import { deletePostsOf } from '../src/routes/threads.js';
@@ -63,8 +64,8 @@ beforeAll(async () => {
 });
 afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
 beforeEach(async () => {
-  await Promise.all([User, Session, LoginEvent, Notification, Friendship, Spot, ChatFile, Thread, Comment, Vote, Report, SavedThread, PostMedia].map((m) => m.deleteMany({})));
-  await Promise.all([User.syncIndexes(), Vote.syncIndexes(), Report.syncIndexes(), SavedThread.syncIndexes()]);
+  await Promise.all([User, Session, LoginEvent, Notification, Friendship, Spot, ChatFile, Thread, Comment, Vote, Report, Save, PostMedia].map((m) => m.deleteMany({})));
+  await Promise.all([User.syncIndexes(), Vote.syncIndexes(), Report.syncIndexes(), Save.syncIndexes()]);
 });
 
 describe('threads', () => {
@@ -162,10 +163,10 @@ describe('threads', () => {
     expect(edited.body.thread).toMatchObject({ title: 'Quiet places after 10pm?', topic: 'questions', edited: true });
     expect((await maya.agent.patch(`/api/threads/${t.id}`).send({ anonymous: true })).status).toBe(400);
 
-    expect((await jonah.agent.post(`/api/threads/${t.id}/save`)).body).toEqual({ saved: true });
+    expect((await jonah.agent.post(`/api/threads/${t.id}/save`)).body).toEqual({ saved: true, isSaved: true });
     expect((await jonah.agent.get(`/api/threads/${t.id}`)).body.thread.saved).toBe(true);
     expect((await jonah.agent.get('/api/threads?saved=1')).body.threads.map((x) => x.id)).toEqual([t.id]);
-    expect((await jonah.agent.delete(`/api/threads/${t.id}/save`)).body).toEqual({ saved: false });
+    expect((await jonah.agent.delete(`/api/threads/${t.id}/save`)).body).toEqual({ saved: false, isSaved: false });
 
     const c = (await comment(jonah, t.id)).body.comment;
     await jonah.agent.post('/api/votes').send({ targetType: 'comment', targetId: c.id, value: 1 });
@@ -553,7 +554,8 @@ describe('account deletion', () => {
     await jonah.agent.post(`/api/threads/${own.id}/save`);
     await deletePostsOf(maya.user._id, { keepContent: false });
     expect(await Thread.exists({ _id: own.id })).toBeNull();
-    expect(await SavedThread.countDocuments()).toBe(0);
+    // Jonah's save of the deleted thread stays; the Saved page shows it as a 'deleted' placeholder.
+    expect(await Save.countDocuments({ targetType: 'post', user: jonah.user._id })).toBe(1);
     const tree = (await getComments(jonah, t.id)).body;
     expect(tree.comments).toHaveLength(1);
     expect(tree.comments[0]).toMatchObject({ placeholder: 'Comment deleted', replies: [{ text: 'Reply to it' }] });

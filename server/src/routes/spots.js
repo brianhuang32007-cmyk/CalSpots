@@ -5,7 +5,8 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { isTest } from '../config.js';
 import { reverseGeocode, searchPlaces } from '../lib/geocode.js';
 import mongoose from 'mongoose';
-import { Review, SavedSpot } from '../models/Activity.js';
+import { Review } from '../models/Activity.js';
+import { isSavedMap } from '../lib/saves.js';
 import { HiddenSpot } from '../models/Discover.js';
 import { openStatus } from '../lib/hours.js';
 import { logEvent } from '../lib/events.js';
@@ -77,7 +78,7 @@ spotsRouter.get('/:id', async (req, res) => {
   }
   const [reviews, saved, updated] = await Promise.all([
     Review.find({ spot: spot._id }).sort({ createdAt: -1 }).limit(50).populate('user', 'username firstName lastName displayName avatar blocked'),
-    viewer ? SavedSpot.exists({ user: viewer._id, spot: spot._id }) : null,
+    viewer ? isSavedMap(viewer._id, 'spot', [spot._id]).then((m) => m.get(String(spot._id)) || null) : null,
     lastUpdate(spot._id, viewer, personOf),
   ]);
   const blockedEither = (u) => viewer && u && (viewer.blocked?.some((b) => b.equals(u._id)) || u.blocked?.some((b) => b.equals(viewer._id)));
@@ -97,6 +98,9 @@ spotsRouter.get('/:id', async (req, res) => {
       distanceMi: Number.isFinite(lat) && Number.isFinite(lng) ? Math.round(milesBetween({ lat, lng }, p) * 10) / 10 : null,
       open: { status: open.status, label: open.label, closesSoon: open.closesSoon, openLate: open.openLate, open24h: open.open24h, labels: open.labels },
       saved: !!saved,
+      isSaved: !!saved,
+      saveCount: spot.saveCount || 0,
+      mySave: saved ? { note: saved.note, collectionIds: saved.collectionIds, savedAt: saved.savedAt } : null, // the viewer's own note ("Your note")
       isMine,
       updated,
       reviews: visible.slice(0, 20).map((r) => ({ id: r._id.toString(), rating: r.rating, text: r.text, at: r.createdAt, user: r.anonymous ? null : personOf(r.user) })),

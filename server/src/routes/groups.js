@@ -4,7 +4,8 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { User, foldText } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
-import { Image, Feedback, SavedSpot } from '../models/Activity.js';
+import { Image, Feedback } from '../models/Activity.js';
+import { spotSaveRows } from '../lib/saves.js';
 import {
   Group, GroupMember, GroupBan, Invite, JoinRequest, GROUP_COLORS, GROUP_PRIVACY, SLOW_MODES, MUTED_FOREVER, topicKeyOf,
 } from '../models/Group.js';
@@ -190,7 +191,7 @@ groupsRouter.get('/suggested', async (req, res) => {
     visibleGroupFilter(viewer._id),
     GroupMember.find({ user: viewer._id }, { group: 1 }).lean(),
     friendIdsOf(viewer._id),
-    SavedSpot.find({ user: viewer._id }, { spot: 1 }).limit(300).lean(),
+    spotSaveRows({ user: viewer._id }, { limit: 300 }),
   ]);
   const mineIds = mine.map((m) => m.group);
   filter._id = { ...(filter._id || {}), $nin: [...(filter._id?.$nin || []), ...mineIds] };

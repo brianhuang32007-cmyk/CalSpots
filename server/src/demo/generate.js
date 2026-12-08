@@ -3,7 +3,8 @@ import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Spot } from '../models/Spot.js';
-import { Review, SavedSpot } from '../models/Activity.js';
+import { Review } from '../models/Activity.js';
+import { insertSaves, deleteSavesWhere } from '../lib/saves.js';
 import { Event, Friendship, HiddenSpot, pairKey } from '../models/Discover.js';
 import { DEMO_PEOPLE, REVIEW_LINES } from './people.js';
 import { buildDemoGroups, insertDemoGroups, clearDemoGroups } from './groups.js';
@@ -221,7 +222,7 @@ export async function clearDemo() {
   const results = await Promise.all([
     Event.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
     Review.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
-    SavedSpot.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
+    deleteSavesWhere({ targetType: 'spot', $or: [{ isDemo: true }, { user: { $in: ids } }] }).then((deletedCount) => ({ deletedCount })),
     HiddenSpot.deleteMany({ $or: [{ isDemo: true }, { user: { $in: ids } }] }),
     Friendship.deleteMany({ $or: [{ isDemo: true }, { requester: { $in: ids } }, { recipient: { $in: ids } }] }),
     clearDemoGroups(ids),
@@ -271,7 +272,7 @@ export async function seedDemo({ now = new Date(), seed = 2026 } = {}) {
   const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10);
   await User.insertMany(world.users.map((u) => ({ ...u, passwordHash })), { ordered: false });
   await Promise.all([
-    SavedSpot.insertMany(world.saves, { ordered: false }),
+    insertSaves(world.saves.map((s) => ({ user: s.user, targetType: 'spot', target: s.spot, isDemo: true, createdAt: s.createdAt, updatedAt: s.updatedAt }))),
     Review.insertMany(world.reviews, { ordered: false }),
     HiddenSpot.insertMany(world.hidden, { ordered: false }),
     Friendship.insertMany(world.friendships, { ordered: false }),

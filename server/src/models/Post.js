@@ -3,7 +3,7 @@ import { Table, GENERAL_HANDLE } from './Table.js';
 import { childPath, pathSegment, wilsonLowerBound, controversy } from '../discuss/contract.js';
 
 /*
- * Posting: discussion threads, comments (on threads and on spots), votes, reports, saved threads,
+ * Posting: discussion threads, comments (on threads and on spots), votes, reports,
  * spot edits (used from Phase B) and the photos uploaded for posts.
  *
  * Every thread and comment stores its real author, even when it is shown as "Anonymous student".
@@ -235,17 +235,8 @@ reportSchema.index({ status: 1, targetType: 1, targetId: 1 });
 reportSchema.index({ reporter: 1, createdAt: -1 });
 export const Report = model('Report', reportSchema);
 
-const savedThreadSchema = new Schema(
-  {
-    user: { type: ObjectId, ref: 'User', required: true },
-    thread: { type: ObjectId, ref: 'Thread', required: true },
-    isDemo: { type: Boolean, default: false },
-  },
-  { timestamps: true }
-);
-savedThreadSchema.index({ user: 1, thread: 1 }, { unique: true });
-savedThreadSchema.index({ user: 1, createdAt: -1 });
-export const SavedThread = model('SavedThread', savedThreadSchema);
+// Saved posts moved to models/Save.js (targetType 'post'); the old `savedthreads` collection is read only by
+// migrations/2026-12-saves.js.
 
 /** A change (or suggested change) to a spot by someone other than its poster. Used from Phase B. */
 const spotEditSchema = new Schema(
