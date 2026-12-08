@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { isOn } from '../../lib/features.js';
 
 export const OFFICIAL_EXPLANATION = 'Featured spot: added and checked by the CalSpots team.';
 
@@ -9,7 +10,7 @@ export const OFFICIAL_EXPLANATION = 'Featured spot: added and checked by the Cal
  * Pass showTip={false} where the badge sits inside another button or link (a plain label, no popover).
  */
 export default function SpotBadge({ isOfficial, size = 'sm', showTip = true, className = '' }) {
-  if (!isOfficial) return null;
+  if (!isOfficial || !isOn('spotLabels')) return null;
   const cls = `spot-badge spot-badge--${size} ${className}`.trim();
   if (!showTip) return <span className={cls}>Featured</span>;
   return <TipBadge cls={cls} />;

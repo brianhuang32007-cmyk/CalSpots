@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isOn } from '../../lib/features.js';
 import { Link } from 'react-router-dom';
 import { MapPinned, NotebookPen, Star } from 'lucide-react';
 import SaveButton from '../saves/SaveButton.jsx';
@@ -25,8 +26,8 @@ const directions = (spot) => `https://www.google.com/maps/dir/?api=1&destination
 function Details({ item, note, collectionIds, units, collections, appearance, editing, setEditing }) {
   const { spot } = item;
   const state = spotOpenState(spot);
-  const tags = hoursTags(state);
-  const place = [categoryLabel(spot.category, spot.categoryOther), spot.building, spot.distanceMi != null ? formatDistance(spot.distanceMi, units) : null].filter(Boolean).join(' · ');
+  const tags = isOn('spotLabels') ? hoursTags(state) : [];
+  const place = [categoryLabel(spot.category, spot.categoryOther), spot.building, spot.distanceMi != null && isOn('distances') ? formatDistance(spot.distanceMi, units) : null].filter(Boolean).join(' · ');
   const names = collectionIds.map((id) => collections.get(id)).filter(Boolean);
   return (
     <>
@@ -56,7 +57,7 @@ function Actions({ item, note, editing, setEditing }) {
         <NotebookPen aria-hidden="true" /><span>{note ? 'Edit note' : 'Add note'}</span>
         <span className="visually-hidden"> for {spot.name}</span>
       </button>
-      {spot.lat != null && (
+      {spot.lat != null && isOn('directions') && (
         <a className="sav-act" href={directions(spot)} target="_blank" rel="noopener noreferrer">
           <MapPinned aria-hidden="true" /><span>Directions</span>
           <span className="visually-hidden"> to {spot.name} (opens Google Maps)</span>

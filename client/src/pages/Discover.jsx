@@ -62,8 +62,9 @@ export default function Discover() {
   const [fromCollection, setFromCollection] = useState(() => (params.get('f') ? lastCollection() : ''));
 
   // Location: used when Near me is on, or quietly when the browser already allows it (for distances).
-  const [pos, setPos] = useState(() => knownPosition());
-  const [locReady, setLocReady] = useState(() => !!knownPosition() || privacy.sortByDistance === false);
+  const distancesOn = isOn('distances'); // off: never read or ask for the location just to compute distances
+  const [pos, setPos] = useState(() => (distancesOn ? knownPosition() : null));
+  const [locReady, setLocReady] = useState(() => !distancesOn || !!knownPosition() || privacy.sortByDistance === false);
   const [locating, setLocating] = useState(false);
   const [locMsg, setLocMsg] = useState('');
 
@@ -283,7 +284,7 @@ export default function Discover() {
   const showPrompt = feed.viewer?.isNew && !promptOff && !filters.length && !urlQ;
 
   const filtered = filters.length > 0 || !!urlQ;
-  const items = feed.cards.map((c, i) => ({ key: c.id, node: renderCard(c, i) }));
+  const items = feed.cards.filter((c) => c.type !== 'collection' || isOn('discoverCollections')).map((c, i) => ({ key: c.id, node: renderCard(c, i) }));
 
   function renderCard(c, i) {
     if (c.type === 'spot') {
@@ -300,7 +301,7 @@ export default function Discover() {
         />
       );
     }
-    if (c.type === 'collection') return <CollectionCard collection={c.collection} onApply={applyCollection} />;
+    if (c.type === 'collection') return !isOn('discoverCollections') ? null : <CollectionCard collection={c.collection} onApply={applyCollection} />;
     if (c.type === 'friend_activity') return !isOn('friends') ? null : <ActivityCard activity={c.activity} onOpen={onOpen} />;
     if (c.type === 'group_session') return !isOn('groups') ? null : <GroupSessionCard session={c.session} onOpen={onOpen} />;
     return null;

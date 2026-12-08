@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CategoryIcon } from '../../lib/categoryIcons.jsx';
+import { isOn } from '../../lib/features.js';
 
 // Very tall or very wide photos are trimmed a little so one card can't take over a column.
 const MIN_RATIO = 0.62; // height / width
@@ -17,7 +18,7 @@ export const creditName = (credit = '') => credit.replace(/^\s*photo:\s*/i, '');
 export function creditText(photo) {
   if (!photo) return '';
   const who = photo.credit ? `Photo: ${creditName(photo.credit)}` : null; // no credit: no bare "Photo" label
-  return [photo.isPlaceholder ? 'Similar place' : null, who, photo.license || null].filter(Boolean).join(' · ');
+  return [photo.isPlaceholder && isOn('discoverReasons') ? 'Similar place' : null, who, photo.license || null].filter(Boolean).join(' · ');
 }
 
 /**

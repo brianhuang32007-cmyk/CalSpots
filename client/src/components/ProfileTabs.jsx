@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isOn } from '../lib/features.js';
 import { Link } from 'react-router-dom';
 import { api, cached } from '../lib/api.js';
 import { useSlidingIndicator } from '../lib/useSlidingIndicator.js';
@@ -84,7 +85,7 @@ export default function ProfileTabs({ username, isSelf, tabs = { spots: true, re
                     <span className="spot-row__meta truncate">
                       {shown === 'reviews'
                         ? [`${it.rating} of 5`, it.anonymous ? 'Posted anonymously' : null, formatDate(it.createdAt, appearance)].filter(Boolean).join(' · ')
-                        : [CATEGORY_LABELS[it.category], featureSentence(it.features)].filter(Boolean).join(' · ')}
+                        : [CATEGORY_LABELS[it.category], isOn('spotLabels') ? featureSentence(it.features) : ''].filter(Boolean).join(' · ')}
                     </span>
                     {shown === 'reviews' && it.text && <span className="spot-row__features clamp-2">{it.text}</span>}
                   </span>

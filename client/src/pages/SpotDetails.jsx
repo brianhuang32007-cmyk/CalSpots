@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { isOn } from '../lib/features.js';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, MapPin, Pencil, Trash2 } from 'lucide-react';
 import AppShell from '../components/AppShell.jsx';
@@ -179,17 +180,19 @@ export default function SpotDetails() {
 
         <div className="row wrap sd__actions">
           <SaveButton type="spot" id={spot.id} name={spot.name} initialSaved={spot.isSaved ?? spot.saved} size="md" variant="label" cta placement="spot-details" />
-          <Link to={`/map?spot=${spot.id}`} className="btn btn--secondary">
-            <MapPin aria-hidden="true" />
-            Show on map
-          </Link>
+          {isOn('showOnMap') && (
+            <Link to={`/map?spot=${spot.id}`} className="btn btn--secondary">
+              <MapPin aria-hidden="true" />
+              Show on map
+            </Link>
+          )}
           {spot.isMine ? (
             <Link to={`/spots/${spot.id}/edit`} className="btn btn--secondary">
               <Pencil aria-hidden="true" />
               Edit spot
             </Link>
           ) : null}
-          <SuggestFixMenu hasHours={structured} onPick={setFixing} />
+          {isOn('suggestFix') && <SuggestFixMenu hasHours={structured} onPick={setFixing} />}
           {spot.isMine && (
             <button type="button" className="btn btn--ghost sd__delete" onClick={() => setConfirmDelete(true)}>
               <Trash2 aria-hidden="true" />

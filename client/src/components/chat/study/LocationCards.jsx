@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isOn } from '../../../lib/features.js';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Route } from 'lucide-react';
 import { useToast } from '../../Toast.jsx';
@@ -20,6 +21,7 @@ function Near({ location }) {
 }
 
 function MapLinks({ lat, lng }) {
+  if (!isOn('directions')) return null;
   return (
     <div className="study-card__actions">
       <a className="btn btn--secondary btn--sm" href={mapsUrl(lat, lng)} target="_blank" rel="noreferrer noopener">

@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import SpotBadge from '../spots/SpotBadge.jsx';
 import { categoryLabel } from '../../lib/spots.js';
+import { isOn } from '../../lib/features.js';
 
 const NEAR_SHOWN = 3;
 
 /** "3 min walk" when the server sent it, else a rounded distance. */
-const away = (s) => (s.walkMin != null ? `${s.walkMin} min walk` : s.distanceM != null ? `${Math.round(s.distanceM)} m` : '');
+const away = (s) => !isOn('distances') ? '' : (s.walkMin != null ? `${s.walkMin} min walk` : s.distanceM != null ? `${Math.round(s.distanceM)} m` : '');
 
 function groupByFloor(spots) {
   const groups = [];

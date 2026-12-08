@@ -8,6 +8,7 @@ import ReportDialog from '../posts/ReportDialog.jsx';
 import { Author, TimeAgo } from '../posts/bits.jsx';
 import { copyText } from '../posts/postsApi.js';
 import { OpenLine } from '../chat/study/SpotPicker.jsx';
+import { isOn } from '../../lib/features.js';
 import { CATEGORY_LABELS, FEATURE_LABELS } from '../../lib/spots.js';
 import { clearApiCache } from '../../lib/api.js';
 import { TableIcon } from './tables/ui.jsx';
@@ -88,7 +89,7 @@ export function NewSpotCard({ spot, link = true }) {
   if (spot.available === false) {
     return <div className="pc-spot pc-spot--gone"><p className="body-14 secondary">{spot.unavailableText || 'This spot is no longer available.'}</p></div>;
   }
-  const features = (spot.features || []).slice(0, 4);
+  const features = isOn('spotLabels') ? (spot.features || []).slice(0, 4) : [];
   const body = (
     <>
       <span className="pc-spot__photo">

@@ -38,6 +38,7 @@ export const FEATURES = {
   distances: false, // distance-from-location text ("0.1 mi", "3 min walk") on cards, rows, preview card, details, PlaceCard; no geolocation request just for distances
   suggestFix: false, // the "Suggest a fix" action and dialog on spot details
   showOnMap: false, // "Show on map" / "View on map" links and buttons
+  spotFormSteps: false, // the step-by-step Post/Edit spot wizard (step bar, Next/Back, review, preview). Off = the whole form is ONE scrolling page with a single Post spot button; no review step, no Also share to, no feature picker while spotLabels is off
   settings: false, // /settings/*; the account row then offers Sign out only
 };
 

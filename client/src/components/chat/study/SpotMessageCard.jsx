@@ -9,9 +9,11 @@ import { directionsUrl, distanceTo, useLastFix } from './geo.js';
 import { OpenLine, SpotLine } from './SpotPicker.jsx';
 import StudyModal from './StudyModal.jsx';
 import SpotPicker from './SpotPicker.jsx';
+import { isOn } from '../../../lib/features.js';
 import { SpotName } from '../../spots/SpotBadge.jsx';
 
 export function DirectionsLink({ spot }) {
+  if (!isOn('directions')) return null;
   if (spot.lat == null || spot.lng == null) return null;
   return (
     <a className="btn btn--secondary btn--sm" href={directionsUrl(spot.lat, spot.lng)} target="_blank" rel="noreferrer noopener">
@@ -30,7 +32,7 @@ export function SpotMessageCard({ message, me }) {
   if (!spot) {
     return <div className="study-card study-card--gone"><p className="body-14 secondary">This spot was removed.</p></div>;
   }
-  const features = featureSentence(spot.features);
+  const features = isOn('spotLabels') ? featureSentence(spot.features) : '';
   return (
     <article className="study-card study-card--spot" aria-label={`Spot: ${spot.name}`}>
       <div className="study-card__media">
@@ -41,7 +43,7 @@ export function SpotMessageCard({ message, me }) {
         <h3 className="study-card__title">
           <SpotName isOfficial={spot.isOfficial} wrap><Link to={`/spots/${spot.id}`}>{spot.name}</Link></SpotName>
         </h3>
-        <SpotLine spot={spot} distance={distanceTo(fix, spot, units)} />
+        <SpotLine spot={spot} distance={isOn('distances') ? distanceTo(fix, spot, units) : null} />
         {features && <p className="study-card__features">{features}</p>}
         <OpenLine open={spot.open} />
         <div className="study-card__actions">

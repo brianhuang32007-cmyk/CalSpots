@@ -22,9 +22,9 @@ export default function SpotPreviewCard({ spot, units = 'mi', variant = 'popup',
   const [sharing, setSharing] = useState(false);
   const open = spot.open?.label ? spot.open : spotOpenState(spot);
   const isOpen = open.status === 'open';
-  const tags = (spot.features || []).map((k) => FEATURE_LABELS[k]).filter(Boolean);
-  const dist = spot.distanceMi != null ? formatDistance(spot.distanceMi, units) : null;
-  const walk = spot.walkMin != null ? `${spot.walkMin} min walk` : null;
+  const tags = !isOn('spotLabels') ? [] : (spot.features || []).map((k) => FEATURE_LABELS[k]).filter(Boolean);
+  const dist = isOn('distances') && spot.distanceMi != null ? formatDistance(spot.distanceMi, units) : null;
+  const walk = isOn('distances') && spot.walkMin != null ? `${spot.walkMin} min walk` : null;
   const photos = spot.photos?.length ? spot.photos : spot.photo ? [spot.photo] : [];
   const hasRating = spot.avgRating != null || spot.ratingCount > 0;
 
@@ -59,9 +59,11 @@ export default function SpotPreviewCard({ spot, units = 'mi', variant = 'popup',
         <div className="map-card__actions">
           <Link to={`/spots/${spot.id}`} className="btn btn--primary map-card__primary">View details</Link>
           <div className="map-card__secondary">
-            <button type="button" className="btn btn--secondary btn--sm" onClick={() => onDirections?.(spot)}>
-              <Navigation aria-hidden="true" />Directions
-            </button>
+            {isOn('directions') && (
+              <button type="button" className="btn btn--secondary btn--sm" onClick={() => onDirections?.(spot)}>
+                <Navigation aria-hidden="true" />Directions
+              </button>
+            )}
             <SaveButton type="spot" id={spot.id} name={spot.name} initialSaved={spot.isSaved} size="sm" variant="label" />
             {isOn('groups') && (
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setSharing(true)}>

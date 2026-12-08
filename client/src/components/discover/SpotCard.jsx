@@ -7,6 +7,7 @@ import SpotPhoto from './SpotPhoto.jsx';
 import { FEATURE_LABELS, categoryLabel, hoursTags, spotOpenState } from '../../lib/spots.js';
 import { formatDistance } from '../../lib/format.js';
 import SpotBadge from '../spots/SpotBadge.jsx';
+import { isOn } from '../../lib/features.js';
 
 const LONG_PRESS_MS = 500;
 // Features worth a tag on a small card, most telling first.
@@ -26,7 +27,7 @@ export function RatingLine({ spot, className = '' }) {
 }
 
 export const placeLine = (spot, units) =>
-  [categoryLabel(spot.category, spot.categoryOther), spot.distanceMi != null ? formatDistance(spot.distanceMi, units) : null].filter(Boolean).join(' · ');
+  [categoryLabel(spot.category, spot.categoryOther), spot.distanceMi != null && isOn('distances') ? formatDistance(spot.distanceMi, units) : null].filter(Boolean).join(' · ');
 
 export const topTags = (features, n = 3) => TAG_ORDER.filter((f) => features?.includes(f)).slice(0, n);
 
@@ -107,8 +108,9 @@ export default function SpotCard({ card, units, hidden, onHide, onUndoHide, onOp
 
   // Hours tags (Closes soon, Open late, Open 24 hours) are computed from the hours; then the spot's features.
   const state = spotOpenState(spot);
-  const timeTags = hoursTags(state);
-  const tags = topTags(spot.features, Math.max(0, 3 - timeTags.length));
+  const labelsOn = isOn('spotLabels');
+  const timeTags = labelsOn ? hoursTags(state) : [];
+  const tags = labelsOn ? topTags(spot.features, Math.max(0, 3 - timeTags.length)) : [];
   const place = placeLine(spot, units);
   const openClass = state.status === 'open' ? 'is-open' : 'is-closed';
 
@@ -134,7 +136,7 @@ export default function SpotCard({ card, units, hidden, onHide, onUndoHide, onOp
             {tags.map((f) => <li key={f} className="dtag">{FEATURE_LABELS[f]}</li>)}
           </ul>
         )}
-        {card.reason && <p className="dcard__reason">{card.reason}</p>}
+        {card.reason && isOn('discoverReasons') && <p className="dcard__reason">{card.reason}</p>}
       </div>
       <div className="dcard__media">
         <SpotPhoto photo={spot.photo} category={spot.category} sizes="(min-width: 1024px) 300px, 50vw" eager={eagerPhoto} />

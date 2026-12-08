@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isOn } from '../../../lib/features.js';
 import { milesBetween } from '../../../lib/spots.js';
 import { formatDistance } from '../../../lib/format.js';
 
@@ -53,6 +54,6 @@ export const mapsUrl = (lat, lng) => `https://www.google.com/maps/search/?api=1&
 
 /** "0.3 mi" from the student's last known position, or null. */
 export function distanceTo(fix, spot, units = 'mi') {
-  if (!fix || spot?.lat == null || spot?.lng == null) return null;
+  if (!isOn('distances') || !fix || spot?.lat == null || spot?.lng == null) return null;
   return formatDistance(milesBetween(fix, spot), units);
 }

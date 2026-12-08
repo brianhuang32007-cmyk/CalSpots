@@ -6,6 +6,7 @@ import { RatingLine, placeLine } from '../discover/SpotCard.jsx';
 import { FEATURES, FEATURE_LABELS, hasHours, hoursTags, relativeDay, spotOpenState, weekRows } from '../../lib/spots.js';
 import { formatDate } from '../../lib/format.js';
 import { SpotName } from './SpotBadge.jsx';
+import { isOn } from '../../lib/features.js';
 
 /** A usable http(s) link from the researched `website` string, or null (missing, empty or not a web address). */
 function webLink(raw) {
@@ -32,7 +33,7 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
   const place = placeLine(spot, units);
   // Open now / Closes soon / Open late / Open 24 hours are computed from the hours, never tagged.
   const open = spotOpenState(spot);
-  const timeTags = hoursTags(open);
+  const timeTags = isOn('spotLabels') ? hoursTags(open) : [];
   const structured = hasHours(spot.hours);
   const where = [spot.building, spot.floorOrRoom].filter(Boolean).join(', ');
   const website = webLink(spot.website);
@@ -53,7 +54,7 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
           </h1>
           {editSlot('details')}
         </div>
-        {!spot.isOfficial && spot.postedBy?.username && (
+        {isOn('featuredDistinction') && !spot.isOfficial && spot.postedBy?.username && (
           <p className="sd__posted label-13 secondary">
             Posted by <Link to={`/u/${spot.postedBy.username}`}>@{spot.postedBy.username}</Link>
           </p>
@@ -61,7 +62,7 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
         <p className="sd__meta">
           <RatingLine spot={spot} />
           {place && <span>{place}</span>}
-          {spot.isNew && spot.ratingCount > 0 && <span className="sd__new">New</span>}
+          {isOn('spotLabels') && spot.isNew && spot.ratingCount > 0 && <span className="sd__new">New</span>}
         </p>
         <p className="sd__hours">
           <span className={`dstatus ${open.status === 'open' ? 'is-open' : 'is-closed'}`}>{open.label}</span>
@@ -101,7 +102,7 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
             </dd>
           </div>
         )}
-        {(features.length > 0 || preview) && (
+        {isOn('spotLabels') && (features.length > 0 || preview) && (
           <div>
             <dt>Features {editSlot('details')}</dt>
             <dd>
