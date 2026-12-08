@@ -43,6 +43,36 @@ function FlyTo({ target }) {
   return null;
 }
 
+/**
+ * Keeps the map right when its box changes size (the list panel is dragged, collapsed or closed):
+ * re-measures it so no grey strips appear, and keeps the same point in the middle.
+ */
+function ResizeSync() {
+  const map = useMap();
+  useEffect(() => {
+    const el = map.getContainer();
+    let center = map.getCenter();
+    let zoom = map.getZoom();
+    let size = `${el.clientWidth}x${el.clientHeight}`;
+    let frame = 0;
+    const remember = () => { center = map.getCenter(); zoom = map.getZoom(); };
+    map.on('moveend', remember);
+    const ro = new ResizeObserver(() => {
+      const now = `${el.clientWidth}x${el.clientHeight}`;
+      if (now === size) return;
+      size = now;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        map.invalidateSize({ pan: false });
+        map.setView(center, zoom, { animate: false });
+      });
+    });
+    ro.observe(el);
+    return () => { map.off('moveend', remember); ro.disconnect(); cancelAnimationFrame(frame); };
+  }, [map]);
+  return null;
+}
+
 function MoveWatcher({ onMoveEnd }) {
   const map = useMapEvents({ moveend: () => { const c = map.getCenter(); onMoveEnd({ lat: c.lat, lng: c.lng, zoom: map.getZoom() }); } });
   return null;
@@ -123,7 +153,7 @@ function Controls({ onLocate, locating }) {
  * sessionPins (optional): [{ id, lat, lng, label, title, popup }] extra markers for upcoming public
  * study sessions (see components/chat/study/mapSessions.jsx); they never change the spot pins.
  */
-export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, livePos = null, flyTarget = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER, zoom = 17, scrollZoom = true, mapStyle = 'standard', onMoveEnd, sessionPins = null }) {
+export default function SpotMap({ spots, selectedId = null, onSelect, userPos = null, livePos = null, flyTarget = null, onLocate, locating, renderPreview, interactive = true, center = CAMPUS_CENTER, zoom = 17, scrollZoom = true, mapStyle = 'standard', onMoveEnd, sessionPins = null, highlightId = null }) {
   const theme = useResolvedTheme();
   const still = prefersReducedMotion();
   // Map style: "dark" always dark; "standard" follows the page theme (light, or navy for Berkeley);
@@ -137,6 +167,14 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
     if (!selectedId) return;
     markers.current[selectedId]?.openPopup();
   }, [selectedId]);
+
+  // A list row under the pointer lights up its pin (.pin.is-hover).
+  useEffect(() => {
+    if (!highlightId) return undefined;
+    const pin = markers.current[highlightId]?.getElement()?.querySelector('.pin');
+    pin?.classList.add('is-hover');
+    return () => pin?.classList.remove('is-hover');
+  }, [highlightId, spots, selectedId]);
 
   const icons = useMemo(
     () => Object.fromEntries(spots.map((s) => [s.id, pinIcon(s.category, s.id === selectedId)])),
@@ -168,6 +206,7 @@ export default function SpotMap({ spots, selectedId = null, onSelect, userPos = 
       className={`spot-map spot-map--${look}`}
     >
       <TileLayer url={TILE_URL} attribution={ATTRIBUTION} maxZoom={19} />
+      <ResizeSync />
       {interactive && !scrollZoom && <PinchZoom />}
       {onMoveEnd && <MoveWatcher onMoveEnd={onMoveEnd} />}
       {interactive && <Controls onLocate={onLocate} locating={locating} />}

@@ -1,29 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, Check, LoaderCircle, Navigation, Search } from 'lucide-react';
+import { Bookmark, BookmarkCheck, LoaderCircle, Navigation } from 'lucide-react';
 import { metersBetween, startLive, stopLive, useLiveLocation } from '../lib/liveLocation.js';
 import AppShell from '../components/AppShell.jsx';
 import SpotMap from '../components/SpotMap.jsx';
 import { usePublicSessionPins } from '../components/chat/study/mapSessions.jsx'; // study sessions of public groups
-import SpotRow from '../components/SpotRow.jsx';
-import { EmptyState, ErrorState, SkeletonRows } from '../components/States.jsx';
+import ResizablePanel from '../components/map/ResizablePanel.jsx';
+import MapPanel from '../components/map/MapPanel.jsx';
+import PanelStrip from '../components/map/PanelStrip.jsx';
+import FloatingSearchPill from '../components/map/FloatingSearchPill.jsx';
+import FiltersPopover from '../components/map/FiltersPopover.jsx';
+import { usePanelState, useIsMobile } from '../components/map/usePanelState.js';
+import { useMapFilters } from '../components/map/useMapFilters.js';
+import '../styles/map.css';
 import { useToast } from '../components/Toast.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { api, cached } from '../lib/api.js';
-import { useSlidingIndicator } from '../lib/useSlidingIndicator.js';
 import { formatDistance } from '../lib/format.js';
-import { CATEGORIES, COMPUTED_LABELS, DOE_LIBRARY, FEATURES, FEATURE_LABELS, categoryLabel, featureSentence, matchesFilters, milesBetween, pickFeatures, spotOpenState, spotSearchText, useSpots } from '../lib/spots.js';
-import { migrateFilter } from '@shared/taxonomy.js';
+import { DOE_LIBRARY, categoryLabel, featureSentence, milesBetween, spotOpenState, useSpots } from '../lib/spots.js';
 
-const SORTS = [
-  { id: 'nearby', label: 'Nearby' },
-  { id: 'late', label: 'Open late' },
-];
-// Map filter pills: Open now (from the hours) and every feature (shared/taxonomy.js). Open late is the segmented control.
-const FILTERS = ['open_now', ...FEATURES.map((f) => f.key)];
-const filterLabel = (f) => FEATURE_LABELS[f] || COMPUTED_LABELS[f] || f;
-/** Saved default filters: old names map to new keys; open_late turns on the Open late view instead of a pill. */
-const startFilters = (list = []) => [...new Set(list.map(migrateFilter))].filter((f) => FILTERS.includes(f));
 const MEMORIAL_GLADE = { lat: 37.87316, lng: -122.25939 };
 
 export default function Home() {
@@ -35,12 +30,6 @@ export default function Home() {
   const appearance = user.settings.appearance;
   const accessibility = user.settings.accessibility;
 
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState(() => ((prefs.defaultFilters || []).map(migrateFilter).includes('open_late') ? 'late' : 'nearby'));
-  const [category, setCategory] = useState('');
-  const sortRef = useRef(null);
-  useSlidingIndicator(sortRef, 'input:checked + label', [sort]);
-  const [filters, setFilters] = useState(() => startFilters(prefs.defaultFilters));
   const [params] = useSearchParams();
   const [selectedId, setSelectedId] = useState(() => params.get('spot')); // /map?spot=… opens that spot (from Saved)
   const [userPos, setUserPos] = useState(null);
@@ -99,28 +88,36 @@ export default function Home() {
   // Distances come from you only if you allow it; otherwise from Doe Library.
   const origin = userPos && privacy.sortByDistance ? userPos : DOE_LIBRARY;
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const now = new Date();
-    let list = spots.map((s) => ({ ...s, distance: milesBetween(origin, s), openState: spotOpenState(s, now) }));
-    if (prefs.sources !== 'all') list = list.filter((s) => (s.source || 'seed') === prefs.sources);
-    if (accessibility.accessibleOnly) list = list.filter((s) => s.accessible !== false); // unknown stays visible
-    if (q) {
-      list = list.filter((s) => spotSearchText(s).toLowerCase().includes(q));
-    }
-    if (category) list = list.filter((s) => s.category === category);
-    // Same rules as Discover (shared matchesFilters); Open now and Open late come from the hours.
-    if (filters.length) list = list.filter((s) => matchesFilters(s, filters, { state: s.openState }));
-    if (sort === 'late') list = list.filter((s) => s.openState.openLate);
-    if (prefs.hideClosed) list = list.filter((s) => s.openState.status !== 'closed'); // spots without hours stay
-    if (prefs.sortBy === 'newest') list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    else list.sort((a, b) => a.distance - b.distance); // rating sorts fall back to distance until spots have ratings
-    return list;
-  }, [spots, query, filters, category, sort, origin, prefs.sources, prefs.sortBy, prefs.hideClosed, accessibility.accessibleOnly]);
+  const f = useMapFilters({ spots, origin, prefs, accessibleOnly: accessibility.accessibleOnly, userId: user.id });
+  const { results, query } = f;
 
-  // Silent and Talking allowed turn each other off.
-  const toggle = (f) => setFilters((fs) => (fs.includes(f) ? fs.filter((x) => x !== f) : pickFeatures(fs, [...fs, f])));
-  const clearAll = () => { setFilters([]); setQuery(''); setSort('nearby'); setCategory(''); };
+  // Left panel (desktop): open / collapsed / closed and its width, remembered per user. Phones use the sheet slot.
+  const panel = usePanelState(user.id);
+  const mobile = useIsMobile();
+  const [filtersAnchor, setFiltersAnchor] = useState(null); // the button that opened the Filters popover
+  const [hoverId, setHoverId] = useState(null); // list row under the pointer: its pin is highlighted
+  const openFilters = (el) => setFiltersAnchor((cur) => (cur === el ? null : el));
+  const closeFilters = useCallback((refocus) => setFiltersAnchor((cur) => { if (refocus && cur?.isConnected) cur.focus(); return null; }), []);
+  useEffect(() => { setFiltersAnchor(null); }, [panel.mode, mobile]);
+
+  // "[" shows or hides the list; "/" on a collapsed panel opens it and focuses search. Not while typing.
+  const shortcuts = accessibility.shortcuts !== false;
+  const focusSearchSoon = useRef(false);
+  useEffect(() => {
+    if (!shortcuts || mobile) return undefined;
+    const onKey = (e) => {
+      const t = e.target;
+      if (e.metaKey || e.ctrlKey || e.altKey || t?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t?.tagName) || document.body.classList.contains('modal-open')) return;
+      if (e.key === '[') { e.preventDefault(); panel.toggle(); }
+      else if (e.key === '/' && panel.mode === 'collapsed') { e.preventDefault(); focusSearchSoon.current = true; panel.open(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [shortcuts, mobile, panel]);
+  useEffect(() => {
+    if (panel.mode === 'open' && focusSearchSoon.current) { focusSearchSoon.current = false; document.getElementById('spot-search')?.focus(); }
+  }, [panel.mode]);
+  const searchFromStrip = () => { focusSearchSoon.current = true; panel.open(); };
 
   // History: searches (after a pause) and opened spots, so they can be cleared in Privacy and Location.
   useEffect(() => {
@@ -153,14 +150,6 @@ export default function Home() {
     }
   };
 
-  const summary = (() => {
-    const n = results.length;
-    const noun = n === 1 ? 'spot' : 'spots';
-    if (filters.length === 1) return filters[0] === 'open_now' ? `${n} ${noun} open now` : `${n} ${noun} with ${filterLabel(filters[0]).replace(/^(?!Wi-Fi|Cal ID)./, (c) => c.toLowerCase())}`;
-    if (filters.length > 1) return `${n} ${noun} match ${filters.length} filters`;
-    return `${n} ${noun}`;
-  })();
-
   const preview = (s) => (
     <div className="spot-preview">
       <span className="label-12 secondary">{[categoryLabel(s.category, s.categoryOther), formatDistance(milesBetween(origin, s), prefs.units), spotOpenState(s).label].filter(Boolean).join(' · ')}</span>
@@ -177,76 +166,30 @@ export default function Home() {
     </div>
   );
 
-  const distanceNote = userPos && privacy.sortByDistance ? 'Distances from where you are' : 'Distances from Doe Library';
+  const distanceNote = userPos && privacy.sortByDistance ? 'Distances from where you are' : 'Distances from Doe Library'; // Near chip replaces this
+
+  const panelProps = {
+    panel, f, status, retry, spotCount: spots.length, units: prefs.units, selectedId, onSelect: select, onHover: setHoverId,
+    onFilters: openFilters, filtersOpen: !!filtersAnchor,
+    nearSlot: <p className="body-14 secondary map-near">{distanceNote}</p>, // Near chip slot (nearby-search work)
+    accessibleNote: accessibility.accessibleOnly ? '“Show only accessible spots” is on, but no spots have accessibility info yet, so all are shown.' : null,
+  };
+  const pillShown = mobile || panel.mode === 'closed';
 
   return (
     <AppShell flush>
-      <div className="explore">
-        <section className="explore__list" aria-labelledby="spots-heading">
-          <div className="stack-1">
-            <h1 id="spots-heading" className="display-28">Study spots</h1>
-            <p className="body-14 secondary">{distanceNote}</p>
-          </div>
-
-          <div className="search">
-            <Search aria-hidden="true" />
-            <label htmlFor="spot-search" className="visually-hidden">Search spots</label>
-            <input id="spot-search" className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or try “silent”" autoComplete="off" />
-          </div>
-
-          <div className="segmented slide-ind slide-ind--pill" role="radiogroup" aria-label="Show" ref={sortRef}>
-            {SORTS.map((s) => (
-              <span key={s.id}>
-                <input type="radio" id={`sort-${s.id}`} name="sort" value={s.id} checked={sort === s.id} onChange={() => setSort(s.id)} />
-                <label htmlFor={`sort-${s.id}`}>{s.label}</label>
-              </span>
-            ))}
-          </div>
-
-          <div className="pill-group" aria-label="Filters">
-            {FILTERS.map((f) => (
-              <button key={f} type="button" className="pill" aria-pressed={filters.includes(f)} onClick={() => toggle(f)}>
-                <Check className="pill__check" aria-hidden="true" />
-                {filterLabel(f)}
-              </button>
-            ))}
-          </div>
-
-          <label className="visually-hidden" htmlFor="spot-kind">Kind of place</label>
-          <select id="spot-kind" className="select select--auto" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">Any kind of place</option>
-            {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-          </select>
-
-          {accessibility.accessibleOnly && (
-            <p className="form-alert">“Show only accessible spots” is on, but no spots have accessibility info yet, so all are shown.</p>
-          )}
-
-          {status === 'loading' && <SkeletonRows />}
-          {status === 'error' && <ErrorState title="Couldn’t load spots" onRetry={retry}>Check your connection, then try again.</ErrorState>}
-          {status === 'ready' && (
-            <>
-              <div className="row row--between">
-                <p className="label-13" aria-live="polite">{summary}</p>
-                <p className="label-12 secondary">{prefs.sortBy === 'newest' ? 'Newest first' : 'Closest first'}</p>
-              </div>
-              {results.length ? (
-                <div className="spot-list">
-                  {results.map((s) => (
-                    <SpotRow key={s.id} spot={s} distance={s.distance} units={prefs.units} selected={s.id === selectedId} onClick={() => select(s.id)} />
-                  ))}
-                </div>
-              ) : (
-                <EmptyState
-                  title={spots.length ? 'No spots match those filters' : 'No spots yet'}
-                  action={spots.length ? <button type="button" className="btn btn--secondary" onClick={clearAll}>Clear filters</button> : <Link to="/post" className="btn btn--primary">Post the first spot</Link>}
-                >
-                  {spots.length ? 'Try turning a filter off, or search for something broader.' : 'Know a good place to study? Add it so others can find it.'}
-                </EmptyState>
-              )}
-            </>
-          )}
-        </section>
+      <div className="explore" data-layout={mobile ? 'mobile' : 'desktop'}>
+        {mobile ? (
+          // Phones: the list sits under the map. `.map-sheet` is the slot for the bottom sheet (peek / half / full).
+          <div className="map-sheet" data-sheet="half"><MapPanel {...panelProps} mobile /></div>
+        ) : (
+          <ResizablePanel
+            panel={panel}
+            strip={<PanelStrip onOpen={panel.open} onSearch={searchFromStrip} onFilters={openFilters} activeCount={f.activeCount} filtersOpen={!!filtersAnchor} count={results.length} />}
+          >
+            <MapPanel {...panelProps} />
+          </ResizablePanel>
+        )}
 
         <section className="explore__map" aria-label="Map of study spots">
           <SpotMap
@@ -264,7 +207,20 @@ export default function Home() {
             mapStyle={appearance.mapStyle}
             onMoveEnd={onMoveEnd}
             sessionPins={sessionPins}
+            highlightId={hoverId}
           />
+          {pillShown && (
+            <div className="map-overlay map-overlay--top-left">
+              <FloatingSearchPill
+                query={f.query} onQuery={f.setQuery} activeCount={f.activeCount} onFilters={openFilters} filtersOpen={!!filtersAnchor}
+                onShowList={mobile ? null : panel.open} count={results.length}
+              />
+            </div>
+          )}
+          {/* Slots for the map-browsing work. Each is empty until it is given content; none overlaps another corner:
+              top center (Search this area), card (selected spot or place, bottom left, above the attribution). */}
+          <div className="map-overlay map-overlay--top-center" data-slot="top-center" />
+          <div className="map-overlay map-overlay--card" data-slot="preview" />
           <div className="live-share">
             <button type="button" className={`live-share__button ${liveOn ? 'is-on' : ''}`} aria-pressed={liveOn} onClick={toggleLive}>
               {live.status === 'starting' ? <LoaderCircle className="spin" aria-hidden="true" /> : liveOn ? <span className="live-share__dot" aria-hidden="true" /> : <Navigation aria-hidden="true" />}
@@ -275,6 +231,14 @@ export default function Home() {
           </div>
         </section>
       </div>
+      {filtersAnchor && (
+        <FiltersPopover
+          anchor={filtersAnchor} sheet={mobile} onClose={closeFilters}
+          filters={f.filters} onToggle={f.toggle} category={f.category} onCategory={f.setCategory}
+          source={f.source} onSource={f.setSource} counts={f.counts} resultCount={results.length}
+          activeCount={f.activeCount} onClear={f.clearFilters}
+        />
+      )}
     </AppShell>
   );
 }

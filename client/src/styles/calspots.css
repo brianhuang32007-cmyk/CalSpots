@@ -133,6 +133,9 @@
   /* Layering: content < sticky < dropdown/popover < modal < toast */
   --z-content: 0;
   --z-map-overlay: 10;
+  --z-map-ui: 20;    /* map overlays: floating pill, controls, live toggle */
+  --z-map-card: 30;  /* selected spot / place card */
+  --z-map-sheet: 40; /* mobile bottom sheet */
   --z-sticky: 100;
   --z-popover: 200;
   --z-modal: 300;
@@ -523,30 +526,7 @@ p {
   align-items: start;
 }
 
-/* Home: list panel + map */
-.explore {
-  display: grid;
-  grid-template-columns: 408px minmax(0, 1fr);
-  height: 100vh;
-  height: 100dvh;
-}
-
-.explore__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: 28px var(--space-6) var(--space-6);
-  border-right: 1px solid var(--color-border);
-  overflow-y: auto;
-  min-width: 0;
-}
-
-.explore__map {
-  position: relative;
-  min-width: 0;
-  background: var(--map-land);
-  overflow: hidden; /* map tiles only; popovers live in the map's own overlay pane */
-}
+/* Home (map page): layout lives in map.css */
 
 .section {
   display: grid;
@@ -1496,7 +1476,6 @@ body.modal-open {
 @media (max-width: 1024px) {
   .main { padding: var(--space-8) var(--space-8) var(--space-16); }
   .columns { grid-template-columns: minmax(0, 1fr); gap: var(--space-10); }
-  .explore { grid-template-columns: 340px minmax(0, 1fr); }
 }
 
 /* 768px and below: sidebar becomes a top bar, map and list stack */
@@ -1532,19 +1511,6 @@ body.modal-open {
 
   .main { padding: var(--space-6) var(--space-4) var(--space-16); }
 
-  .explore {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 45dvh minmax(0, 1fr);
-    height: calc(100dvh - var(--topbar-height));
-  }
-  .explore__map { grid-row: 1; }
-  .explore__list {
-    grid-row: 2;
-    border-right: 0;
-    border-top: 1px solid var(--color-border);
-    padding: var(--space-4) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
-  }
-
   .map-controls { top: var(--space-3); right: var(--space-3); }
 
   .page-header { margin-bottom: var(--space-6); }
@@ -1563,7 +1529,6 @@ body.modal-open {
 /* 375px and below */
 @media (max-width: 375px) {
   .main { padding-inline: var(--space-3); }
-  .explore__list { padding-inline: var(--space-3); }
   .review,
   .post { gap: var(--space-3); }
   .post__votes { width: 36px; }
