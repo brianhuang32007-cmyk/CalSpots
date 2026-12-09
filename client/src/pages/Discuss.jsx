@@ -18,9 +18,9 @@ const memory = new Map();
 const POLL_MS = 60 * 1000;
 const TITLES = { home: 'Home', popular: 'Popular', all: 'All' };
 const INTRO = {
-  home: 'Posts from your Tables, friends and people you follow, plus a few we think you’ll like.',
-  popular: 'The best posts across public Tables right now.',
-  all: 'Everything posted in public Tables, newest activity first. Nothing personalized.',
+  home: isOn('tables') ? 'Posts from your Tables, friends and people you follow, plus a few we think you’ll like.' : 'Posts from friends and people you follow, plus a few we think you’ll like.',
+  popular: isOn('tables') ? 'The best posts across public Tables right now.' : 'The best posts right now.',
+  all: isOn('tables') ? 'Everything posted in public Tables, newest activity first. Nothing personalized.' : 'Everything posted, newest activity first. Nothing personalized.',
 };
 
 const dedupe = (list) => {
@@ -206,7 +206,7 @@ export default function Discuss() {
               action={(
                 <div className="row wrap">
                   <Link to="/post/thread" className="btn btn--primary">Post a thread</Link>
-                  {feed === 'home' && <Link to="/discuss/tables" className="btn btn--secondary">Browse Tables</Link>}
+                  {isOn('tables') && feed === 'home' && <Link to="/discuss/tables" className="btn btn--secondary">Browse Tables</Link>}
                 </div>
               )}
             >

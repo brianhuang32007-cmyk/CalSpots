@@ -19,6 +19,7 @@ import Stars from '../Stars.jsx';
 import { StarPicker } from '../spots/FormSteps.jsx';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { api } from '../../lib/api.js';
+import { postHref } from '../../lib/postUrl.js';
 
 /* Pieces shared by the feed card (PostCard) and the post page (DiscussPost). */
 
@@ -168,7 +169,7 @@ export function CrosspostCard({ original }) {
   if (!original) return null;
   if (!original.available) return <div className="pc-xpost pc-xpost--gone"><p className="body-14 secondary">The original post isn’t available anymore.</p></div>;
   return (
-    <Link to={original.url} className="pc-xpost">
+    <Link to={postHref(original)} className="pc-xpost">
       {isOn('postByline') && <span className="pc-xpost__by label-12 secondary">
         {original.table && <><TableIcon table={original.table} size={24} /><span className="pc__handle">t/{original.table.handle}</span><span aria-hidden="true"> · </span></>}
         <span className="truncate">{original.author?.anonymous ? 'Anonymous student' : original.author?.name || 'Deleted user'}</span>
@@ -217,7 +218,7 @@ export function usePostActions(post, patch, { onDeleted } = {}) {
   const actions = {
     follow: () => flip('following', discussApi.follow, !post.following, post.following ? 'You won’t get updates on this post' : 'You’ll be told about new comments'),
     hide: () => flip('hidden', discussApi.hide, !post.hidden, post.hidden ? 'Post is back in your feeds' : null),
-    copy: () => copyText(absolute(post.url)).then((ok) => {
+    copy: () => copyText(absolute(postHref(post))).then((ok) => {
       toast(ok ? 'Link copied' : 'Couldn’t copy the link');
       if (ok) discussApi.share(post.id, 'link').then((r) => { if (typeof r?.shareCount === 'number') patch({ shareCount: r.shareCount }); }).catch(() => {});
     }),

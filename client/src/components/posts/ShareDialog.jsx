@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from '../States.jsx';
 import { useToast } from '../Toast.jsx';
 import { api, cached } from '../../lib/api.js';
 import { threadUrl } from './postsApi.js';
+import { postHref } from '../../lib/postUrl.js';
 
 /**
  * Send a post to one of your group chats or a friend (direct chats are in GET /api/groups/mine too):
@@ -15,7 +16,7 @@ import { threadUrl } from './postsApi.js';
  */
 export default function ShareDialog({ post, thread, onClose, onShared }) {
   const item = post || thread;
-  const link = item.url ? `${window.location.origin}${item.url}` : threadUrl(item.id);
+  const link = item.url ? `${window.location.origin}${postHref(item)}` : threadUrl(item.id);
   const toast = useToast();
   const hit = cached('/groups/mine');
   const [state, setState] = useState(hit ? { status: 'ready', groups: hit.groups || [] } : { status: 'loading', groups: [] });

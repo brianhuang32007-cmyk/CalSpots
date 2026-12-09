@@ -11,6 +11,7 @@ import { compactCount } from './discussApi.js';
 import SaveButton from '../saves/SaveButton.jsx';
 import '../../styles/discuss.css';
 import { isOn } from '../../lib/features.js';
+import { postHref } from '../../lib/postUrl.js';
 
 // Clicks on these never open the post: they do their own thing.
 const INTERACTIVE = '.pc-rate, a, button, input, select, textarea, label, [role="menu"], [role="dialog"], .modal-backdrop';
@@ -50,8 +51,8 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
     if (e.defaultPrevented || e.button !== 0 || e.target.closest(INTERACTIVE)) return;
     if (window.getSelection?.()?.toString()) return; // selecting text isn't a click
     onOpen?.(post);
-    if (e.metaKey || e.ctrlKey) window.open(post.url, '_blank', 'noopener');
-    else navigate(post.url, { state: { from: 'discuss' } });
+    if (e.metaKey || e.ctrlKey) window.open(postHref(post), '_blank', 'noopener');
+    else navigate(postHref(post), { state: { from: 'discuss' } });
   };
   const sameTable = context === 'table' && viewing && post.table?.id === viewing.id && (post.tables?.length || 1) <= 1;
   const removed = post.status === 'removed' || post.status === 'hidden';
@@ -71,7 +72,7 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
         {isOn('postVotes') && <VoteControl targetType="thread" targetId={post.id} score={post.score} myVote={post.myVote} layout="row" label={post.title} onChange={patch} />}
         <div className="pc__line">
           <h2 className="pc__title pc__title--compact" id={titleId}>
-            <Link to={post.url} state={{ from: 'discuss' }} className="pc__link">{post.title}</Link>
+            <Link to={postHref(post)} state={{ from: 'discuss' }} className="pc__link">{post.title}</Link>
           </h2>
           <p className="pc__sub label-12 secondary">
             {isOn('postByline') && !sameTable && post.table && (
@@ -101,7 +102,7 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
         {post.reason && <p className="pc__reason label-12 secondary">{post.reason}</p>}
         <LabelRow post={post.type === "new_spot" ? { ...post, label: null } : post}><Badges post={post} /></LabelRow>
         <h2 className="pc__title" id={titleId}>
-          <Link to={post.url} state={{ from: 'discuss' }} className="pc__link">{post.title}</Link>
+          <Link to={postHref(post)} state={{ from: 'discuss' }} className="pc__link">{post.title}</Link>
         </h2>
         {post.type === 'new_spot' ? (
           <>
@@ -130,7 +131,7 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
               <span className="pc__action-label">{post.spot.ratingCount === 1 ? 'review' : 'reviews'}</span>
             </Link>
           ) : (
-          <Link to={`${post.url}#comments`} state={{ from: 'discuss' }} className="pc__action">
+          <Link to={`${postHref(post)}#comments`} state={{ from: 'discuss' }} className="pc__action">
             <MessageSquare aria-hidden="true" />
             <span className="tabular">{compactCount(post.commentCount)}</span>
             <span className="pc__action-label">{post.commentCount === 1 ? 'comment' : 'comments'}</span>

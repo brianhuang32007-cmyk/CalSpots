@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import { Author } from '../../posts/bits.jsx';
 import { ago, fullDate } from '../../posts/postsApi.js';
 import SaveButton from '../../saves/SaveButton.jsx';
+import { postHref } from '../../../lib/postUrl.js';
 
 /** "/t/x/posts/<id>/comment/<cid>": a comment's permalink (opens the post scrolled to it). */
-export const commentHref = (c) => c.url || `${c.post?.url || `/posts/${c.postId}`}/comment/${c.id}`;
+export const commentHref = (c) => `${postHref(c.post?.url ? c.post : { id: c.postId })}/comment/${c.id}`;
 
 /**
  * A comment outside its thread (search results, profile Comments): the post it's on and its Table, who wrote it and

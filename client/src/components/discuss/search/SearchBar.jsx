@@ -6,6 +6,7 @@ import Avatar from '../../Avatar.jsx';
 import { TableIcon } from '../tables/ui.jsx';
 import { compact } from '../tables/tablesApi.js';
 import { parseQuery, resultsUrl, searchApi } from './searchApi.js';
+import { postHref } from '../../../lib/postUrl.js';
 
 const DEBOUNCE_MS = 250;
 const tableFromPath = (path) => {
@@ -95,7 +96,7 @@ export default function SearchBar({ className = '', autoFocus = false, onDone, t
     if (table && mode === 'all') list.push({ kind: 'in-table', key: 'in', to: resultsUrl(trimmed, { table }) });
     if (fresh) {
       if (mode !== 'people') sugg.tables.slice(0, 3).forEach((t) => list.push({ kind: 'table', key: `t-${t.id}`, table: t, to: `/t/${t.handle}` }));
-      if (mode === 'all') sugg.posts.slice(0, 3).forEach((p) => list.push({ kind: 'post', key: `p-${p.id}`, post: p, to: p.url }));
+      if (mode === 'all') sugg.posts.slice(0, 3).forEach((p) => list.push({ kind: 'post', key: `p-${p.id}`, post: p, to: postHref(p) }));
       if (mode !== 'tables') sugg.people.slice(0, 3).forEach((p) => list.push({ kind: 'person', key: `u-${p.id || p.username}`, person: p, to: `/u/${encodeURIComponent(p.username)}` }));
     }
     if (term) list.push({ kind: 'all', key: 'all', to: resultsUrl(trimmed) });

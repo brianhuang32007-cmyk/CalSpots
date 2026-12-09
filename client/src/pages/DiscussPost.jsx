@@ -86,7 +86,7 @@ function PostRail({ handle }) {
 }
 
 export default function DiscussPost() {
-  const { handle, id, cid } = useParams();
+  const { handle, id, cid } = useParams(); // handle only exists on /t/:handle/posts/:id (Tables on)
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -116,7 +116,7 @@ export default function DiscussPost() {
 
   // Old links (/discussion/:id) and links with the wrong Table: settle on the post's own URL.
   useEffect(() => {
-    if (!p?.url) return;
+    if (!p?.url || !isOn('tables')) return;
     const inPost = [p.table, ...(p.tables || [])].some((t) => t?.handle?.toLowerCase() === String(handle).toLowerCase());
     if (!inPost) navigate(`${cid ? commentUrl(p, cid) : p.url}${location.hash}`, { replace: true });
   }, [p?.url]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,14 +140,14 @@ export default function DiscussPost() {
 
   const fromFeed = location.state?.from === 'discuss';
   const back = (
-    <Link to={fromFeed ? '/discuss' : `/t/${p?.table?.handle || handle}`} className="sd__back dp__back"
+    <Link to={fromFeed || !isOn('tables') ? '/discuss' : `/t/${p?.table?.handle || handle}`} className="sd__back dp__back"
       onClick={(e) => { if (fromFeed) { e.preventDefault(); navigate(-1); } }}>
       <ChevronLeft aria-hidden="true" />
-      {fromFeed ? 'Back' : `t/${p?.table?.handle || handle}`}
+      {fromFeed ? 'Back' : !isOn('tables') ? (isOn('viewPostsName') ? 'Back to View posts' : 'Back to Discussion') : `t/${p?.table?.handle || handle}`}
     </Link>
   );
 
-  const rail = p?.table ? <PostRail handle={p.table.handle} /> : false;
+  const rail = isOn('tables') && p?.table ? <PostRail handle={p.table.handle} /> : false;
   const longBody = (p?.body || '').length > 1400;
 
   return (
@@ -158,7 +158,7 @@ export default function DiscussPost() {
         {state.status === 'error' && <ErrorState title="This post didn’t load" onRetry={() => setAttempt((n) => n + 1)}>{state.error}</ErrorState>}
         {state.status === 'missing' && (
           <EmptyState title="This post isn’t available" action={<Link to="/discuss" className="btn btn--secondary">Back to Discussion</Link>}>
-            It may have been deleted, or it’s in a private Table you’re not in.
+            It may have been deleted{isOn('tables') ? ', or it’s in a private Table you’re not in' : ''}.
           </EmptyState>
         )}
         {state.status === 'ready' && p && (
@@ -168,7 +168,7 @@ export default function DiscussPost() {
                 {isOn('postVotes') && <VoteControl targetType="thread" targetId={p.id} score={p.score} myVote={p.myVote} label={p.title} onChange={patch} />}
                 <div className="dp__main">
                   <PostByline post={p} />
-                  {p.tables?.length > 1 && (
+                  {isOn('tables') && p.tables?.length > 1 && (
                     <p className="label-12 secondary dp__also">
                       Also in {p.tables.filter((t) => t.id !== p.table?.id).map((t, i) => (
                         <span key={t.id}>{i > 0 && ', '}<Link to={`/t/${t.handle}`}>t/{t.handle}</Link></span>

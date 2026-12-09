@@ -7,6 +7,7 @@ import { authorName } from '../../posts/bits.jsx';
 import usePaged from '../search/usePaged.js';
 import { tablesApi } from '../tables/tablesApi.js';
 import ActionDialog from './ActionDialog.jsx';
+import { postHref } from '../../../lib/postUrl.js';
 
 const REASON = Object.fromEntries(REPORT_REASONS.map((r) => [r.value, r.label]));
 
@@ -71,7 +72,7 @@ export default function ModQueue({ table, onRequests, onCount }) {
                   {it.text && <p className="mod-item__text body-14 clamp-3">{it.text}</p>}
                   {reasons.length > 0 && <p className="label-12 secondary">{reasons.map(([r, n]) => `${REASON[r] || r}${n > 1 ? ` (${n})` : ''}`).join(', ')}</p>}
                   {it.notes?.length > 0 && <ul className="mod-item__notes">{it.notes.slice(0, 3).map((n, i) => <li key={i} className="label-12">“{n.note}”</li>)}</ul>}
-                  {it.post?.url && <Link to={it.kind === 'comment' ? `${it.post.url}/comment/${it.id}` : it.post.url} className="label-13">Open {it.kind}</Link>}
+                  {it.post?.url && <Link to={it.kind === 'comment' ? `${postHref(it.post)}/comment/${it.id}` : postHref(it.post)} className="label-13">Open {it.kind}</Link>}
                 </div>
                 <div className="mod-item__actions">
                   <button type="button" className="btn btn--secondary btn--sm" disabled={busy === it.id} onClick={() => approve(it)}>Approve</button>

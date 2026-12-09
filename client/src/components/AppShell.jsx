@@ -38,7 +38,7 @@ export default function AppShell({ children, flush = false }) {
 
   useEffect(() => setOpen(false), [location.pathname]);
   const navRef = useRef(null);
-  const inTable = location.pathname.startsWith('/t/');
+  const inTable = location.pathname.startsWith('/t/') || location.pathname.startsWith('/posts/');
   useSlidingIndicator(navRef, '.nav-item.active', [location.pathname, open], 'sidebar');
 
   return (

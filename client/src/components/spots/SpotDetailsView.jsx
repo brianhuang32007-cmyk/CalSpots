@@ -56,7 +56,7 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
         </div>
         {isOn('featuredDistinction') && !spot.isOfficial && spot.postedBy?.username && (
           <p className="sd__posted label-13 secondary">
-            Posted by <Link to={`/u/${spot.postedBy.username}`}>@{spot.postedBy.username}</Link>
+            Posted by {isOn('profileLinks') ? <Link to={`/u/${spot.postedBy.username}`}>@{spot.postedBy.username}</Link> : `@${spot.postedBy.username}`}
           </p>
         )}
         <p className="sd__meta">

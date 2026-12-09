@@ -10,6 +10,7 @@ import { clearApiCache } from '../../lib/api.js';
 import { isOn } from '../../lib/features.js';
 import TableChooser from './TableChooser.jsx';
 import { absolute, compactCount, discussApi } from './discussApi.js';
+import { postHref } from '../../lib/postUrl.js';
 
 const canNativeShare = () => typeof navigator !== 'undefined' && !!navigator.share && window.matchMedia('(pointer: coarse)').matches;
 
@@ -23,7 +24,7 @@ const canNativeShare = () => typeof navigator !== 'undefined' && !!navigator.sha
 export default function ShareMenu({ post, onPatch, variant = 'card' }) {
   const toast = useToast();
   const [dialog, setDialog] = useState(null); // 'chat' | 'crosspost'
-  const url = absolute(post.url);
+  const url = absolute(postHref(post));
   const canCrosspost = post.permissions ? post.permissions.canCrosspost !== false : post.status === 'active' && !post.tables?.some((t) => t.type === 'private');
 
   const count = (channel) => {
@@ -98,7 +99,7 @@ export function CrosspostDialog({ post, onClose, onDone }) {
       toast(
         <span className="toast__body">
           Crossposted to t/{table.handle}.{' '}
-          {made?.url && <button type="button" className="toast__link" onClick={() => navigate(made.url)}>View post</button>}
+          {made?.url && <button type="button" className="toast__link" onClick={() => navigate(postHref(made))}>View post</button>}
         </span>,
         { duration: 7000 }
       );

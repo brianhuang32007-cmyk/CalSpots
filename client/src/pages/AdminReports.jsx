@@ -9,6 +9,7 @@ import { REPORT_REASONS, ago } from '../components/posts/postsApi.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import '../styles/posts.css';
+import { postHref } from '../lib/postUrl.js';
 
 const REASON = Object.fromEntries(REPORT_REASONS.map((r) => [r.value, r.label]));
 const KIND = { thread: 'Post', comment: 'Comment', spot: 'Spot', message: 'Message', group: 'Group', table: 'Table', user: 'Person' };
@@ -98,7 +99,7 @@ export default function AdminReports() {
             {(state.status === 'ready' || state.status === 'refreshing') && state.reports.length > 0 && (
               <ul className={`report-list ${state.status === 'refreshing' ? 'is-refreshing' : ''}`}>
                 {state.reports.map((r) => {
-                  const href = r.target?.link || null;
+                  const href = r.target?.link ? (/\/posts\//.test(r.target.link) ? postHref(r.target.link) : r.target.link) : null;
                   const reasons = Object.entries(r.reasons || {}).sort((a, b) => b[1] - a[1]);
                   const status = r.target ? r.target.status : 'deleted';
                   const author = r.target?.author;

@@ -20,6 +20,7 @@ import { TableIcon } from '../components/discuss/tables/ui.jsx';
 import { api, cached, clearApiCache } from '../lib/api.js';
 import '../styles/posts.css';
 import { isOn } from '../lib/features.js';
+import { postHref } from '../lib/postUrl.js';
 
 // Same box the server checks (routes/spots.js AREA): campus and the neighborhoods around it.
 const AREA = { south: 37.835, north: 37.905, west: -122.32, east: -122.225 };
@@ -192,7 +193,7 @@ export default function PostThread() {
 
   // "Start a discussion" inside a Table opens the form with that Table chosen (?table=handle).
   useEffect(() => {
-    if (editId || !prefill) return undefined;
+    if (editId || !prefill || !isOn('tables')) return undefined;
     const ctrl = new AbortController();
     tablesApi.get(prefill, { signal: ctrl.signal }).then((d) => {
       const t = d.table || d;
@@ -318,7 +319,7 @@ export default function PostThread() {
         done.current = true;
         clearApiCache();
         toast('Changes saved');
-        navigate(r?.post?.url || postUrl || `/t/general/posts/${editId}`, { replace: true });
+        navigate(postHref(r?.post?.url ? r.post : (postUrl || { id: editId })), { replace: true });
         return;
       }
       const d = await discussApi.createPost({ ...body, tables: [(form.table || GENERAL).handle], anonymous: form.anonymous });
@@ -326,7 +327,7 @@ export default function PostThread() {
       done.current = true;
       clearApiCache();
       toast(isOn('chooseTable') ? `Posted to t/${t.table?.handle || form.table.handle}` : 'Posted');
-      navigate(t.url || `/t/${(form.table || GENERAL).handle}/posts/${t.id}`, { replace: true });
+      navigate(postHref(t.url ? t : { id: t.id }), { replace: true });
     } catch (err) {
       setBusy(false);
       const f = err.fields || {};
@@ -449,7 +450,7 @@ export default function PostThread() {
               <button type="submit" className="btn btn--primary" disabled={busy} aria-busy={busy || undefined}>
                 {busy ? (editId ? 'Saving…' : 'Posting…') : editId ? 'Save changes' : form.table && isOn('chooseTable') ? `Post to t/${form.table.handle}` : 'Post'}
               </button>
-              <Link to={editId ? postUrl || '/discuss' : prefill ? `/t/${prefill}` : '/discuss'} className="btn btn--ghost">Cancel</Link>
+              <Link to={editId ? (postUrl ? postHref(postUrl) : '/discuss') : prefill && isOn('tables') ? `/t/${prefill}` : '/discuss'} className="btn btn--ghost">Cancel</Link>
             </div>
           </form>
         )}

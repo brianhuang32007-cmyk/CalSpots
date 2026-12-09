@@ -1,4 +1,5 @@
 import { api } from '../../lib/api.js';
+import { postHref } from '../../lib/postUrl.js';
 
 /*
  * Discussion feeds, posts and comments (docs/discussion-plan.md 2.1, 2.4, 2.5). Tables calls live in
@@ -72,7 +73,7 @@ export const discussApi = {
 };
 
 /** "/t/econ101a/posts/<id>/comment/<cid>": a comment's permalink, also "Continue this thread". */
-export const commentUrl = (post, commentId) => `${post.url || `/t/${post.table?.handle || 'general'}/posts/${post.id}`}/comment/${commentId}`;
+export const commentUrl = (post, commentId) => `${postHref(post)}/comment/${commentId}`;
 export const absolute = (path) => `${window.location.origin}${path}`;
 
 /** "1.2k" for big counts, plain below 10,000. */

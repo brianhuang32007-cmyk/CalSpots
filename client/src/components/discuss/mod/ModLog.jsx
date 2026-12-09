@@ -7,6 +7,7 @@ import { ago, fullDate } from '../../posts/postsApi.js';
 import usePaged from '../search/usePaged.js';
 import PagedFooter from '../search/PagedFooter.jsx';
 import { tablesApi } from '../tables/tablesApi.js';
+import { postHref } from '../../../lib/postUrl.js';
 
 const VERB = {
   remove: 'removed', restore: 'restored', approve: 'approved', pin: 'pinned', unpin: 'unpinned', lock: 'locked', unlock: 'unlocked',
@@ -64,7 +65,7 @@ export default function ModLog({ table }) {
                     <span className="medium">{a.moderator ? a.moderator.name || `@${a.moderator.username}` : a.detail?.siteAdmin ? 'CalSpots' : 'A moderator'}</span>{' '}
                     {VERB[a.action] || a.action.replace(/_/g, ' ')}{' '}
                     {NOUN[a.targetType] ? `the ${NOUN[a.targetType]} ` : ''}
-                    {a.target?.url ? <Link to={a.target.url} className="mod-log__target">{a.target.label}</Link> : <span className="secondary">{a.target?.label || 'something deleted'}</span>}
+                    {a.target?.url ? <Link to={/\/posts\//.test(a.target.url) ? postHref(a.target.url) : a.target.url} className="mod-log__target">{a.target.label}</Link> : <span className="secondary">{a.target?.label || 'something deleted'}</span>}
                     {fields?.length ? <span className="secondary"> ({fields.join(', ')})</span> : null}
                   </p>
                   {a.reason && <p className="label-13 secondary mod-log__reason">“{a.reason}”</p>}

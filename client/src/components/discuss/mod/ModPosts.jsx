@@ -9,6 +9,7 @@ import usePaged from '../search/usePaged.js';
 import PagedFooter from '../search/PagedFooter.jsx';
 import { LIMITS, tablesApi } from '../tables/tablesApi.js';
 import ActionDialog from './ActionDialog.jsx';
+import { postHref } from '../../../lib/postUrl.js';
 
 /**
  * The Table's posts, newest first, with Pin / Unpin (up to 2), Lock / Unlock and Remove. Optimistic: the row
@@ -56,7 +57,7 @@ export default function ModPosts({ table }) {
           {paged.items.map((p) => (
             <li key={p.id} className="mod-item mod-item--post">
               <div className="mod-item__main">
-                <Link to={p.url} className="mod-item__title body-14 medium">{p.title}</Link>
+                <Link to={postHref(p)} className="mod-item__title body-14 medium">{p.title}</Link>
                 <p className="mod-item__meta label-12 secondary">
                   {p.pinned && <span className="mod-tag"><Pin aria-hidden="true" />Pinned</span>}
                   {p.locked && <span className="mod-tag"><Lock aria-hidden="true" />Locked</span>}

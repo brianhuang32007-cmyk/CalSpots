@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AtSign, Bell, MessageCircle, Settings, Star, UserCheck, UserPlus } from 'lucide-react';
 import SpotBadge from './spots/SpotBadge.jsx';
 import { loadNotifications, markAllRead, markRead, shortAgo, useNotifications } from '../lib/notifications.js';
+import { postHref } from '../lib/postUrl.js';
 
 const ICONS = {
   friend_request: UserPlus,
@@ -57,7 +58,7 @@ export default function NotificationBell({ variant = 'row', onOpen }) {
   const openItem = (n) => {
     markRead(n.id);
     setOpen(false);
-    if (n.link) navigate(n.link);
+    if (n.link) navigate(/\/posts\//.test(n.link) ? postHref(n.link) : n.link);
   };
 
   const badge = unread > 0 && <span className="notif__badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</span>;

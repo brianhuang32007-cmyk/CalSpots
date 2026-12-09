@@ -45,8 +45,15 @@ import SavesHost from './components/saves/SavesHost.jsx';
 // Old /discussion/:id links: the post page settles on the post's real /t/<handle>/posts/<id> URL once it loads.
 function OldThreadRedirect() {
   const { id } = useParams();
-  return <Navigate to={`/t/general/posts/${id}`} replace />;
+  return <Navigate to={isOn('tables') ? `/t/general/posts/${id}` : `/posts/${id}`} replace />;
 }
+
+// Old /t/:handle/posts/:id[/comment/:cid] links while Tables are off: the same post at /posts/:id.
+function OldTablePostRedirect() {
+  const { id, cid } = useParams();
+  return <Navigate to={cid ? `/posts/${id}/comment/${cid}` : `/posts/${id}`} replace />;
+}
+const tabled = (el) => (isOn('tables') ? el : <Navigate to="/discuss" replace />);
 
 // An inactive section (lib/features.js): its routes stay defined, but visiting them goes to Discover.
 // Editing posted spots is off in simpler mode: /spots/:id/edit goes back to the spot.
@@ -99,14 +106,16 @@ export const router = createBrowserRouter(
       <Route path="/search" element={gated('search', signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>))} />
       <Route path="/discover" element={signedIn(<Discover />)} />
       <Route path="/discuss" element={signedIn(<Discuss />)} />
-      <Route path="/t/:handle/posts/:id" element={signedIn(<DiscussPost />)} />
-      <Route path="/t/:handle/posts/:id/comment/:cid" element={signedIn(<DiscussPost />)} />
+      <Route path="/posts/:id" element={signedIn(<DiscussPost />)} />
+      <Route path="/posts/:id/comment/:cid" element={signedIn(<DiscussPost />)} />
+      <Route path="/t/:handle/posts/:id" element={isOn('tables') ? signedIn(<DiscussPost />) : <OldTablePostRedirect />} />
+      <Route path="/t/:handle/posts/:id/comment/:cid" element={isOn('tables') ? signedIn(<DiscussPost />) : <OldTablePostRedirect />} />
       <Route path="/discussion" element={<Navigate to="/discuss" replace />} />
-      <Route path="/t/:handle" element={signedIn(<Table />)} />
-      <Route path="/t/:handle/about" element={signedIn(<Table tab="about" />)} />
-      <Route path="/t/:handle/mod" element={signedIn(<TableMod />)} />
-      <Route path="/discuss/tables" element={signedIn(<BrowseTables />)} />
-      <Route path="/discuss/tables/new" element={signedIn(<TableNew />)} />
+      <Route path="/t/:handle" element={tabled(signedIn(<Table />))} />
+      <Route path="/t/:handle/about" element={tabled(signedIn(<Table tab="about" />))} />
+      <Route path="/t/:handle/mod" element={tabled(signedIn(<TableMod />))} />
+      <Route path="/discuss/tables" element={tabled(signedIn(<BrowseTables />))} />
+      <Route path="/discuss/tables/new" element={tabled(signedIn(<TableNew />))} />
       <Route path="/discuss/search" element={isOn('discussSearch') ? signedIn(<DiscussSearch />) : <Navigate to="/discuss" replace />} />
       <Route path="/discussion/:id" element={<OldThreadRedirect />} />
       <Route path="/friends" element={gated('friends', signedIn(<Friends />))} />

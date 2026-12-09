@@ -20,6 +20,7 @@ import { LIMITS, copyText, plural } from './postsApi.js';
 import { COMMENT_SORTS, MAX_VISIBLE_DEPTH, absolute, commentUrl, commentsPath, discussApi } from '../discuss/discussApi.js';
 import { isOn } from '../../lib/features.js';
 import '../../styles/posts.css';
+import { postHref } from '../../lib/postUrl.js';
 
 /*
  * Comments of a post as a tree (docs/discussion-plan.md 2.5, spec Part 3). The server sends top-level comments
@@ -175,11 +176,11 @@ export default function CommentTree({ post, focusId = null, bestAnswerId = null,
         {focusId && (state.status === 'ready' || state.status === 'refreshing') && (
           <p className="ct-focus-note body-14">
             <span className="secondary">You’re viewing one comment thread.</span>{' '}
-            <Link to={post.url}>See all comments</Link>
+            <Link to={postHref(post)}>See all comments</Link>
             {state.hasMoreContext && state.contextFrom && (
               <>
                 <span className="secondary" aria-hidden="true"> · </span>
-                <Link to={`${post.url}/comment/${state.contextFrom}`}>Show parent comments</Link>
+                <Link to={`${postHref(post)}/comment/${state.contextFrom}`}>Show parent comments</Link>
               </>
             )}
           </p>
@@ -190,7 +191,7 @@ export default function CommentTree({ post, focusId = null, bestAnswerId = null,
         {state.status === 'missing' && (
           <div className="ct-empty">
             <p className="state__title">That comment isn’t here anymore</p>
-            <p className="state__body">It may have been deleted. <Link to={post.url}>See all comments</Link></p>
+            <p className="state__body">It may have been deleted. <Link to={postHref(post)}>See all comments</Link></p>
           </div>
         )}
         {(state.status === 'ready' || state.status === 'refreshing') && (

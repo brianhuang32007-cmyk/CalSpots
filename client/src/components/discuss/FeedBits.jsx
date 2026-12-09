@@ -7,6 +7,7 @@ import JoinButton from './tables/JoinButton.jsx';
 import { TableIcon } from './tables/ui.jsx';
 import PostCard from './PostCard.jsx';
 import { compactCount } from './discussApi.js';
+import { isOn } from '../../lib/features.js';
 
 /**
  * "Start a discussion": looks like a text box, opens the thread form. Inside a Table it pre-fills "Post to"
@@ -19,7 +20,7 @@ export function StartDiscussionBox({ table = null }) {
     <div className="dc-start">
       {user && <Avatar person={user} size={32} />}
       <Link to={to} className="dc-start__box">
-        {table ? `Post a thread in t/${table.handle}` : 'Post a thread'}
+        Post a thread
       </Link>
     </div>
   );
@@ -49,7 +50,7 @@ export function BlendCard({ item, view }) {
       </div>
     );
   }
-  if (item.kind !== 'tables_suggestion' || !tables.length) return null;
+  if (!isOn('tables') || item.kind !== 'tables_suggestion' || !tables.length) return null;
   return (
     <section className="dc-blend" aria-label={item.title || 'Tables you might like'}>
       <p className="dc-blend__title">{item.title || 'Tables you might like'}</p>

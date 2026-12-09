@@ -28,7 +28,7 @@ export default function KeyboardShortcuts() {
       }
       if (e.key === 'g') { pendingG.current = Date.now(); return; }
       if (Date.now() - pendingG.current < 1200) {
-        const to = { d: '/discover', m: '/map', ...(isOn('settings') && { s: settingsHome() }), p: `/u/${user.username}` }[e.key];
+        const to = { d: '/discover', m: '/map', ...(isOn('settings') && { s: settingsHome() }), ...(isOn('profileLinks') && { p: `/u/${user.username}` }) }[e.key];
         pendingG.current = 0;
         if (to) { e.preventDefault(); navigate(to); }
       }
