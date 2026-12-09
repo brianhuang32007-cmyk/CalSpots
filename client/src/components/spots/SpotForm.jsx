@@ -119,7 +119,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
 
   // ---------------------------------------------------------------- duplicate check (step 1)
   const key = steps[step].key;
-  const nearby = useNearby(draft.pos, draft.building || draft.placeName, { enabled: !edit && (single || key === 'location') && inArea(draft.pos) });
+  const nearby = useNearby(draft.pos, draft.building || draft.placeName, { enabled: isOn('duplicateCheck') && !edit && (single || key === 'location') && inArea(draft.pos) });
   const openDupes = nearby.status === 'ready' ? nearby.matches.filter((m) => !draft.dupesCleared.includes(m.spot.id)) : [];
 
   // ---------------------------------------------------------------- leaving

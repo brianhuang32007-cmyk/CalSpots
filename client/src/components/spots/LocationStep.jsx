@@ -217,7 +217,7 @@ export default function LocationStep({ draft, set, errors, edit, nearby, onOpenE
       {errors.location && <p className="field__hint field__hint--error" role="alert">{errors.location}</p>}
       <p className="label-12 secondary">Only the spot’s position is saved, never where you are.</p>
 
-      {draft.pos && inArea(draft.pos) && (
+      {isOn('duplicateCheck') && draft.pos && inArea(draft.pos) && (
         <SameSpotQuestion nearby={nearby} cleared={draft.dupesCleared} units={units} onOpen={onOpenExisting} onClear={(ids) => set({ dupesCleared: [...new Set([...draft.dupesCleared, ...ids])] })} />
       )}
       {errors.dupes && <p className="field__hint field__hint--error" role="alert">{errors.dupes}</p>}
