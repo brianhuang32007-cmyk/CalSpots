@@ -1,4 +1,5 @@
-import { inactiveSpotIds } from '../../lib/showcaseFilter.js';
+import { inactiveSpotIds, visibleSpotIds } from '../../lib/showcaseFilter.js';
+import { showcaseOn } from '../../lib/showcase.js';
 /**
  * Query hydration for the Discussion For You pipeline: everything about the viewer the later stages
  * need, loaded once per request (like home-mixer/query_hydrators). The first group runs in parallel; the
@@ -51,8 +52,10 @@ export const accessHydrator = {
     const banned = new Set(members.filter((m) => m.status === 'banned' && isBanActive(m)).map((m) => idOf(m.table)));
     const visible = new Map(tables.filter((t) => !hiddenTables.has(idOf(t)) && (t.type !== 'private' || joined.has(idOf(t)))).map((t) => [idOf(t), t]));
     const inactiveSpots = (await inactiveSpotIds()).map(idOf);
+    const visibleSpots = showcaseOn() ? (await visibleSpotIds()).map(idOf) : null; // simple mode: deleted spots' posts disappear
     return {
       inactiveSpots,
+      visibleSpots,
       viewer: { id: idOf(vid), exists: !!user, doc: user, createdAt: user?.createdAt || null },
       blockedIds: blocked,
       joined,

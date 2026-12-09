@@ -88,6 +88,16 @@ describe('showcase mode', () => {
     expect(text).not.toContain('Downtown DB-only Cafe');
   });
 
+  it('drops a deleted spot’s New spot post from the feed instead of showing it as unavailable', async () => {
+    const gone = await Spot.findOne({ name: 'Caffe Strada' });
+    expect(await Thread.countDocuments({ type: 'new_spot', spot: gone._id })).toBe(1);
+    await Spot.deleteOne({ _id: gone._id });
+    const feed = await request(app).get('/api/discuss/feed?feed=all&sort=new');
+    expect(feed.status).toBe(200);
+    expect(feed.body.items.some((p) => p.type === 'new_spot' && String(p.spot?.id) === String(gone._id))).toBe(false);
+    expect(feed.body.items.map((p) => p.title)).toContain('Moffitt Library, 4th floor');
+  });
+
   it('flipping the switch off reactivates every featured spot', async () => {
     process.env.SHOWCASE = 'off';
     await syncSeedSpots();

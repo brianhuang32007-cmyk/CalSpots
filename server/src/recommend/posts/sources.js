@@ -25,7 +25,8 @@ export const POST_PROJECTION = { editHistory: 0 };
 export function baseMatch(query) {
   return {
     status: 'active',
-    ...(query.inactiveSpots?.length ? { $nor: [{ type: 'new_spot', spot: { $in: query.inactiveSpots.map(oid) } }] } : {}),
+    ...(query.visibleSpots ? { $nor: [{ type: 'new_spot', spot: { $nin: query.visibleSpots.map(oid) } }] }
+      : query.inactiveSpots?.length ? { $nor: [{ type: 'new_spot', spot: { $in: query.inactiveSpots.map(oid) } }] } : {}),
     createdAt: { $gte: new Date(query.now.getTime() - WINDOWS.maxAgeDays * DAY_MS), $lte: query.snapshotAt },
     tables: { $in: [...query.tables.keys()].map(oid), $nin: [...query.hiddenTables].map(oid) },
     ...(query.blockedIds?.size ? { $or: [{ isAnonymous: true }, { author: { $nin: [...query.blockedIds].map(oid) } }] } : {}),
