@@ -58,6 +58,7 @@ export const FEATURES = {
   duplicateCheck: false, // the spot form's 'Is this the same place?' check for spots already near the location (off = no check, never blocks posting)
   hoursShortcuts: false, // the hours editor's shortcuts (Same every day, Weekdays / weekends, Copy Monday to all weekdays)
   feedPostBox: false, // the 'Post a thread' box at the top of View posts (posting stays in the sidebar Post button)
+  landingHeaderAuth: false, // the Sign in / Sign up buttons in the landing page header (the hero keeps its own)
   spotDrafts: false, // the Post a spot draft: autosave ('Draft saved on this device') and 'Picked up your draft from …' (off = nothing is saved until you post)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored

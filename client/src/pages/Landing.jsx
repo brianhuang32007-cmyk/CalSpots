@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Stars from '../components/Stars.jsx';
+import { isOn } from '../lib/features.js';
 
 const STEPS = [
   ['Check the map', 'See what each spot has before you walk over.'],
@@ -74,10 +75,10 @@ export default function Landing() {
     <div className="landing">
       <header className="landing__header container">
         <Logo />
-        <nav className="row" aria-label="Account">
+        {isOn('landingHeaderAuth') && <nav className="row" aria-label="Account">
           <Link to="/signin" className="btn btn--ghost">Sign in</Link>
           <Link to="/signup" className="btn btn--primary">Sign up</Link>
-        </nav>
+        </nav>}
       </header>
 
       <main id="main">
