@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { ACCESS_NOTES_MAX, DAYS, DAY_NAMES, HOUR_MODES, HOUR_MODE_LABELS, MAX_RANGES, formatDay } from '../../lib/spots.js';
+import { isOn } from '../../lib/features.js';
 
 const DEFAULT_RANGE = { open: '08:00', close: '22:00' };
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
@@ -65,7 +66,7 @@ export default function HoursEditor({ hours, onChange, notes, onNotesChange, err
 
   return (
     <div className="hrs">
-      <div className="hrs__shortcuts">
+      {isOn('hoursShortcuts') && <div className="hrs__shortcuts">
         <p className="label-13 secondary" id={`${uid}-sc`}>Shortcuts</p>
         <div className="hrs__shortcut-row" role="group" aria-labelledby={`${uid}-sc`}>
           {shortcuts.map((s) => (
@@ -79,7 +80,7 @@ export default function HoursEditor({ hours, onChange, notes, onNotesChange, err
             <button type="button" className="link-button" onClick={() => { onChange(undo.before); setUndo(null); }}>Undo</button>
           </p>
         )}
-      </div>
+      </div>}
 
       <ul className="hrs__days">
         {DAYS.map((d) => {
