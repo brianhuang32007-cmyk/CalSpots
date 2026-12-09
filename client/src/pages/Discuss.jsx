@@ -51,7 +51,8 @@ export default function Discuss() {
   const sentinel = useRef(null);
   const restoring = useRef(!!restore);
 
-  useEffect(() => { document.title = `${tabs ? TITLES[feed] : 'Discussion'} · Discussion · CalSpots`; }, [feed, tabs]);
+  const sectionName = isOn('viewPostsName') ? 'View posts' : 'Discussion';
+  useEffect(() => { document.title = tabs ? `${TITLES[feed]} · ${sectionName} · CalSpots` : `${sectionName} · CalSpots`; }, [feed, tabs, sectionName]);
 
   // Load the first page (keeping the current list, dimmed, until it arrives). Coming Back restores instead.
   useEffect(() => {
@@ -156,7 +157,7 @@ export default function Discuss() {
     <DiscussLayout>
       <div className="dc-feed">
         <header className="dc-feed__head">
-          <h1 className="display-28">{tabs ? TITLES[feed] : 'Discussion'}</h1>
+          <h1 className="display-28">{tabs ? TITLES[feed] : sectionName}</h1>
           <p className="body-14 secondary">{INTRO[feed]}</p>
         </header>
         {tabs && !isOn('discussSideColumns') && (

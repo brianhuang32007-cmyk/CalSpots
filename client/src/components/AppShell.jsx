@@ -20,7 +20,7 @@ const NAV = [
   { to: '/discover', label: 'Discover', icon: Compass, feature: 'discover' },
   { to: '/map', label: 'Map', icon: MapIcon, feature: 'map' },
   { to: '/search', label: 'Search', icon: Search, feature: 'search' },
-  { to: '/discuss', label: 'Discussion', icon: MessagesSquare, gap: true, feature: 'discussion' },
+  { to: '/discuss', label: isOn('viewPostsName') ? 'View posts' : 'Discussion', icon: MessagesSquare, gap: true, feature: 'discussion' },
   { to: '/friends', label: 'Friends', icon: Users, feature: 'friends' },
   { to: '/groups', label: 'Groups', icon: UsersRound, feature: 'groups' },
   { to: '/saved', label: 'Saved', icon: Bookmark, gap: true, feature: 'saved' },

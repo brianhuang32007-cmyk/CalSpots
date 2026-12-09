@@ -57,7 +57,7 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
   const removed = post.status === 'removed' || post.status === 'hidden';
   const titleId = `pc-${post.id}`;
   const menuItems = postMenuItems(post, actions).filter(Boolean);
-  const menu = !menuItems.length ? null : (
+  const menu = !menuItems.length || !isOn('moreMenus') ? null : (
     <Menu
       label="Post options"
       trigger={(p) => <button {...p} className="pc__action pc__more" aria-label={`More options for ${post.title}`}><MoreHorizontal aria-hidden="true" /></button>}

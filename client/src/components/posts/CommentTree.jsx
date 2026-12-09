@@ -353,7 +353,8 @@ function Node({ c, depth }) {
                 <button type="button" className="cmt__action" onClick={() => setReplying((r) => !r)} aria-expanded={replying}>Reply</button>
               )}
               {isOn('share') && <button type="button" className="cmt__action ct__share" onClick={share}><Share2 aria-hidden="true" /><span>Share</span></button>}
-              <Menu
+              {!isOn('moreMenus') && c.isMine && <button type="button" className="cmt__action" onClick={() => setDialog('delete')}>Delete</button>}
+              {isOn('moreMenus') && <Menu
                 label="Comment options"
                 trigger={(p) => <button {...p} onClick={(e) => { if (isOn('saved')) saveMenuItem.warm(); p.onClick(e); }} className="cmt__action cmt__more" aria-label={`More options for the comment by ${name}`}><MoreHorizontal aria-hidden="true" /></button>}
                 items={[
@@ -365,7 +366,7 @@ function Node({ c, depth }) {
                   c.isMine && { label: 'Delete', danger: true, onSelect: () => setDialog('delete') },
                   !c.isMine && isOn('reports') && { label: 'Report', onSelect: () => setDialog('report') },
                 ]}
-              />
+              />}
             </div>
           )}
 

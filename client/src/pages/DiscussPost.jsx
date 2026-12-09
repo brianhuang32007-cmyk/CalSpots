@@ -220,7 +220,7 @@ export default function DiscussPost() {
                       {p.following ? 'Following' : 'Follow'}
                     </button>
                     <DeletePostButton post={p} actions={actions} className="btn btn--secondary btn--sm" />
-                    {postMenuItems(p, actions, { page: true }).length > 0 && <Menu
+                    {isOn('moreMenus') && postMenuItems(p, actions, { page: true }).length > 0 && <Menu
                       label="Post options"
                       trigger={(m) => <button {...m} className="btn btn--secondary btn--sm dp__menu" aria-label="More options for this post"><MoreHorizontal aria-hidden="true" /></button>}
                       items={postMenuItems(p, actions, { page: true })}

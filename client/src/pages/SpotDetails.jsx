@@ -227,7 +227,7 @@ export default function SpotDetails() {
           <ReviewList reviews={spot.reviews} appearance={appearance} empty="No reviews yet. Be the first to say what it’s like." />
         </section>
 
-        <SpotDiscussions spot={spot} />
+        {isOn('spotDiscussions') && <SpotDiscussions spot={spot} />}
         <SpotComments spot={spot} />
 
         {fixing === 'hours' && <HoursSuggest spot={spot} onClose={() => setFixing(null)} onSaved={(next) => fixed('hours')({ edit: { status: 'applied' }, spot: next }, 'Thanks. The hours are updated.')} />}
