@@ -25,7 +25,7 @@ export const STEPS = [
   { key: 'location', label: 'Location' },
   { key: 'photos', label: 'Photos' },
   { key: 'details', label: 'Details' },
-  { key: 'hours', label: 'Hours and access', optional: true },
+  { key: 'hours', label: 'Hours and notes', optional: true },
   { key: 'review', label: 'Your review', optional: true },
   { key: 'preview', label: 'Preview and post' },
 ];
@@ -33,7 +33,7 @@ export const EDIT_STEPS = [
   { key: 'location', label: 'Location' },
   { key: 'photos', label: 'Photos' },
   { key: 'details', label: 'Details' },
-  { key: 'hours', label: 'Hours and access', optional: true },
+  { key: 'hours', label: 'Hours and notes', optional: true },
   { key: 'preview', label: 'Preview and save' },
 ];
 
@@ -153,7 +153,7 @@ export function checkStep(key, draft, ctx = {}) {
   if (key === 'hours' && !draft.hoursSkipped) {
     const checked = validateHours(draft.hours);
     if (!checked.ok) { e.hours = checked.error; if (checked.day) e.hoursDay = checked.day; }
-    if (draft.accessNotes.length > ACCESS_NOTES_MAX) e.accessNotes = `Keep the access notes under ${ACCESS_NOTES_MAX} characters.`;
+    if (draft.accessNotes.length > ACCESS_NOTES_MAX) e.accessNotes = `Keep notes under ${ACCESS_NOTES_MAX} characters.`;
   }
   if (key === 'review' && !draft.reviewSkipped) {
     if (draft.reviewText.trim() && !draft.rating) e.review = 'Pick a star rating to go with your review, or clear the text.';

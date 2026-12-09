@@ -25,7 +25,7 @@ export default function SignIn() {
   useEffect(() => { if (challenge) codeRef.current?.focus(); }, [challenge]);
 
   const done = (d) => {
-    toast(d.reactivated ? `Welcome back, ${d.user.firstName}. Your account is active again.` : `Welcome back, ${d.user.firstName}.`);
+    toast(d.reactivated ? `Welcome back, ${d.user.firstName}.` : `Welcome back, ${d.user.firstName}.`);
   };
 
   async function onSubmit(e) {
@@ -83,7 +83,7 @@ export default function SignIn() {
       <AuthLayout>
         <div className="stack-2">
           <h1 className="display-28">Check your email</h1>
-          <p className="body-14 secondary break-anywhere">Two-step verification is on. We sent a 6-digit code to {challenge.sentTo}. It expires in 10 minutes.</p>
+          <p className="body-14 secondary break-anywhere">We sent a 6-digit code to {challenge.sentTo}.</p>
         </div>
         <form className="stack-4" onSubmit={onCode} noValidate>
           <Field label="Code" error={errors.code}>
@@ -104,7 +104,6 @@ export default function SignIn() {
     <AuthLayout>
       <div className="stack-2">
         <h1 className="display-28">Sign in</h1>
-        <p className="body-14 secondary">Pick up where you left off.</p>
       </div>
       <form className="stack-4" onSubmit={onSubmit} noValidate>
         {formError && <p className="form-alert" role="alert">{formError}</p>}

@@ -4,9 +4,9 @@ import Logo from '../components/Logo.jsx';
 import Stars from '../components/Stars.jsx';
 
 const STEPS = [
-  ['Check the map before you walk over', 'Every spot shows what kind of place it is, what it has and where it is.'],
-  ['Filter for what you need', 'Quiet, outlets, Wi-Fi, room for a group, open late. Combine as many as you like.'],
-  ['Add the spots you find', 'Found an empty lounge in Wurster? Post it, so the next person doesn’t have to fight for a seat in Moffitt.'],
+  ['Check the map', 'See what each spot has before you walk over.'],
+  ['Find what you need', 'Quiet, outlets, Wi-Fi, group tables.'],
+  ['Add your finds', 'Post the spots other students should know about.'],
 ];
 
 // Freely licensed photos from Wikimedia Commons. The licenses require the credit shown under each one.
@@ -50,7 +50,7 @@ const MOFFITT = {
 };
 const REVIEW = {
   name: 'Priya S.', year: '’27', initials: 'PS', rating: 4.5, // whole or half stars only
-  text: 'The group tables on the 4th floor are the best part, and the outlets by the windows are easy to find. During midterms I get there before 10am or there are no seats left.',
+  text: 'Great group tables on the 4th floor, and outlets by the windows. During midterms, get there before 10am.',
 };
 
 function Photo({ photo, className = '' }) {
@@ -85,9 +85,7 @@ export default function Landing() {
           <div className="landing__hero-text">
             <p className="eyebrow">For UC Berkeley students</p>
             <h1 className="display-40">Find a place to study that isn’t already full.</h1>
-            <p className="body-16 secondary">
-              Discover new and niche study spots around UC Berkeley, from quiet library floors to cafés with good Wi-Fi, and share recommendations with other students.
-            </p>
+            <p className="body-16 secondary">Study spots around UC Berkeley, shared by students.</p>
             <div className="row wrap">
               <Link to="/signup" className="btn btn--primary">Create an account</Link>
               <Link to="/signin" className="btn btn--secondary">Sign in</Link>
@@ -122,15 +120,15 @@ export default function Landing() {
             <ul className="about-points">
               <li>
                 <p className="body-16 medium">Discover new study spots</p>
-                <p className="body-14 secondary">Browse libraries, cafés, lounges and lawns on and around campus, not just the two everyone already knows.</p>
+                <p className="body-14 secondary">Libraries, cafés and lounges on and off campus.</p>
               </li>
               <li>
                 <p className="body-16 medium">Find the niche ones</p>
-                <p className="body-14 secondary">Hidden reading rooms, quiet floors and café corners, with where they are and what they have.</p>
+                <p className="body-14 secondary">Reading rooms and quiet floors few people know.</p>
               </li>
               <li>
                 <p className="body-16 medium">Share student recommendations</p>
-                <p className="body-14 secondary">Post the places you find and recommend your favorites, so the next person can skip the line for a seat in Moffitt.</p>
+                <p className="body-14 secondary">Post places you find and rate your favorites.</p>
               </li>
             </ul>
           </div>

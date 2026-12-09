@@ -264,7 +264,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
           await shareSpotToGroup(shareTo, d.spot.id);
           toast(`${d.spot.name} is on CalSpots and shared with the group.`);
         } catch {
-          toast(`${d.spot.name} is on CalSpots, but it couldn’t be shared. Share it from the chat.`);
+          toast(`${d.spot.name} is on CalSpots. It couldn’t be shared.`);
         }
         navigate(`/groups/${shareTo}`);
         return;
@@ -358,7 +358,6 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
         <form className="sf-page" key={resets} noValidate onSubmit={(e) => { e.preventDefault(); (edit ? save : post)(); }} aria-labelledby="sf-page-title">
           <header className="sf-step__head">
             <h1 id="sf-page-title" className="display-28" tabIndex={-1} ref={headingRef}>{edit ? 'Edit spot' : 'Post a spot'}</h1>
-            <p className="body-14 secondary">{edit ? 'Change anything below, then save. The location stays where it is.' : 'Fill in what you know. Name, location and a photo are required.'}</p>
           </header>
 
           <section className="sf-sec" aria-labelledby="sf-sec-basics">
@@ -368,7 +367,6 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
 
           <section className="sf-sec" aria-labelledby="sf-sec-location">
             <h2 id="sf-sec-location" className="sf-section-title">Location</h2>
-            <p className="body-14 secondary">{edit ? EDIT_INTRO.location : INTRO.location}</p>
             <LocationStep draft={draft} set={set} errors={errors} edit={edit} nearby={nearby} units={units} onOpenExisting={openExisting} onSuggestLocation={() => setFixLocation(true)} />
           </section>
 
@@ -378,8 +376,7 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
           </section>
 
           <section className="sf-sec" aria-labelledby="sf-sec-hours">
-            <h2 id="sf-sec-hours" className="sf-section-title">Hours and access <span className="secondary sf-optional">(optional)</span></h2>
-            <p className="body-14 secondary">{INTRO.hours}</p>
+            <h2 id="sf-sec-hours" className="sf-section-title">Hours and notes <span className="secondary sf-optional">(optional)</span></h2>
             <div className="sf-step__body" data-field="hours">
               <HoursEditor
                 hours={draft.hours}
@@ -393,7 +390,6 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
 
           <section className="sf-sec" aria-labelledby="sf-sec-photos">
             <h2 id="sf-sec-photos" className="sf-section-title">Photos</h2>
-            <p className="body-14 secondary">{INTRO.photos}</p>
             <PhotosStep items={photoItems} setItems={setPhotoItems} errors={errors} />
           </section>
 
@@ -419,7 +415,6 @@ export default function SpotForm({ mode = 'create', original = null, shareTo = n
         <header className="sf-step__head">
           <p className="sf-step__count label-13">Step {step + 1} of {steps.length}{current.optional ? ' · optional' : ''}</p>
           <h1 id="sf-step-title" className="display-28" tabIndex={-1} ref={headingRef}>{current.label}</h1>
-          <p className="body-14 secondary">{(edit ? EDIT_INTRO : INTRO)[current.key]}</p>
         </header>
 
         {current.key === 'location' && (

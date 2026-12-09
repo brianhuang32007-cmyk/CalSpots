@@ -40,7 +40,7 @@ export function SpotDiscussions({ spot }) {
     <section className="sd-talk" aria-labelledby="sd-discussions">
       <div className="sd-section-head">
         <h2 id="sd-discussions" className="display-20">Discussions</h2>
-        <Link to={`/post/thread?spot=${spot.id}`} className="btn btn--secondary btn--sm">Start a thread</Link>
+        <Link to={`/post/thread?spot=${spot.id}`} className="btn btn--secondary btn--sm">Post a thread</Link>
       </div>
       {state.status === 'loading' && <PostCardSkeleton count={2} />}
       {state.status === 'error' && <ErrorState title="Discussions didn’t load" onRetry={() => setAttempt((n) => n + 1)}>{state.error}</ErrorState>}

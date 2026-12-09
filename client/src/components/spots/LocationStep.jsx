@@ -69,7 +69,7 @@ export function SameSpotQuestion({ nearby, cleared, onClear, onOpen, units = 'mi
   return (
     <section className="sf-dupes" aria-labelledby="sf-dupes-title" data-field="dupes">
       <h3 id="sf-dupes-title" className="sf-dupes__title">Is this the same place?</h3>
-      <p className="body-14 secondary">{open.length === 1 ? 'This spot is already on CalSpots, right here.' : 'These spots are already on CalSpots, right around here.'} If it’s the same place, add your review there instead.</p>
+      <p className="body-14 secondary">{open.length === 1 ? 'This spot is already on CalSpots.' : 'These spots are already on CalSpots.'}</p>
       <ul className="sf-dupes__list">
         {open.map(({ spot, distanceM }) => (
           <li key={spot.id} className="sf-dupe">
@@ -215,7 +215,6 @@ export default function LocationStep({ draft, set, errors, edit, nearby, onOpenE
       </div>
       <PinStatus loc={loc} draft={draft} lookup={lookup} wantGps={wantGps} />
       {errors.location && <p className="field__hint field__hint--error" role="alert">{errors.location}</p>}
-      <p className="label-12 secondary">Only the spot’s position is saved, never where you are.</p>
 
       {isOn('duplicateCheck') && draft.pos && inArea(draft.pos) && (
         <SameSpotQuestion nearby={nearby} cleared={draft.dupesCleared} units={units} onOpen={onOpenExisting} onClear={(ids) => set({ dupesCleared: [...new Set([...draft.dupesCleared, ...ids])] })} />

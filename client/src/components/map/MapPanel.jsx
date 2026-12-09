@@ -98,7 +98,7 @@ export default function MapPanel({
             title={narrowed ? (filtersOn ? 'No spots match those filters' : kindActive ? 'No spots match.' : 'No spots match that search') : 'No spots here yet. Add one?'}
             action={narrowed ? <button type="button" className="btn btn--secondary" onClick={f.clearAll}>{filtersOn ? 'Clear filters' : kindActive ? 'Clear the filter' : 'Clear search'}</button> : <Link to={addHref} className="btn btn--primary">Add a spot here</Link>}
           >
-            {narrowed ? (filtersOn ? 'Try turning a filter off, or search for something broader.' : kindActive ? 'Clear the filter.' : 'Try a different name.') : 'Know a good place to study around here? Add it so others can find it.'}
+            
           </EmptyState>
         ))}
       </div>
