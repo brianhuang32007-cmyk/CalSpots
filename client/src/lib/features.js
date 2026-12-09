@@ -4,6 +4,7 @@
  * to bring that section (nav item, routes, Save buttons, share-to-chat, etc.) back exactly as it was.
  */
 export const FEATURES = {
+  tables: false, // Tables (t/general etc.): table pages, Browse/Create Table, t/ chips and names, and the /t/:handle/posts/:id post addresses. Off = no Table is shown anywhere, posts live at /posts/:id (lib/postUrl.js), and /t/… and /discuss/tables… redirect to /discuss
   discover: true,
   map: true,
   post: true,
@@ -59,6 +60,7 @@ export const FEATURES = {
   hoursShortcuts: false, // the hours editor's shortcuts (Same every day, Weekdays / weekends, Copy Monday to all weekdays)
   feedPostBox: false, // the 'Post a thread' box at the top of View posts (posting stays in the sidebar Post button)
   landingHeaderAuth: false, // the Sign in / Sign up buttons in the landing page header (the hero keeps its own)
+  signInWelcome: false, // the 'Welcome back, …' message after signing in
   spotDrafts: false, // the Post a spot draft: autosave ('Draft saved on this device') and 'Picked up your draft from …' (off = nothing is saved until you post)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored

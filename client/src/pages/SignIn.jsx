@@ -25,7 +25,7 @@ export default function SignIn() {
   useEffect(() => { if (challenge) codeRef.current?.focus(); }, [challenge]);
 
   const done = (d) => {
-    toast(d.reactivated ? `Welcome back, ${d.user.firstName}.` : `Welcome back, ${d.user.firstName}.`);
+    if (isOn('signInWelcome')) toast(`Welcome back, ${d.user.firstName}.`);
   };
 
   async function onSubmit(e) {
