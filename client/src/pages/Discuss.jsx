@@ -165,7 +165,7 @@ export default function Discuss() {
           <Segmented name="dc-feed-tabs" value={feed} options={FEEDS} onChange={(v) => setParam({ feed: v === 'home' ? '' : v, sort: '', t: '' })} labelledBy="dc-feed-tabs-label" />
           </>
         )}
-        <StartDiscussionBox />
+        {isOn('feedPostBox') && <StartDiscussionBox />}
         <FeedControls
           feed={feed}
           sort={sort}
