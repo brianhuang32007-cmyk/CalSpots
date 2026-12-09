@@ -248,7 +248,10 @@ export default function DiscussPost() {
               )}
             </article>
 
-            <div id="comments">
+            {p.type === 'new_spot' && !isOn('spotComments') ? (
+              // Study spots have reviews, not comments.
+              p.spot?.id && <p className="body-14"><Link to={`/spots/${p.spot.id}#reviews`}>See {p.spot.ratingCount ? `all ${p.spot.ratingCount} ${p.spot.ratingCount === 1 ? 'review' : 'reviews'}` : 'reviews'} on the spot page</Link></p>
+            ) : <div id="comments">
               <CommentTree
                 key={`${p.id}:${cid || ''}`}
                 post={p}
@@ -257,7 +260,7 @@ export default function DiscussPost() {
                 onPickBest={pickBest}
                 onCountChange={(d) => setState((s) => ({ ...s, post: { ...s.post, commentCount: Math.max(0, (s.post.commentCount || 0) + d) } }))}
               />
-            </div>
+            </div>}
           </>
         )}
         {dialogs}

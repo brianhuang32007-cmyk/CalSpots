@@ -228,7 +228,7 @@ export default function SpotDetails() {
         </section>
 
         {isOn('spotDiscussions') && <SpotDiscussions spot={spot} />}
-        <SpotComments spot={spot} />
+        {isOn('spotComments') && <SpotComments spot={spot} />}
 
         {fixing === 'hours' && <HoursSuggest spot={spot} onClose={() => setFixing(null)} onSaved={(next) => fixed('hours')({ edit: { status: 'applied' }, spot: next }, 'Thanks. The hours are updated.')} />}
         {fixing === 'features' && <FeaturesFixDialog spot={spot} onClose={() => setFixing(null)} onSent={fixed('features')} />}

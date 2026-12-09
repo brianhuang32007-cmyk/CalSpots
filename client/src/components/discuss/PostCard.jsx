@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MessageSquare, MoreHorizontal } from 'lucide-react';
+import { MessageSquare, MoreHorizontal, Star } from 'lucide-react';
 import Menu from '../friends/Menu.jsx';
 import VoteControl from '../posts/VoteControl.jsx';
 import { SpotChip } from '../posts/bits.jsx';
@@ -122,11 +122,20 @@ export default function PostCard({ post: initial, view = 'card', context = 'feed
           </ul>
         )}
         <div className="pc__foot">
+          {post.type === 'new_spot' && !isOn('spotComments') && post.spot?.id ? (
+            // Study spots have reviews, not comments: the count is the spot's reviews and opens them on the spot page.
+            <Link to={`/spots/${post.spot.id}#reviews`} className="pc__action">
+              <Star aria-hidden="true" />
+              <span className="tabular">{compactCount(post.spot.ratingCount || 0)}</span>
+              <span className="pc__action-label">{post.spot.ratingCount === 1 ? 'review' : 'reviews'}</span>
+            </Link>
+          ) : (
           <Link to={`${post.url}#comments`} state={{ from: 'discuss' }} className="pc__action">
             <MessageSquare aria-hidden="true" />
             <span className="tabular">{compactCount(post.commentCount)}</span>
             <span className="pc__action-label">{post.commentCount === 1 ? 'comment' : 'comments'}</span>
           </Link>
+          )}
           {isOn('share') && <ShareMenu post={post} onPatch={patch} />}
           <SaveButton type="post" id={post.id} name={post.title} initialSaved={post.isSaved ?? post.saved} size="sm" variant="label" bare className="pc__action" placement="post-card" />
           <DeletePostButton post={post} actions={actions} />

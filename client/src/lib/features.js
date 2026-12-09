@@ -54,6 +54,7 @@ export const FEATURES = {
   viewPostsName: true, // call the Discussion section 'View posts' (nav, heading, tab title); false = 'Discussion'
   moreMenus: false, // the … menus on posts and comments (Copy link etc.); own comments get a plain Delete button instead
   spotDiscussions: false, // the 'Discussions' section on spot pages (threads that mention the spot + Start a thread)
+  spotComments: false, // comments on study spots (spot page comments; comments on New spot posts). Off = spots have reviews only; threads keep comments
   spotDrafts: false, // the Post a spot draft: autosave ('Draft saved on this device') and 'Picked up your draft from …' (off = nothing is saved until you post)
   forgotPassword: false, // 'Forgot password?' link and the /forgot-password + /reset-password pages (redirect to /signin while off)
   discussFeedTabs: false, // Discussion feed switcher (Home / Popular / All links; the For You sort). Off = /discuss always shows the All feed and any ?feed= is ignored
