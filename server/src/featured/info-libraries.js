@@ -42,8 +42,8 @@ export default {
       }
     },
     "address": "James K. Moffitt Library, UC Berkeley, Berkeley, CA 94720-6000",
-    "description": "The 4th floor is a group-study floor with reservable group rooms.",
-    "accessNotes": "UC Berkeley ID or library card required.",
+    "description": "Moffitt Library, floors 1-5. The 4th floor is a \"Buzz\" collaborative group-study floor with reservable group rooms (Egret, Goldeneye, Quail, Tern, Warbler) and study studios; floors 4 and 5 offer late-night study. For quiet study the library lists floors 1 and 5 as \"Hush\" floors.",
+    "accessNotes": "Current UC Berkeley ID or UC Berkeley Library card required. Open 24 hours Sun 1pm to Fri night, Sat 9am-10pm. Group rooms are UC Berkeley students only. Hours change at finals/breaks.",
     "website": "https://www.lib.berkeley.edu/visit/moffitt",
     "sources": [
       "https://www.lib.berkeley.edu/visit/moffitt",
@@ -112,8 +112,8 @@ export default {
       }
     },
     "address": "Charles Franklin Doe Memorial Library, UC Berkeley, Berkeley, CA 94720-6000",
-    "description": "Large study tables in a historic reading room.",
-    "accessNotes": "Open to the public. Wi-Fi is for UC Berkeley users.",
+    "description": "One of three rooms in Doe Library's Reference Center (with Reference Hall and the Heyns Reading Room). The Heyns and North Reading Rooms together offer over 400 seats at large study tables in a historic setting. Tables may need outlet adapters.",
+    "accessNotes": "Doe is open to the public with no ID. Computers and eduroam Wi-Fi are for current UC Berkeley students, faculty and staff. Hours (Doe building) change at finals/breaks.",
     "website": "https://www.lib.berkeley.edu/visit/doe",
     "sources": [
       "https://www.lib.berkeley.edu/visit/doe",
@@ -187,8 +187,8 @@ export default {
       }
     },
     "address": "198 Main (Gardner) Stacks, UC Berkeley, Berkeley, CA 94720-6000 (entrance through Doe Library)",
-    "description": "Quiet individual seats on level C, with quiet group talk allowed.",
-    "accessNotes": "Enter through Doe. UC ID or library card required.",
+    "description": "About 400 individual seats across Levels B, C and D. Level B-East is the designated silent area; Levels C and D are quiet (not silent) and allow quiet group discussion. Graduate carrels and reservable group rooms (UC Berkeley students) are also available.",
+    "accessNotes": "Enter through Doe. Open to current UC ID, library card, LBNL badge or Stanford ID holders; public by one-day Stack Pass for research only. No under-18s. 24 hours at finals; hours change at breaks.",
     "website": "https://www.lib.berkeley.edu/visit/main-stacks",
     "sources": [
       "https://www.lib.berkeley.edu/visit/main-stacks",
@@ -252,8 +252,8 @@ export default {
       }
     },
     "address": "101 Doe Library (first floor), UC Berkeley, Berkeley, CA 94720-6000",
-    "description": "Comfortable reading room on Doe’s first floor; no laptops.",
-    "accessNotes": "Open to the public. Closed weekends.",
+    "description": "Reading room opened in 1928 on the first floor of Doe, with comfortable seating and a tranquil atmosphere. Laptop-free: laptops are not allowed in any capacity; tablets for reading are allowed. Circulating popular fiction and nonfiction, magazines, a poetry alcove, LPs and CDs.",
+    "accessNotes": "Open to the public. Weekday closing varies week to week (sometimes earlier or closed on Fri); check the hours page. Closed Sat/Sun and during breaks.",
     "website": "https://www.lib.berkeley.edu/visit/morrison",
     "sources": [
       "https://www.lib.berkeley.edu/visit/morrison",
@@ -393,8 +393,8 @@ export default {
       }
     },
     "address": "C. V. Starr East Asian Library, UC Berkeley, Berkeley, CA 94720-6000",
-    "description": "East Asian studies library with bookable study spaces.",
-    "accessNotes": "Open to all visitors.",
+    "description": "East Asian studies library on the UC Berkeley campus. Study spaces can be reserved online through the library's booking system. Wheelchair accessible.",
+    "accessNotes": "Open to all visitors with no ID, registration or pass; some services and rooms are limited to UC Berkeley groups. Hours change during finals, breaks and holidays; check lib.berkeley.edu/hours.",
     "website": "https://www.lib.berkeley.edu/visit/east-asian",
     "sources": [
       "https://www.lib.berkeley.edu/visit/east-asian",

@@ -148,7 +148,7 @@ export default function Discuss() {
       if (r?.settings) updateUser((u) => (u ? { ...u, settings: r.settings } : u));
     } catch (err) {
       updateUser((u) => (u ? { ...u, settings: before } : u));
-      toast(err.message);
+      toast(`Your view didn’t save. ${err.message}`);
     }
   };
 
@@ -158,6 +158,7 @@ export default function Discuss() {
       <div className="dc-feed">
         <header className="dc-feed__head">
           <h1 className="display-28">{tabs ? TITLES[feed] : sectionName}</h1>
+          <p className="body-14 secondary">{INTRO[feed]}</p>
         </header>
         {tabs && !isOn('discussSideColumns') && (
           <>
@@ -197,7 +198,7 @@ export default function Discuss() {
                   <p className="body-14 secondary">More posts didn’t load. <button type="button" className="link-button" onClick={loadMore}>Try again</button></p>
                 )}
                 {state.next && more === 'idle' && <button type="button" className="btn btn--secondary btn--sm" onClick={loadMore}>Load more</button>}
-                {!state.next && list.length > 6 && <p className="label-12 secondary">You’re all caught up.</p>}
+                {!state.next && list.length > 6 && <p className="label-12 secondary">You’re all caught up.{feed === 'home' ? ' Join more Tables for more posts.' : ''}</p>}
               </div>
             </>
           ) : (
@@ -205,12 +206,12 @@ export default function Discuss() {
               title={feed === 'home' ? 'No posts yet. Start the first discussion.' : 'No posts yet.'}
               action={(
                 <div className="row wrap">
-                  <Link to="/post/thread" className="btn btn--primary">Post a thread</Link>
+                  <Link to="/post/thread" className="btn btn--primary">Start a discussion</Link>
                   {isOn('tables') && feed === 'home' && <Link to="/discuss/tables" className="btn btn--secondary">Browse Tables</Link>}
                 </div>
               )}
             >
-              {sort === 'top' ? 'Nothing in this time range.' : ''}
+              {feed === 'home' ? 'Join a few Tables or follow people, and their posts show up here.' : sort === 'top' ? 'Nothing in this time range. Try a longer one.' : sort === 'rising' ? 'Nothing is picking up speed right now. Check Hot or New.' : 'Be the first to post.'}
             </EmptyState>
           )
         )}

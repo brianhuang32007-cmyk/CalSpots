@@ -197,7 +197,7 @@ kbd {
   text-decoration: none;
 }
 .settings__back svg { width: 20px; height: 20px; }
-.settings-section { display: grid; gap: var(--space-10); }
+.settings-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-10); } /* explicit column: a long select option (a long spot name) can’t widen the page */
 .settings__section-header { display: grid; gap: var(--space-1); }
 .settings__section-header h2 { margin: 0; }
 
@@ -213,7 +213,7 @@ kbd {
 }
 
 /* ---------------------------------------------------------------- Groups and rows */
-.setting-group { display: grid; gap: var(--space-2); }
+.setting-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .setting-group__title {
   margin: 0;
   font-family: var(--font-body);

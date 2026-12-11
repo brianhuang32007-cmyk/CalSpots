@@ -247,8 +247,8 @@ export function usePostActions(post, patch, { onDeleted } = {}) {
     <>
       {dialog === 'report' && <ReportDialog targetType="thread" targetId={post.id} onClose={() => setDialog(null)} />}
       {dialog === 'delete' && (
-        <ConfirmDialog title="Delete this post?" danger busy={busy} confirmLabel="Delete" onConfirm={del} onCancel={() => setDialog(null)}>
-          This can’t be undone.
+        <ConfirmDialog title="Delete this post?" danger busy={busy} confirmLabel="Delete post" onConfirm={del} onCancel={() => setDialog(null)}>
+          It’s removed from every Table and feed. Comments stay, under a “[deleted]” post. This can’t be undone.
         </ConfirmDialog>
       )}
     </>

@@ -4,7 +4,7 @@
  * featured spot again; the next server start re-runs the seed sync and clears the flags.
  * Tests run with env SHOWCASE=off by default; env SHOWCASE=on / off overrides the constant (see showcaseOn()).
  */
-export const SHOWCASE_ON = true;
+export const SHOWCASE_ON = false;
 
 export const SHOWCASE_SPOTS = [
   'Moffitt Library, 4th floor',

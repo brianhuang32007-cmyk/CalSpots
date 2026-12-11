@@ -20,7 +20,7 @@ export function StartDiscussionBox({ table = null }) {
     <div className="dc-start">
       {user && <Avatar person={user} size={32} />}
       <Link to={to} className="dc-start__box">
-        Post a thread
+        {table ? `Start a discussion in t/${table.handle}` : 'Start a discussion'}
       </Link>
     </div>
   );

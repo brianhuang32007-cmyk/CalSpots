@@ -177,7 +177,7 @@ export default function Discussion() {
               {classTag ? `Nobody has posted about ${classTag}${topic ? ` in ${TOPIC_LABEL[topic]}` : ''} yet.` : `Nothing in ${TOPIC_LABEL[topic]} yet.`} Start one and others can answer.
             </EmptyState>
           ) : (
-            <EmptyState title="No threads yet" action={<Link to="/post/thread" className="btn btn--primary">Post a thread</Link>}>
+            <EmptyState title="No threads yet" action={<Link to="/post/thread" className="btn btn--primary">Start a thread</Link>}>
               Ask where to study tonight, or share a spot you like.
             </EmptyState>
           )

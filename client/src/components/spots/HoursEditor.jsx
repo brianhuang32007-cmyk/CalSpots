@@ -139,7 +139,7 @@ export default function HoursEditor({ hours, onChange, notes, onNotesChange, err
 
       {showNotes && (
         <div className="field">
-          <label className="field__label" htmlFor={`${uid}-notes`}>Notes <span className="secondary">(optional)</span></label>
+          <label className="field__label" htmlFor={`${uid}-notes`}>Access notes <span className="secondary">(optional)</span></label>
           <textarea
             id={`${uid}-notes`}
             className="textarea"
@@ -149,13 +149,14 @@ export default function HoursEditor({ hours, onChange, notes, onNotesChange, err
             aria-invalid={errors.accessNotes ? 'true' : undefined}
             aria-describedby={`${uid}-notes-hint`}
             onChange={(e) => onNotesChange(e.target.value)}
-            placeholder="e.g. Card access after 10pm"
+            placeholder="Extended hours during finals. Card access after 10pm."
           />
           <p id={`${uid}-notes-hint`} className={`field__hint ${errors.accessNotes ? 'field__hint--error' : ''}`}>
-            {errors.accessNotes || <><span className="tabular">{notes.length}/{ACCESS_NOTES_MAX}</span></>}
+            {errors.accessNotes || <>Anything about getting in. <span className="tabular">{notes.length}/{ACCESS_NOTES_MAX}</span></>}
           </p>
         </div>
       )}
+      <p className="label-12 secondary">“Last checked” is set to today when these hours are saved.</p>
     </div>
   );
 }

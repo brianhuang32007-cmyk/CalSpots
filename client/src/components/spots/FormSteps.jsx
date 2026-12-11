@@ -6,20 +6,22 @@ import { CATEGORIES, CATEGORY_OTHER_MAX, CATEGORY_OTHER_PROMPT, FEATURES, toggle
 import { isOn } from '../../lib/features.js';
 import { DESCRIPTION_MAX, MAX_PHOTOS, NAME_MAX, REVIEW_MAX, suggestedName } from './spotDraft.js';
 
-const Hint = ({ id, error, children }) => (!error && !children ? null : (
+const Hint = ({ id, error, children }) => (
   <p id={id} className={`field__hint ${error ? 'field__hint--error' : ''}`} role={error ? 'alert' : undefined}>{error || children}</p>
-));
+);
 
 /** Step 2: 1–8 photos. Uploading, cropping, reordering and Set as cover come from the shared PhotoUploader. */
 export function PhotosStep({ items, setItems, errors }) {
   return (
     <div className="sf-step__body sf-photos" data-field="photos">
+      <p className="body-14 secondary">Show the seating, the outlets and the view. Avoid photos with people’s faces.</p>
       <PhotoUploader kind="spot" max={MAX_PHOTOS} items={items} setItems={setItems} label="Spot photos" describedBy="sf-photos-hint" />
       <Hint id="sf-photos-hint" error={errors.photos}>
         {items.length
-          ? `${items.length} of ${MAX_PHOTOS} photos.`
-          : `Up to ${MAX_PHOTOS} photos.`}
+          ? `${items.length} of ${MAX_PHOTOS}. The first photo is the cover: drag to reorder, or use a photo’s menu to set the cover, crop or rotate.`
+          : `At least 1, up to ${MAX_PHOTOS}. JPG, PNG, WebP or HEIC, up to 10 MB each. Drop them here, or pick from your library or camera.`}
       </Hint>
+      <p className="label-12 secondary">Photos are resized and their location data is removed before they upload.</p>
     </div>
   );
 }
@@ -44,7 +46,7 @@ export function DetailsStep({ draft, set, errors, part = 'all' }) {
           placeholder={suggestion || 'Moffitt 4th floor'}
           aria-invalid={errors.name ? 'true' : undefined} aria-describedby="sf-name-hint"
           onChange={(e) => set({ name: e.target.value })} />
-        <Hint id="sf-name-hint" error={errors.name} />
+        <Hint id="sf-name-hint" error={errors.name}>What students call it, like “Moffitt 4th floor” or “Strada back patio”.</Hint>
         {!draft.name.trim() && suggestion && (
           <button type="button" className="btn btn--ghost btn--sm sf-suggest" onClick={() => set({ name: suggestion })}>
             Use “{suggestion}”
@@ -71,7 +73,7 @@ export function DetailsStep({ draft, set, errors, part = 'all' }) {
           <input id="sf-other" className="input" value={draft.categoryOther} maxLength={CATEGORY_OTHER_MAX} autoComplete="off" placeholder="Bookstore"
             aria-invalid={errors.categoryOther ? 'true' : undefined} aria-describedby="sf-other-hint"
             onChange={(e) => set({ categoryOther: e.target.value })} />
-          <Hint id="sf-other-hint" error={errors.categoryOther}></Hint>
+          <Hint id="sf-other-hint" error={errors.categoryOther}>A word or two, like “Bookstore” or “Church hall”.</Hint>
         </div>
       )}
 
@@ -87,7 +89,7 @@ export function DetailsStep({ draft, set, errors, part = 'all' }) {
             </button>
           ))}
         </div>
-        <Hint id={`${featId}-hint`} error={errors.features}></Hint>
+        <Hint id={`${featId}-hint`} error={errors.features}>Silent and Talking allowed can’t both be on: picking one turns the other off.</Hint>
       </fieldset>}
 
       <div className="field" data-field="description">
@@ -96,7 +98,7 @@ export function DetailsStep({ draft, set, errors, part = 'all' }) {
           <span className="label-12 secondary tabular" aria-hidden="true">{draft.description.length}/{DESCRIPTION_MAX}</span>
         </div>
         <textarea id="sf-desc" className="textarea" rows={4} maxLength={DESCRIPTION_MAX} value={draft.description}
-          placeholder="Best seats, busy times, tips"
+          placeholder="What should people know? Best seats, when it gets busy, tips."
           aria-invalid={errors.description ? 'true' : undefined} aria-describedby="sf-desc-hint"
           onChange={(e) => set({ description: e.target.value })} />
         <Hint id="sf-desc-hint" error={errors.description}>
@@ -181,10 +183,10 @@ export function ReviewStep({ draft, set, errors }) {
           <span className="label-12 secondary tabular" aria-hidden="true">{draft.reviewText.length}/{REVIEW_MAX}</span>
         </div>
         <textarea id="sf-review" className="textarea" rows={4} maxLength={REVIEW_MAX} value={draft.reviewText}
-          placeholder="How was it?"
+          placeholder="How was it to study here?"
           aria-invalid={errors.review ? 'true' : undefined} aria-describedby="sf-review-hint"
           onChange={(e) => set({ reviewText: e.target.value, reviewSkipped: false })} />
-        <Hint id="sf-review-hint" error={errors.review} />
+        <Hint id="sf-review-hint" error={errors.review}>It shows on the spot with your name.</Hint>
       </div>
       {(draft.rating > 0 || draft.reviewText) && (
         <button type="button" className="btn btn--ghost btn--sm sf-clear" onClick={() => set({ rating: 0, reviewText: '' })}>Clear my review</button>

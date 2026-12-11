@@ -69,6 +69,7 @@ function LocationField({ value, onChange, error }) {
             </button>
           )}
         </div>
+        <p className="field__hint">Your browser asks before sharing your location. Only the spot is saved with the post, never where you are later.</p>
         {problem && <p className="locate-status locate-status--warn" role="status"><TriangleAlert aria-hidden="true" /><span>{problem}</span></p>}
       </div>
     );
@@ -165,7 +166,7 @@ export default function PostThread() {
   const [labels, setLabels] = useState(DEFAULT_LABELS);
   const [postUrl, setPostUrl] = useState(null);
 
-  useEffect(() => { document.title = `${editId ? 'Edit post' : 'Post a thread'} · CalSpots`; }, [editId]);
+  useEffect(() => { document.title = `${editId ? 'Edit post' : 'Start a discussion'} · CalSpots`; }, [editId]);
 
   // Editing: load the post into the form.
   useEffect(() => {
@@ -343,7 +344,8 @@ export default function PostThread() {
     <AppShell>
       <div className="container container--narrow pt">
         <header className="stack-2">
-          <h1 className="display-28">{editId ? 'Edit post' : 'Post a thread'}</h1>
+          <h1 className="display-28">{editId ? 'Edit post' : 'Start a discussion'}</h1>
+          {!editId && <p className="body-14 secondary">Ask a question, review a spot or find people to study with. Be specific: what you need{isOn('threadClassTag') ? ', when, and for which class' : ' and when'}.</p>}
         </header>
 
         {load.status === 'loading' && <div className="stack-4" aria-busy="true" role="status" aria-label="Loading post"><span className="skeleton skeleton--title" /><span className="skeleton" /><span className="skeleton skeleton--short" /></div>}
@@ -388,7 +390,7 @@ export default function PostThread() {
             <div className="field" data-field="body">
               <label className="field__label" htmlFor={ids.body}>Details <span className="secondary">(optional)</span></label>
               <MarkdownEditor id={ids.body} value={form.body} onChange={(v) => set({ body: v })} max={LIMITS.body} rows={7} label="Details"
-                placeholder="Add details"
+                placeholder="What are you looking for? Mention times, noise level, outlets, group size."
                 invalid={!!errors.body} describedBy={errors.body ? `${ids.body}-err` : undefined} />
               {errors.body && <p id={`${ids.body}-err`} className="field__hint field__hint--error">{errors.body}</p>}
             </div>
@@ -397,7 +399,7 @@ export default function PostThread() {
               <label className="field__label" htmlFor={ids.tag}>Class <span className="secondary">(optional)</span></label>
               <TagInput id={ids.tag} value={form.classTag} onChange={(v) => set({ classTag: v })} maxLength={LIMITS.classTag} placeholder="e.g. ECON 101A"
                 aria-invalid={errors.classTag ? 'true' : undefined} aria-describedby={`${ids.tag}-hint`} className="pt__tag" />
-              {errors.classTag && <p id={`${ids.tag}-hint`} className="field__hint field__hint--error">{errors.classTag}</p>}
+              <p id={`${ids.tag}-hint`} className={`field__hint ${errors.classTag ? 'field__hint--error' : ''}`}>{errors.classTag || 'Tag a class so classmates can find the post.'}</p>
             </div>}
 
             <div className="field" data-field="spots">
@@ -422,7 +424,7 @@ export default function PostThread() {
               <span className="field__label" id={ids.photos}>Photos <span className="secondary">(optional, up to {LIMITS.photos})</span></span>
               <PhotoUploader kind="thread" max={LIMITS.photos} items={photos} setItems={(fn) => { setPhotos(fn); setErrors((e) => ({ ...e, photos: undefined })); }} label="Post photos" describedBy={`${ids.photos}-hint`} />
               <p id={`${ids.photos}-hint`} className={`field__hint ${errors.photos ? 'field__hint--error' : ''}`}>
-                {errors.photos || `Up to ${LIMITS.photos} photos.`}
+                {errors.photos || 'JPG, PNG, WebP or HEIC up to 10 MB. The first photo is the cover; drag or use a photo’s menu to reorder. Location data in photos is removed.'}
               </p>
             </div>
 

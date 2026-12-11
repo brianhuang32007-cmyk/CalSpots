@@ -114,7 +114,7 @@ export default function SpotDetails() {
     try {
       const d = await api(`/spots/${spot.id}`, { method: 'DELETE' });
       clearApiCache();
-      toast(d.hidden ? `${spot.name} is hidden.` : `${spot.name} is deleted.`);
+      toast(d.hidden ? `${spot.name} is hidden. Other students’ reviews of it are kept.` : `${spot.name} is deleted.`);
       navigate(discoverHref(), { replace: true });
     } catch (err) {
       setDeleting(false);
@@ -153,7 +153,7 @@ export default function SpotDetails() {
           {back}
           {state.status === 'missing' ? (
             <EmptyState title="We couldn’t find that spot" action={<Link to="/discover" className="btn btn--secondary">Back to Discover</Link>}>
-              It may have been removed.
+              It may have been removed, or the link is missing a character.
             </EmptyState>
           ) : (
             <ErrorState title="This spot didn’t load" onRetry={() => setAttempt((n) => n + 1)}>{state.error}</ErrorState>
@@ -173,7 +173,7 @@ export default function SpotDetails() {
         {back}
 
         {spot.status === 'hidden' && (
-          <p className="sd-hidden" role="status">Only you can see this spot.</p>
+          <p className="sd-hidden" role="status">Only you can see this spot. It’s hidden from everyone else because you deleted it after other students reviewed it, or a moderator is checking it.</p>
         )}
 
         <SpotDetailsView spot={spot} units={units} onAddHours={isOn('updateHours') ? () => setFixing('hours') : undefined} />
@@ -285,7 +285,7 @@ function ReviewComposer({ spot, mine, startOpen, onDone }) {
     setError('');
     try {
       await api(`/spots/${spot.id}/reviews`, { method: 'POST', body: { rating, text: text.trim() } });
-      toast(mine ? 'Review updated.' : 'Review posted.');
+      toast(mine ? 'Your review is updated.' : 'Thanks for the review.');
       setOpen(false);
       setBusy(false);
       onDone();
@@ -300,7 +300,7 @@ function ReviewComposer({ spot, mine, startOpen, onDone }) {
       <StarPicker value={rating} onChange={(n) => { setRating(n); setError(''); }} labelledBy="sd-rate-label" invalid={!!error && !rating} />
       <div className="field">
         <label className="field__label" htmlFor="sd-review-text">Short review <span className="secondary">(optional)</span></label>
-        <textarea id="sd-review-text" className="textarea" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="How was it?" />
+        <textarea id="sd-review-text" className="textarea" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="How was it to study here?" />
       </div>
       {error && <p className="field__hint field__hint--error" role="alert">{error}</p>}
       <div className="row wrap">

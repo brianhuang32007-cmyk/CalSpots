@@ -122,7 +122,7 @@ export default function SignUp() {
         major: twoStep ? v.major.trim() : '',
         acceptTerms: v.acceptTerms,
       });
-      toast(`Welcome to CalSpots, ${user.firstName}.`);
+      toast(`Welcome to CalSpots, ${user.firstName}. Here’s what’s near you.`);
     } catch (err) {
       const f = err.fields || {};
       setErrors(f);
@@ -149,6 +149,9 @@ export default function SignUp() {
       <div className="stack-2">
         {twoStep && <p className="label-13 secondary" aria-live="polite">Step {step} of 2</p>}
         <h1 className="display-28" tabIndex={-1} ref={heading}>{show1 ? 'Create your account' : 'A bit about you'}</h1>
+        <p className="body-14 secondary">
+          {show1 ? 'For Berkeley students. You’ll sign in with your email or username.' : 'Your name shows on reviews and posts. Your birthday stays private.'}
+        </p>
       </div>
 
       <form className="stack-4" onSubmit={twoStep && step === 1 ? next : submit} noValidate>
@@ -209,7 +212,7 @@ export default function SignUp() {
               </select>
             </div>
             <p id="birthday-hint" className={`field__hint ${errors.birthday ? 'field__hint--error' : ''}`}>
-              {errors.birthday || 'You must be 13 or older.'}
+              {errors.birthday || 'Used to confirm you’re 13 or older. Not shown on your profile.'}
             </p>
           </fieldset>
 
@@ -231,7 +234,7 @@ export default function SignUp() {
           <div className="field">
             <label className="checkbox">
               <input type="checkbox" ref={r('acceptTerms')} checked={v.acceptTerms} onChange={set('acceptTerms')} aria-invalid={errors.acceptTerms ? 'true' : undefined} aria-describedby={errors.acceptTerms ? 'terms-error' : undefined} />
-              <span>I agree to the CalSpots terms and community guidelines.</span>
+              <span>I agree to the CalSpots terms and community guidelines, including keeping reviews honest and kind.</span>
             </label>
             {errors.acceptTerms && <p id="terms-error" className="field__hint field__hint--error">{errors.acceptTerms}</p>}
           </div>

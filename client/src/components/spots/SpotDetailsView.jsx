@@ -122,7 +122,7 @@ export default function SpotDetailsView({ spot, units = 'mi', editSlot = () => n
         )}
         {spot.accessNotes && (
           <div>
-            <dt>Notes</dt>
+            <dt>Access</dt>
             <dd className="break-anywhere">{spot.accessNotes}</dd>
           </div>
         )}

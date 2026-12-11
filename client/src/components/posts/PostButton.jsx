@@ -7,7 +7,7 @@ import '../../styles/posts.css';
 
 export const POST_OPTIONS = [
   { to: '/post/spot', icon: MapPinPlus, title: 'Study spot', text: 'Add a new place to study' },
-  { to: '/post/thread', icon: MessageSquarePlus, title: 'Thread', text: 'Ask a question or find people to study with' },
+  { to: '/post/thread', icon: MessageSquarePlus, title: 'Thread', text: 'Ask a question or start a discussion' },
 ];
 
 /** The two choices. role "menu" in the popover, a plain list in the sheet and on /post. */

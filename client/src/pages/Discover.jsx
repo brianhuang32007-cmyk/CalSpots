@@ -321,6 +321,7 @@ export default function Discover() {
       <div className="container discover">
         <header className="discover__head">
           <h1 className="display-28">Discover</h1>
+          <p className="body-14 secondary">{isOn('saved') ? 'Study spots picked from what you save, rate and open, plus what’s popular on campus.' : 'Study spots picked from what you rate and open, plus what’s popular on campus.'}</p>
         </header>
 
         <div className="discover__controls">
@@ -400,11 +401,11 @@ export default function Discover() {
         {(feed.status === 'ready' || feed.status === 'refreshing') && feed.cards.length === 0 && (
           filtered ? (
             <EmptyState title="No spots match" action={<button type="button" className="btn btn--secondary" onClick={clearAll}>Clear filters</button>}>
-              {urlQ ? `Nothing matches “${urlQ}”.` : ''}
+              {urlQ ? `Nothing matches “${urlQ}”${filters.length ? ' with those filters' : ''}. Try fewer filters or a shorter search.` : 'Try turning a filter off.'}
             </EmptyState>
           ) : (
             <EmptyState title="Nothing to show yet" action={<Link to="/post" className="btn btn--secondary">Post a spot</Link>}>
-              Know a good one? Add it.
+              There are no spots to suggest right now. Know a good one? Add it.
             </EmptyState>
           )
         )}
@@ -426,7 +427,7 @@ export default function Discover() {
             )}
             {!feed.nextCursor && (
               <p className="discover__end">
-                Missing a place? <Link to="/post">Post a spot</Link>.
+                That’s everything{filtered ? ' for these filters' : ' for now'}. Missing a place? <Link to="/post">Post a spot</Link>.
               </p>
             )}
           </div>

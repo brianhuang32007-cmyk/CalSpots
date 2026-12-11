@@ -34,7 +34,7 @@ function AlsoShareTo({ value, onChange, error }) {
   return (
     <section className="sf-share" aria-labelledby="sf-share-title" data-field="alsoShareTo">
       <h3 id="sf-share-title" className="sf-section-title">Also share to… <span className="secondary sf-optional">(optional)</span></h3>
-      <p className="body-14 secondary">Up to {SHARE_MAX} more Tables.</p>
+      <p className="body-14 secondary">The spot is posted to t/general automatically, and to any Table for this building. Pick up to {SHARE_MAX} more of your Tables.</p>
       {tables.status === 'loading' && (
         <div className="sf-share__list" aria-busy="true" role="status" aria-label="Loading your Tables">
           {[0, 1].map((i) => <span key={i} className="skeleton sf-share__skel" />)}
