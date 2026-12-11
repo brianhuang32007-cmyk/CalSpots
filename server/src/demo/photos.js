@@ -197,4 +197,148 @@ export const DEMO_PHOTOS = {
     {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Iced_fruit_tea_from_Brisbane_cafe.jpg/1280px-Iced_fruit_tea_from_Brisbane_cafe.jpg", "width": 1280, "height": 1707, "credit": "Photo: Misaochan2", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Iced_fruit_tea_from_Brisbane_cafe.jpg", "license": "CC BY-SA 4.0", "isPlaceholder": true},
     {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Iced_tea_%28Unsplash%29.jpg/1280px-Iced_tea_%28Unsplash%29.jpg", "width": 1280, "height": 1280, "credit": "Photo: Julia D'Alkmin on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Iced_tea_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
   ],
+  "Ada Cafe": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Upscale_coffee_shop_%28Unsplash%29.jpg/1280px-Upscale_coffee_shop_%28Unsplash%29.jpg", "width": 1280, "height": 1920, "credit": "Photo: Jason Briscoe on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Upscale_coffee_shop_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "BAMPFA Library and Study Center": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/BAMPFA_entrance.jpg/1280px-BAMPFA_entrance.jpg", "width": 1280, "height": 622, "credit": "Photo: Cullen328", "sourceUrl": "https://commons.wikimedia.org/wiki/File:BAMPFA_entrance.jpg", "license": "CC BY-SA 3.0", "isPlaceholder": true},
+  ],
+  "Bagel Street Cafe": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Crew_Collective_and_Caf%C3%A9%2C_Montr%C3%A9al%2C_Canada_%28Unsplash_ZNog43hBeE8%29.jpg/1280px-Crew_Collective_and_Caf%C3%A9%2C_Montr%C3%A9al%2C_Canada_%28Unsplash_ZNog43hBeE8%29.jpg", "width": 1280, "height": 854, "credit": "Photo: Jade Wulfraat on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Crew_Collective_and_Caf%C3%A9,_Montr%C3%A9al,_Canada_(Unsplash_ZNog43hBeE8).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Baker & Commons": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Front_Cafe%2C_San_Francisco%2C_United_States_%28Unsplash%29.jpg/1280px-Front_Cafe%2C_San_Francisco%2C_United_States_%28Unsplash%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Matt Jones on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Front_Cafe,_San_Francisco,_United_States_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Binge Coffee House": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Busy_people_at_a_coffee_shop_%28Unsplash%29.jpg/1280px-Busy_people_at_a_coffee_shop_%28Unsplash%29.jpg", "width": 1280, "height": 855, "credit": "Photo: Tim Gouw on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Busy_people_at_a_coffee_shop_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Cafe Adeline": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/The_Anchor_Coffee_House%2C_Manchester%2C_United_Kingdom_%28Unsplash%29.jpg/1280px-The_Anchor_Coffee_House%2C_Manchester%2C_United_Kingdom_%28Unsplash%29.jpg", "width": 1280, "height": 844, "credit": "Photo: Nanda Green on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Anchor_Coffee_House,_Manchester,_United_Kingdom_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Cafe Brusco": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Coffee_shop_entrance_in_Leiden_%28Unsplash%29.jpg/1280px-Coffee_shop_entrance_in_Leiden_%28Unsplash%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Alisa Anton on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coffee_shop_entrance_in_Leiden_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Cafe Buenos Aires": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Istanbul%2C_Turkey_%28Unsplash_g-erOiuDxro%29.jpg/1280px-Istanbul%2C_Turkey_%28Unsplash_g-erOiuDxro%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Sabri Tuzcu on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Istanbul,_Turkey_(Unsplash_g-erOiuDxro).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Cafe Rio": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Coffee_in_Montreal_%28Unsplash%29.jpg/1280px-Coffee_in_Montreal_%28Unsplash%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Luke Chesser on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coffee_in_Montreal_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Cafe Étoile": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Water_skis_in_a_cozy_coffee_shop_%28Unsplash%29.jpg/1280px-Water_skis_in_a_cozy_coffee_shop_%28Unsplash%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Drew Coffman on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Water_skis_in_a_cozy_coffee_shop_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Cafenated Coffee Co.": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Classy_coffee_house_%28Unsplash%29.jpg/1280px-Classy_coffee_house_%28Unsplash%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Redd Angelo on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Classy_coffee_house_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Cha Thai Tea": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/2009-12-30_cups_of_bubble_tea_at_a_Chunshuitang_in_Taipei.jpg/1280px-2009-12-30_cups_of_bubble_tea_at_a_Chunshuitang_in_Taipei.jpg", "width": 1280, "height": 960, "credit": "Photo: takuma mori", "sourceUrl": "https://commons.wikimedia.org/wiki/File:2009-12-30_cups_of_bubble_tea_at_a_Chunshuitang_in_Taipei.jpg", "license": "CC BY 2.0", "isPlaceholder": true},
+  ],
+  "ChaHalo": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Bubble_tea_in_tsuen_wan.jpg/1280px-Bubble_tea_in_tsuen_wan.jpg", "width": 1280, "height": 853, "credit": "Photo: Peachyeung316", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bubble_tea_in_tsuen_wan.jpg", "license": "CC BY-SA 4.0", "isPlaceholder": true},
+  ],
+  "Chicha San Chen": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Taipei_pearlmilktea.jpg/1280px-Taipei_pearlmilktea.jpg", "width": 1280, "height": 1707, "credit": "Photo: SuperMidget", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Taipei_pearlmilktea.jpg", "license": "Public domain", "isPlaceholder": true},
+  ],
+  "Claremont Branch, Berkeley Public Library": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Main_study_area%2C_Health_Sciences_Library%2C_University_of_Leeds.jpg/1280px-Main_study_area%2C_Health_Sciences_Library%2C_University_of_Leeds.jpg", "width": 1280, "height": 960, "credit": "Photo: PaulatLeedsUniLibrary", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Main_study_area,_Health_Sciences_Library,_University_of_Leeds.jpg", "license": "CC BY-SA 4.0", "isPlaceholder": true},
+  ],
+  "Coffee Hut": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/BB_Coffee_Shop_%28Unsplash%29.jpg/1280px-BB_Coffee_Shop_%28Unsplash%29.jpg", "width": 1280, "height": 854, "credit": "Photo: Juja Han on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:BB_Coffee_Shop_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "De Matcha": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Matcha_bubble_tea_%287660765558%29.jpg/1280px-Matcha_bubble_tea_%287660765558%29.jpg", "width": 1280, "height": 850, "credit": "Photo: cyclonebill", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Matcha_bubble_tea_(7660765558).jpg", "license": "CC BY-SA 2.0", "isPlaceholder": true},
+  ],
+  "Elaichi": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Copper_tea_kettles_%28Unsplash%29.jpg/1280px-Copper_tea_kettles_%28Unsplash%29.jpg", "width": 1280, "height": 856, "credit": "Photo: Athena Lam on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Copper_tea_kettles_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Forest Tea Bar": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Iced_fruit_tea_from_Brisbane_cafe.jpg/1280px-Iced_fruit_tea_from_Brisbane_cafe.jpg", "width": 1280, "height": 1707, "credit": "Photo: Misaochan2", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Iced_fruit_tea_from_Brisbane_cafe.jpg", "license": "CC BY-SA 4.0", "isPlaceholder": true},
+  ],
+  "Gadani": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Latte_Couple_%28Unsplash%29.jpg/1280px-Latte_Couple_%28Unsplash%29.jpg", "width": 1280, "height": 848, "credit": "Photo: Sabri Tuzcu on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Latte_Couple_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Heytea": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Thai_Iced_Bubble_Tea_-_Sonoma_Pho_-_Stierch_-_2019.jpg/1280px-Thai_Iced_Bubble_Tea_-_Sonoma_Pho_-_Stierch_-_2019.jpg", "width": 1280, "height": 960, "credit": "Photo: Missvain", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thai_Iced_Bubble_Tea_-_Sonoma_Pho_-_Stierch_-_2019.jpg", "license": "CC BY 4.0", "isPlaceholder": true},
+  ],
+  "Institute of Governmental Studies Library": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Reference_Room_study_area.jpg/1280px-Reference_Room_study_area.jpg", "width": 1280, "height": 960, "credit": "Photo: KSULib", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Reference_Room_study_area.jpg", "license": "CC BY 2.0", "isPlaceholder": true},
+  ],
+  "Institute of Transportation Studies Library": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/UC_Berkeley_College_of_Engineering%2C_McLaughlin_Hall.jpg/1280px-UC_Berkeley_College_of_Engineering%2C_McLaughlin_Hall.jpg", "width": 1280, "height": 720, "credit": "Photo: Pillsmarch", "sourceUrl": "https://commons.wikimedia.org/wiki/File:UC_Berkeley_College_of_Engineering,_McLaughlin_Hall.jpg", "license": "CC BY-SA 4.0", "isPlaceholder": true},
+  ],
+  "Jazzcaffè": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Cafe_with_light_bulbs_hanging_%28Unsplash%29.jpg/1280px-Cafe_with_light_bulbs_hanging_%28Unsplash%29.jpg", "width": 1280, "height": 854, "credit": "Photo: PICSELI on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cafe_with_light_bulbs_hanging_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Kopi Bar and Bakery": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/BAMPFA_red_stairway.jpg/1280px-BAMPFA_red_stairway.jpg", "width": 1280, "height": 2264, "credit": "Photo: Cullen328", "sourceUrl": "https://commons.wikimedia.org/wiki/File:BAMPFA_red_stairway.jpg", "license": "CC BY-SA 3.0", "isPlaceholder": true},
+  ],
+  "Lox Stock & Bagel": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Crew_Collective_and_Caf%C3%A9%2C_Montr%C3%A9al%2C_Canada_%28Unsplash_ZNog43hBeE8%29.jpg/1280px-Crew_Collective_and_Caf%C3%A9%2C_Montr%C3%A9al%2C_Canada_%28Unsplash_ZNog43hBeE8%29.jpg", "width": 1280, "height": 854, "credit": "Photo: Jade Wulfraat on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Crew_Collective_and_Caf%C3%A9,_Montr%C3%A9al,_Canada_(Unsplash_ZNog43hBeE8).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "MY Coffee Roastery": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Coffee_machine_grinding_beans_%28Unsplash%29.jpg/1280px-Coffee_machine_grinding_beans_%28Unsplash%29.jpg", "width": 1280, "height": 852, "credit": "Photo: Crew on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coffee_machine_grinding_beans_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Mey Cafe and Bakery": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Dog_waiting_by_a_coffee_shop_%28Unsplash%29.jpg/1280px-Dog_waiting_by_a_coffee_shop_%28Unsplash%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Ross Sokolovski on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dog_waiting_by_a_coffee_shop_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Mudrakers Cafe": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Latte_Couple_%28Unsplash%29.jpg/1280px-Latte_Couple_%28Unsplash%29.jpg", "width": 1280, "height": 848, "credit": "Photo: Sabri Tuzcu on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Latte_Couple_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Peet’s Coffee, Elmwood": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Chatting_in_a_coffee_shop_%28Unsplash%29.jpg/1280px-Chatting_in_a_coffee_shop_%28Unsplash%29.jpg", "width": 1280, "height": 911, "credit": "Photo: Nick Hillier on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chatting_in_a_coffee_shop_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Penelope’s Coffee and Tea": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Cozy_coffee_shop_corner_%28Unsplash%29.jpg/1280px-Cozy_coffee_shop_corner_%28Unsplash%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Ilham Hanifa on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cozy_coffee_shop_corner_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Purple Kow": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Bubble_tea_in_hong_kong.jpg/1280px-Bubble_tea_in_hong_kong.jpg", "width": 1280, "height": 1920, "credit": "Photo: Peachyeung316", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bubble_tea_in_hong_kong.jpg", "license": "CC BY-SA 4.0", "isPlaceholder": true},
+  ],
+  "Quargo Coffee": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/The_Wheelhouse_Coffee_%28Unsplash%29.jpg/1280px-The_Wheelhouse_Coffee_%28Unsplash%29.jpg", "width": 1280, "height": 854, "credit": "Photo: Roman Bozhko on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Wheelhouse_Coffee_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "RareTea": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/A_bubble_tea_with_tapioca_pearls%2C_July_2018.jpg/1280px-A_bubble_tea_with_tapioca_pearls%2C_July_2018.jpg", "width": 1280, "height": 1918, "credit": "Photo: sam651030 (Pixabay)", "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_bubble_tea_with_tapioca_pearls,_July_2018.jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Royal Ground Coffee": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Modern_coffee_machine_%28Unsplash%29.jpg/1280px-Modern_coffee_machine_%28Unsplash%29.jpg", "width": 1280, "height": 852, "credit": "Photo: Crew on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Modern_coffee_machine_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Sana’a Cafe": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Istanbul%2C_Turkey_%28Unsplash_g-erOiuDxro%29.jpg/1280px-Istanbul%2C_Turkey_%28Unsplash_g-erOiuDxro%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Sabri Tuzcu on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Istanbul,_Turkey_(Unsplash_g-erOiuDxro).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Sasha Coffee": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Focus_1_%28Unsplash%29.jpg/1280px-Focus_1_%28Unsplash%29.jpg", "width": 1280, "height": 1920, "credit": "Photo: Jeremy Yap on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Focus_1_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Sightglass Coffee": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Industrial_coffee_machine_%28Unsplash%29.jpg/1280px-Industrial_coffee_machine_%28Unsplash%29.jpg", "width": 1280, "height": 848, "credit": "Photo: Jordan Whitt on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Industrial_coffee_machine_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Signal Coffee": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/The_Urban_Bean_Coffeehouse_%28Unsplash%29.jpg/1280px-The_Urban_Bean_Coffeehouse_%28Unsplash%29.jpg", "width": 1280, "height": 854, "credit": "Photo: Natalie Collins on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Urban_Bean_Coffeehouse_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "SoDoI Coffee Tasting House": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Drip_brewing_%28Unsplash%29.jpg/1280px-Drip_brewing_%28Unsplash%29.jpg", "width": 1280, "height": 853, "credit": "Photo: Thomas Martinsen on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Drip_brewing_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Souvenir Coffee": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Light_bulbs_in_a_coffee_shop_%28Unsplash%29.jpg/1280px-Light_bulbs_in_a_coffee_shop_%28Unsplash%29.jpg", "width": 1280, "height": 1920, "credit": "Photo: Tomas Jasovsky on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Light_bulbs_in_a_coffee_shop_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Starbucks, Shattuck Ave": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/The_Urban_Bean_Coffeehouse_%28Unsplash%29.jpg/1280px-The_Urban_Bean_Coffeehouse_%28Unsplash%29.jpg", "width": 1280, "height": 854, "credit": "Photo: Natalie Collins on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Urban_Bean_Coffeehouse_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Taiwan Professional Tea": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Bubble_Tea_POP.jpg/1280px-Bubble_Tea_POP.jpg", "width": 1280, "height": 1707, "credit": "Photo: Pohled 111", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bubble_Tea_POP.jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "Tarea Hall Pittman South Branch, Berkeley Public Library": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Berkeley_Public_Library_South_Branch%2C_2013.jpg/1280px-Berkeley_Public_Library_South_Branch%2C_2013.jpg", "width": 1280, "height": 670, "credit": "Photo: Karen Coyle", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Berkeley_Public_Library_South_Branch,_2013.jpg", "license": "CC BY-SA 3.0", "isPlaceholder": false},
+  ],
+  "Teaspoon": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Popping_boba_w_Bubble_Tea.jpg/1280px-Popping_boba_w_Bubble_Tea.jpg", "width": 1280, "height": 1704, "credit": "Photo: Coldsea.eu", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Popping_boba_w_Bubble_Tea.jpg", "license": "CC BY-SA 4.0", "isPlaceholder": true},
+  ],
+  "The Alley": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/The_Alley%2C_Berkeley%2C_California.jpg/1280px-The_Alley%2C_Berkeley%2C_California.jpg", "width": 1280, "height": 1707, "credit": "Photo: Phibeatrice", "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Alley,_Berkeley,_California.jpg", "license": "CC BY 4.0", "isPlaceholder": false},
+  ],
+  "WeWork Berkeley": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Coffee_table_by_a_wooden_wall_%28Unsplash%29.jpg/1280px-Coffee_table_by_a_wooden_wall_%28Unsplash%29.jpg", "width": 1280, "height": 836, "credit": "Photo: Crew on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coffee_table_by_a_wooden_wall_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
+  "el Tiny Cafe": [
+    {"url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/A_Window_on_Urban_Dining_%28Unsplash%29.jpg/1280px-A_Window_on_Urban_Dining_%28Unsplash%29.jpg", "width": 1280, "height": 848, "credit": "Photo: Jerry Kiesewetter on Unsplash", "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_Window_on_Urban_Dining_(Unsplash).jpg", "license": "CC0", "isPlaceholder": true},
+  ],
 };

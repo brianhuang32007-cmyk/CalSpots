@@ -359,7 +359,12 @@ describe('places routes', () => {
     const who = await student();
     expect((await request(app).get('/api/places/search?q=doe')).status).toBe(401);
     const res = await who.agent.get('/api/places/search?q=berkeley art museum');
-    expect(res.body.results).toEqual([{ kind: 'place', name: 'Berkeley Art Museum', address: 'Berkeley Art Museum, Bancroft Way, Berkeley', lat: 37.8688, lng: -122.2663 }]);
+    // featured spots inside BAMPFA come first, then the Nominatim place
+    const results = res.body.results;
+    expect(results.at(-1)).toEqual({ kind: 'place', name: 'Berkeley Art Museum', address: 'Berkeley Art Museum, Bancroft Way, Berkeley', lat: 37.8688, lng: -122.2663 });
+    expect(results.slice(0, -1).every((r) => r.kind === 'spot' && r.isOfficial)).toBe(true);
+    expect(results.map((r) => r.name)).toContain('BAMPFA Library and Study Center');
+    expect(new Set(results.map((r) => r.name)).size).toBe(results.length);
     const doe = await who.agent.get('/api/places/search?q=morrison');
     expect(doe.body.results[0]).toMatchObject({ kind: 'spot', name: 'Morrison Library', isOfficial: true });
     expect((await who.agent.get('/api/places/search?q=m')).body.results).toEqual([]);

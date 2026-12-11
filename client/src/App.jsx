@@ -9,6 +9,7 @@ import Home from './pages/Home.jsx';
 import PublicProfile from './pages/PublicProfile.jsx';
 import { GuidelinesPage, HelpPage, PrivacyPage, ShortcutsPage, TermsPage, WhatsNewPage } from './pages/InfoPages.jsx';
 import { ComingNext, DevInbox, NotFound } from './pages/Account.jsx';
+import Search from './pages/Search.jsx';
 import Saved from './pages/Saved.jsx';
 import CollectionPage from './pages/CollectionPage.jsx';
 import Friends from './pages/Friends.jsx';
@@ -103,7 +104,7 @@ export const router = createBrowserRouter(
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/whats-new" element={<WhatsNewPage />} />
       <Route path="/shortcuts" element={<ShortcutsPage />} />
-      <Route path="/search" element={gated('search', signedIn(<ComingNext title="Search">Search across every spot by name, category and feature. For now, the search box on the map covers this.</ComingNext>))} />
+      <Route path="/search" element={gated('search', signedIn(<Search />))} />
       <Route path="/discover" element={signedIn(<Discover />)} />
       <Route path="/discuss" element={signedIn(<Discuss />)} />
       <Route path="/posts/:id" element={signedIn(<DiscussPost />)} />

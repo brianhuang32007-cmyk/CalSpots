@@ -52,6 +52,10 @@ const SEED_PLACES = {
   'Jacobs Hall': { building: 'Jacobs Hall' },
   'Martin Luther King Jr. Student Union': { building: 'Martin Luther King Jr. Student Union' },
   'Eshleman Hall': { building: 'Eshleman Hall' },
+  'BAMPFA Library and Study Center': { building: 'BAMPFA' },
+  'Kopi Bar and Bakery': { building: 'BAMPFA', floorOrRoom: '2nd floor' },
+  'Institute of Governmental Studies Library': { building: 'Philosophy Hall', floorOrRoom: 'Room 109' },
+  'Institute of Transportation Studies Library': { building: 'McLaughlin Hall', floorOrRoom: 'Room 412' },
 };
 
 export const SEED_SPOTS = [
@@ -120,6 +124,60 @@ export const SEED_SPOTS = [
 
   // Office space (paid coworking)
   spot('NextSpace Berkeley', 'office', 37.87033, -122.26888, ['outlets', 'wifi', 'silent'], { description: 'Paid coworking space downtown.' }),
+
+  // ---- Downtown and south Berkeley (added 2026-12-08). Positions from OpenStreetMap; hours and details in featured/info-downtown.js.
+  // Libraries
+  spot('Claremont Branch, Berkeley Public Library', 'library', 37.85653, -122.25447, ['silent', 'wifi']),
+  spot('Tarea Hall Pittman South Branch, Berkeley Public Library', 'library', 37.85636, -122.27099, ['silent', 'wifi']),
+  spot('BAMPFA Library and Study Center', 'library', 37.87111, -122.26613, ['silent', 'wifi']),
+  spot('Institute of Governmental Studies Library', 'library', 37.87104, -122.25792, ['silent', 'wifi']),
+  spot('Institute of Transportation Studies Library', 'library', 37.87382, -122.25893, ['silent', 'wifi']),
+  // Office space
+  spot('WeWork Berkeley', 'office', 37.87211, -122.26753, ['outlets', 'wifi', 'silent']),
+  // Cafés downtown and south of campus
+  spot('Sightglass Coffee', 'cafe', 37.87258, -122.26634, ['talking']),
+  spot('Cafe Étoile', 'cafe', 37.87225, -122.27327, ['talking']),
+  spot('Cafe Rio', 'cafe', 37.87189, -122.26919, ['talking']),
+  spot('MY Coffee Roastery', 'cafe', 37.87069, -122.27317, ['talking']),
+  spot('Coffee Hut', 'cafe', 37.86986, -122.26816, ['talking']),
+  spot('Elaichi', 'cafe', 37.86970, -122.26655, ['talking']),
+  spot('Royal Ground Coffee', 'cafe', 37.86569, -122.26721, ['talking']),
+  spot('Kopi Bar and Bakery', 'cafe', 37.87070, -122.26622, ['talking']),
+  spot('Sasha Coffee', 'cafe', 37.87017, -122.27003, ['talking']),
+  spot('Penelope’s Coffee and Tea', 'cafe', 37.86842, -122.26756, ['talking']),
+  spot('Signal Coffee', 'cafe', 37.87031, -122.26704, ['talking']),
+  spot('Jazzcaffè', 'cafe', 37.87120, -122.26881, ['talking']),
+  spot('Cafe Brusco', 'cafe', 37.87172, -122.27058, ['talking']),
+  spot('Binge Coffee House', 'cafe', 37.86793, -122.26618, ['talking']),
+  spot('Quargo Coffee', 'cafe', 37.86792, -122.25915, ['talking']),
+  spot('Bagel Street Cafe', 'cafe', 37.86731, -122.25875, ['talking']),
+  spot('SoDoI Coffee Tasting House', 'cafe', 37.86721, -122.25948, ['talking']),
+  spot('Mudrakers Cafe', 'cafe', 37.85946, -122.25904, ['talking']),
+  spot('Souvenir Coffee', 'cafe', 37.86201, -122.25340, ['talking']),
+  spot('Baker & Commons', 'cafe', 37.85835, -122.25333, ['talking']),
+  spot('Cafenated Coffee Co.', 'cafe', 37.85685, -122.25322, ['talking']),
+  spot('Peet’s Coffee, Elmwood', 'cafe', 37.85113, -122.25266, ['talking']),
+  spot('el Tiny Cafe', 'cafe', 37.85004, -122.27059, ['talking']),
+  spot('Cafe Buenos Aires', 'cafe', 37.85544, -122.26639, ['talking']),
+  spot('Cafe Adeline', 'cafe', 37.85462, -122.26959, ['talking']),
+  spot('Mey Cafe and Bakery', 'cafe', 37.85867, -122.26801, ['talking']),
+  spot('Ada Cafe', 'cafe', 37.85268, -122.26948, ['talking']),
+  spot('Starbucks, Shattuck Ave', 'cafe', 37.86884, -122.26823, ['talking']),
+  spot('Lox Stock & Bagel', 'cafe', 37.86931, -122.26946, ['talking']),
+  spot('Gadani', 'cafe', 37.87070, -122.26797, ['talking']),
+  spot('Sana’a Cafe', 'cafe', 37.86504, -122.25830, ['talking']),
+  // Boba and tea shops downtown and south of campus
+  spot('ChaHalo', 'boba', 37.87216, -122.26964, ['talking']),
+  spot('Heytea', 'boba', 37.87091, -122.26797, ['talking']),
+  spot('Teaspoon', 'boba', 37.87242, -122.26748, ['talking']),
+  spot('De Matcha', 'boba', 37.86824, -122.25894, ['talking']),
+  spot('Purple Kow', 'boba', 37.86685, -122.25825, ['talking']),
+  spot('Taiwan Professional Tea', 'boba', 37.86722, -122.25872, ['talking']),
+  spot('The Alley', 'boba', 37.86833, -122.25918, ['talking']),
+  spot('Chicha San Chen', 'boba', 37.86833, -122.26129, ['talking']),
+  spot('RareTea', 'boba', 37.86845, -122.26038, ['talking']),
+  spot('Forest Tea Bar', 'boba', 37.86107, -122.26737, ['talking']),
+  spot('Cha Thai Tea', 'boba', 37.87491, -122.26890, ['talking']),
 ].map((s) => ({ ...s, ...(SEED_PLACES[s.name] || {}) })).map((s, i) => ({ ...s, createdAt: daysAgo(((i * 37) % 89) + 1) })); // spread out so "recently added" shows a mix
 
 /** Structured hours for a seed spot: its override, else converted from the OpenStreetMap text, else null. */

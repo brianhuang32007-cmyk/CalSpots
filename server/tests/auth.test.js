@@ -234,9 +234,10 @@ describe('starter spots', async () => {
       expect(SEED_SPOTS.some((s) => s.category === c)).toBe(true);
     }
     for (const s of SEED_SPOTS) {
-      expect(s.lat).toBeGreaterThan(37.86);
+      // campus, downtown and south Berkeley (Elmwood, Adeline)
+      expect(s.lat).toBeGreaterThan(37.849);
       expect(s.lat).toBeLessThan(37.88);
-      expect(s.lng).toBeGreaterThan(-122.272);
+      expect(s.lng).toBeGreaterThan(-122.276);
       expect(s.lng).toBeLessThan(-122.245);
     }
   });
