@@ -113,11 +113,28 @@ export function DetailsStep({ draft, set, errors, part = 'all' }) {
 const STAR_WORDS = ['', 'Not great', 'Okay', 'Good', 'Really good', 'One of the best'];
 const starText = (v) => (v ? `${v} out of 5 stars` : 'No rating yet');
 
+/** 1–5 stars as a radio group: arrow keys move, a second tap on the same star clears it. */
+function WholeStarPicker({ value, onChange, labelledBy, invalid }) {
+  const name = useId();
+  return (
+    <div className="sf-stars" role="radiogroup" aria-labelledby={labelledBy} aria-invalid={invalid || undefined}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <label key={n} className={`sf-star ${n <= value ? 'is-on' : ''}`}>
+          <input type="radio" name={name} value={n} checked={value === n} onChange={() => onChange(n)} onClick={() => { if (value === n) onChange(0); }} />
+          <Star aria-hidden="true" />
+          <span className="visually-hidden">{n} {n === 1 ? 'star' : 'stars'}, {STAR_WORDS[n]}</span>
+        </label>
+      ))}
+      <span className="sf-stars__word label-13" aria-hidden="true">{STAR_WORDS[value] || 'Tap a star'}</span>
+    </div>
+  );
+}
+
 /**
  * 1-5 stars in half steps, one slider. Mouse and touch: the left half of a star picks x.5, the right half picks x,
  * and picking the value already chosen clears it. Keyboard: arrows step by 0.5, Home is 1, End is 5, Backspace clears.
  */
-export function StarPicker({ value, onChange, labelledBy, invalid }) {
+function HalfStarPicker({ value, onChange, labelledBy, invalid }) {
   const [hover, setHover] = useState(null);
   const shown = hover ?? value;
   const at = (e) => {
@@ -137,7 +154,7 @@ export function StarPicker({ value, onChange, labelledBy, invalid }) {
     onChange(next);
   };
   return (
-    <div className="sf-stars" aria-invalid={invalid || undefined}>
+    <div className="sf-stars sf-stars--half" aria-invalid={invalid || undefined}>
       <div
         className="sf-stars__track"
         role="slider"
@@ -166,6 +183,11 @@ export function StarPicker({ value, onChange, labelledBy, invalid }) {
       </span>
     </div>
   );
+}
+
+/** The rating picker: whole stars, or half-star steps while features.js halfStars is on. */
+export function StarPicker(props) {
+  return isOn('halfStars') ? <HalfStarPicker {...props} /> : <WholeStarPicker {...props} />;
 }
 
 /** Step 5: the poster's own review (optional). */

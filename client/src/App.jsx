@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, createBrowserRouter, createRoutesFromElements, useParams } from 'react-router-dom';
 import { ProtectedRoute, PublicOnlyRoute } from './auth/AuthContext.jsx';
 import Landing from './pages/Landing.jsx';
+import LandingSimple from './pages/LandingSimple.jsx';
 import SignIn from './pages/SignIn.jsx';
 import SignUp from './pages/SignUp.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
@@ -78,7 +79,7 @@ function Root() {
 export const router = createBrowserRouter(
   createRoutesFromElements(
     <Route element={<Root />}>
-      <Route path="/" element={signedOut(<Landing />)} />
+      <Route path="/" element={signedOut(isOn('landingMap') ? <Landing /> : <LandingSimple />)} />
       <Route path="/signin" element={signedOut(<SignIn />)} />
       <Route path="/signup" element={signedOut(<SignUp />)} />
       <Route path="/forgot-password" element={isOn('forgotPassword') ? <ForgotPassword /> : <Navigate to="/signin" replace />} />

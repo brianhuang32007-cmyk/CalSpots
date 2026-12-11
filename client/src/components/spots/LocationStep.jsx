@@ -158,7 +158,7 @@ export default function LocationStep({ draft, set, errors, edit, nearby, onOpenE
         <div className="sf-fixed-loc">
           <div className="stack-1">
             <p className="label-13">Address</p>
-            <p className="body-14 break-anywhere">{draft.address || 'No street address. The map marks the spot.'}</p>
+            <p className="body-14 break-anywhere">{draft.address || (isOn('dropPin') ? 'No street address. The pin marks the spot.' : 'No street address. The map marks the spot.')}</p>
           </div>
           <p className="body-14 secondary">The pin can’t be moved here, so links and directions others saved keep working. If it’s in the wrong place, suggest a fix and a moderator will move it.</p>
           <button type="button" className="btn btn--secondary sf-fixed-loc__btn" onClick={onSuggestLocation}>Suggest a location fix</button>
@@ -199,7 +199,7 @@ export default function LocationStep({ draft, set, errors, edit, nearby, onOpenE
           describedBy="sf-address-hint"
         />
         <p id="sf-address-hint" className="field__hint">
-          {lookup === 'loading' ? 'Finding the address…' : query.trim() && query !== lastAddress.current ? (!isOn('placeSuggestions') ? 'Press Enter or Search to set the location.' : isOn('dropPin') ? 'Pick a result to move the pin there.' : 'Pick a result to set the location.') : (isOn('dropPin') ? 'Fills in from the pin. Search to move the pin.' : 'Search for the address, or use your current location above.')}
+          {lookup === 'loading' ? (isOn('dropPin') ? 'Finding the address for the pin…' : 'Finding the address…') : query.trim() && query !== lastAddress.current ? (!isOn('placeSuggestions') ? 'Press Enter or Search to set the location.' : isOn('dropPin') ? 'Pick a result to move the pin there.' : 'Pick a result to set the location.') : (isOn('dropPin') ? 'Fills in from the pin. Search to move the pin.' : 'Search for the address, or use your current location above.')}
         </p>
       </div>
 
@@ -210,7 +210,7 @@ export default function LocationStep({ draft, set, errors, edit, nearby, onOpenE
           follow={draft.posSource === 'gps' || draft.posSource === 'search'}
           category={draft.category}
           onMove={movePin}
-          label={`New spot location${draft.name ? `: ${draft.name}` : ''}${isOn('dropPin') ? '. Drag to move.' : ''}`}
+          label={isOn('dropPin') ? `New spot pin${draft.name ? `: ${draft.name}` : ''}. Drag to move.` : `New spot location${draft.name ? `: ${draft.name}` : ''}`}
         />
       </div>
       <PinStatus loc={loc} draft={draft} lookup={lookup} wantGps={wantGps} />

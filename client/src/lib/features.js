@@ -3,8 +3,9 @@
  * links leading to it, and its routes redirect to /discover. Nothing is deleted; set a value back to true
  * to bring that section (nav item, routes, Save buttons, share-to-chat, etc.) back exactly as it was.
  *
- * The full app is active: every switch is true except the three that only exist for the simpler version
- * (mapKindFilter, spotPostRating, viewPostsName), which stand in for features that are switched on here.
+ * The full app is active, as it was before the simpler version: every switch is true except the six that only
+ * exist for the simpler version (mapKindFilter, spotPostRating, viewPostsName, halfStars, postDeleteButton,
+ * footerNames), which stand in for things the full app does its own way.
  * The simpler version is kept on the `simple` branch and the tag backup/simple-final-2026-12-10.
  */
 export const FEATURES = {
@@ -82,6 +83,10 @@ export const FEATURES = {
   dropPin: true, // every "drop a pin" interaction: thread form Drop a pin/pin map, Map tap/right-click/long-press place card + temporary pin + Near pin, spot form tap-to-place and dragging the pin. Off = location comes only from Use my current location or the address search; maps show the point as a static marker
   placeSuggestions: true, // as-you-type results dropdown in the spot form's address search (components/spots/AddressSearch.jsx). Off = type an address and press Enter or Search; the best match sets the location
   settings: true, // /settings/*; the account row then offers Sign out only
+  landingMap: true, // the landing page with the live campus map, category legend, photo credits, Recently added and the bottom sign-up banner (pages/Landing.jsx). Off = the simpler landing: Moffitt photo with an example review (pages/LandingSimple.jsx)
+  halfStars: false, // half-star steps in the rating picker and half stars on profile reviews. false = whole stars (1 to 5), as in the full app; a rating already saved with a half still shows its half star on spot pages
+  postDeleteButton: false, // a visible Delete button on your own Discussion posts. false = Delete is in the post's … menu, as in the full app
+  footerNames: false, // the sign-in pages' footer lists the four makers by name. false = 'Made by Berkeley students. Not affiliated with UC Berkeley.'
 };
 
 export const isOn = (key) => FEATURES[key] === true;

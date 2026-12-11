@@ -259,8 +259,12 @@ export function usePostActions(post, patch, { onDeleted } = {}) {
 /** Items for the "…" menu (Hide, Report, Copy link, Follow post; Edit and Delete for the author). */
 export function postMenuItems(post, actions, { page = false } = {}) {
   const canEdit = isOn('editPosts') && (post.permissions ? post.permissions.canEdit : post.isMine && post.type !== 'new_spot' && post.status !== 'deleted');
-  // The author's Delete is the visible button (DeletePostButton); the menu only keeps moderator deletes while modActions is on.
-  const canDelete = isOn('modActions') && !post.isMine && !!post.permissions?.canDelete;
+  // Delete lives in this menu. With postDeleteButton on, the author's Delete is the visible button (DeletePostButton)
+  // instead and the menu only keeps moderator deletes.
+  const allowed = post.permissions ? post.permissions.canDelete : post.isMine && post.type !== 'new_spot' && post.status !== 'deleted';
+  const canDelete = isOn('postDeleteButton')
+    ? isOn('modActions') && !post.isMine && !!post.permissions?.canDelete
+    : (post.isMine || isOn('modActions')) && allowed;
   return [
     !page && { label: 'Copy link', onSelect: actions.copy },
     isOn('followPosts') && { label: post.following ? 'Unfollow post' : 'Follow post', onSelect: actions.follow },
@@ -273,6 +277,7 @@ export function postMenuItems(post, actions, { page = false } = {}) {
 
 /** Simple Delete button for the author's own post (not New spot posts, which are deleted from their spot page). */
 export function DeletePostButton({ post, actions, className = 'pc__action' }) {
+  if (!isOn('postDeleteButton')) return null; // full app: Delete is in the … menu (postMenuItems)
   if (!post.isMine || post.type === 'new_spot' || post.status === 'deleted') return null;
   if (post.permissions && post.permissions.canDelete === false) return null;
   return (

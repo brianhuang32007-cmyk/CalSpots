@@ -155,7 +155,7 @@ export default function SignUp() {
       </div>
 
       <form className="stack-4" onSubmit={twoStep && step === 1 ? next : submit} noValidate>
-        {formError && <p className="form-alert" role="alert">{formError}</p>}
+        {formError && show2 && <p className="form-alert" role="alert">{formError}</p>}
         {show1 && (<>
           <Field label="Berkeley email" error={errors.email} hint="Must end in @berkeley.edu">
             {(a) => <TextInput {...a} ref={r('email')} type="email" value={v.email} onChange={set('email')} autoComplete="email" autoCapitalize="none" spellCheck="false" placeholder="oski@berkeley.edu" />}

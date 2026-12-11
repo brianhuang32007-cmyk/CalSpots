@@ -69,7 +69,7 @@ function LocationField({ value, onChange, error }) {
             </button>
           )}
         </div>
-        <p className="field__hint">Your browser asks before sharing your location. Only the spot is saved with the post, never where you are later.</p>
+        <p className="field__hint">Your browser asks before sharing your location. {pinOn ? 'Only the pin is saved with the post.' : 'Only the spot is saved with the post, never where you are later.'}</p>
         {problem && <p className="locate-status locate-status--warn" role="status"><TriangleAlert aria-hidden="true" /><span>{problem}</span></p>}
       </div>
     );

@@ -79,9 +79,8 @@ export default function AddressSearch({ value, onChange, onPick, invalid = false
   };
 
   const showList = SUGGEST() && open && typed.current && q.length >= MIN_CHARS && state.status !== 'idle';
-  return (
-    <div className="addr" ref={boxRef}>
-      <div className="addr__row">
+  // The search box. With suggestions off it sits in a row with a Search button (below).
+  const box = (
       <div className="addr__box">
         <Search className="addr__icon" aria-hidden="true" />
         <input
@@ -113,10 +112,15 @@ export default function AddressSearch({ value, onChange, onPick, invalid = false
           </button>
         )}
       </div>
-        {!SUGGEST() && (
+  );
+  return (
+    <div className="addr" ref={boxRef}>
+      {SUGGEST() ? box : (
+        <div className="addr__row">
+          {box}
           <button type="button" className="btn btn--secondary" onClick={submit} disabled={q.length < 2 || found.status === 'loading'}>Search</button>
-        )}
-      </div>
+        </div>
+      )}
       {!SUGGEST() && found.status !== 'idle' && (
         <p className="addr__note" role="status">
           {found.status === 'loading' && 'Searching…'}

@@ -300,6 +300,8 @@ input:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 1000px var(--colo
 }
 .landing__hero-text { display: grid; gap: var(--space-5); justify-items: start; }
 .landing__hero-text h1 { font-size: clamp(32px, 3vw + 18px, 48px); line-height: 1.05; }
+.landing__map { display: grid; gap: var(--space-2); }
+.landing__preview { height: 460px; }
 .moffitt { margin: 0; display: grid; gap: var(--space-2); min-width: 0; }
 .moffitt__stage { position: relative; }
 .moffitt__frame { aspect-ratio: 4 / 3; background: var(--color-bg-subtle); border-radius: var(--radius-md); overflow: hidden; }
@@ -374,6 +376,23 @@ input:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 1000px var(--colo
   min-width: 0;
 }
 
+.landing__cta { background: var(--color-blue); color: var(--color-on-blue); box-shadow: inset 0 1px 0 var(--color-band-edge), inset 0 -1px 0 var(--color-band-edge); }
+.landing__cta h2 { color: var(--color-on-blue); }
+.landing__cta p { color: var(--color-on-blue-secondary); }
+.landing__cta-inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding-block: var(--space-14) 0;
+}
+.landing__cta-inner .stack-2 { padding-bottom: var(--space-14); justify-items: start; }
+.landing__cta-inner .btn { margin-top: var(--space-3); }
+.landing__cta-tower { color: var(--color-gold); flex: none; }
+
+.btn--gold { background: var(--color-gold); color: var(--color-on-gold); }
+.btn--gold:hover:not(:disabled) { background: #f0a800; }
+
 .landing__footer { border-top: 1px solid var(--color-border); }
 .landing__footer-inner {
   display: flex;
@@ -387,12 +406,16 @@ input:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 1000px var(--colo
 
 @media (max-width: 900px) {
   .landing__hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); padding-block: var(--space-8) var(--space-12); }
+  .landing__preview { height: 340px; }
   .landing__how { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-12); }
   .landing__about { padding-block: var(--space-12); }
 }
 @media (max-width: 700px) {
   .photos { grid-template-columns: minmax(0, 1fr); }
   .photo--tall .photo__frame { min-height: 0; aspect-ratio: 4 / 3; flex: none; }
+  .landing__cta-tower { display: none; }
+  .landing__cta-inner { padding-block: var(--space-12); }
+  .landing__cta-inner .stack-2 { padding-bottom: 0; }
   .moffitt__frame { aspect-ratio: 3 / 2; }
   .moffitt__review { position: relative; left: auto; bottom: auto; width: auto; margin: calc(var(--space-6) * -1) var(--space-3) 0; }
 }
@@ -501,6 +524,39 @@ input:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 1000px var(--colo
 .pin.pin--icon.is-selected { color: var(--color-on-accent); }
 .pin.pin--icon.is-selected svg { color: inherit; }
 
+
+/* Landing map legend: one chip per kind of spot; pressing hides or shows it on the map */
+.map-legend { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-height-sm);
+  padding: 0 10px 0 4px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: calc(13px * var(--text-scale, 1));
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease-out), opacity var(--duration) var(--ease-out);
+}
+.legend-chip:hover { background: var(--color-bg-subtle); }
+.legend-chip__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-pin);
+  color: var(--color-pin-icon);
+}
+.legend-chip__icon svg { flex: none; max-width: none; }
+.legend-chip__count { color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
+.legend-chip[aria-pressed='false'] { color: var(--color-text-secondary); }
+.legend-chip[aria-pressed='false'] .legend-chip__icon { background: var(--color-border); color: var(--color-text-secondary); }
+@media (pointer: coarse) { .legend-chip { min-height: var(--control-height); } }
 
 /* Sidebar account row: opens Settings & profile */
 .sidebar__account {

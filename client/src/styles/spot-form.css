@@ -155,15 +155,26 @@ button.sf-bar__btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--co
 
 /* ---------------------------------------------------------------- Step 5: stars */
 .sf-stars { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.sf-star { position: relative; display: grid; place-items: center; width: var(--control-height); height: var(--control-height); border-radius: var(--radius-sm); cursor: pointer; color: var(--color-control-border); }
+.sf-star input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.sf-star svg { width: 28px; height: 28px; stroke-width: 1.5; transition: transform var(--duration) var(--ease-out), color var(--duration) var(--ease-out); }
+.sf-star.is-on { color: var(--color-accent); }
+.sf-star.is-on svg { fill: currentColor; }
+.sf-star:hover svg { transform: scale(1.08); }
+.sf-star:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--color-focus-ring); }
+.sf-stars__word { margin-left: var(--space-2); color: var(--color-text-secondary); }
+.sf-stars[aria-invalid="true"] .sf-star { color: var(--color-danger-text); }
+
+/* Half-star picker (features.js halfStars): one slider track instead of five radio buttons */
 .sf-stars__track { display: flex; touch-action: manipulation; border-radius: var(--radius-sm); cursor: pointer; }
 .sf-stars__track:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-focus-ring); }
-.sf-star { display: grid; place-items: center; width: var(--control-height); height: var(--control-height); color: var(--color-accent); }
-.sf-star svg { width: 28px; height: 28px; stroke-width: 1.5; fill: currentColor; }
-.sf-star svg.is-empty { color: var(--color-control-border); fill: none; }
+.sf-stars--half .sf-star { position: static; border-radius: 0; cursor: inherit; color: var(--color-accent); }
+.sf-stars--half .sf-star svg { fill: currentColor; transition: none; }
+.sf-stars--half .sf-star:hover svg { transform: none; }
+.sf-stars--half .sf-star svg.is-empty { color: var(--color-control-border); fill: none; }
 .sf-star__half { position: relative; display: inline-flex; width: 28px; height: 28px; }
 .sf-star__half svg { position: absolute; inset: 0; }
-.sf-stars__word { margin-left: var(--space-2); color: var(--color-text-secondary); }
-.sf-stars[aria-invalid="true"] .sf-star svg.is-empty { color: var(--color-danger-text); }
+.sf-stars--half[aria-invalid="true"] .sf-star svg.is-empty { color: var(--color-danger-text); }
 
 /* ---------------------------------------------------------------- Step 6: Preview */
 .sf-preview { gap: var(--space-8); }
